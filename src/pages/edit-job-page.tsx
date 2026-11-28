@@ -135,9 +135,9 @@ export function EditJobPage() {
         reader.readAsDataURL(file)
       })
     })
-    Promise.all(pending).then((dataUrls) => {
-      setImages((prev) => [...prev, ...dataUrls])
-    })
+Promise.all(pending).then((dataUrls) => {
+       setImages((prev) => [...prev, ...dataUrls])
+     }).catch(() => toast.error('Failed to process image'))
     e.target.value = ''
   }
 
@@ -174,8 +174,6 @@ export function EditJobPage() {
         estimatedDuration: duration.trim() || null,
         images,
         isNegotiable,
-        partnerMerchantId: job?.partnerMerchantId,
-        partnerMerchantName: job?.partnerMerchantName,
       })
       toast.success('Gig updated')
       await refreshAll()

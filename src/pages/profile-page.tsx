@@ -1,12 +1,9 @@
 import { useRef, useState } from 'react'
 import {
-  BadgeCheck,
-  Building2,
   Calendar,
   Camera,
   Clock,
   Coins,
-  Infinity as InfinityIcon,
   LogOut,
   Mail,
   MapPin,
@@ -33,6 +30,7 @@ import { timeAgo, WEEKDAYS, CATEGORY_LABELS, formatMemberSince, RATE_TYPE_VIEW_L
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { tokenStorage } from '@/services/token'
+import { uploadProfileImage } from '@/lib/upload'
 import type { UserDTO } from '@/types'
 
 export function ProfilePage() {
@@ -61,16 +59,8 @@ function ProfileContent() {
     if (!file) return
     setUploading(true)
     try {
-      const base = import.meta.env.VITE_API_BASE_URL ?? 'https://kanto-jobs-backend.onrender.com/api/v1'
-      const fd = new FormData()
-      fd.append('file', file)
-      const token = tokenStorage.get()
-      const res = await fetch(`${base}/uploads/profile`, { method: 'POST', body: fd, headers: token ? { Authorization: `Bearer ${token}` } : {} })
-      const text = await res.text()
-      let json: any = {}
-      try { json = text ? JSON.parse(text) : {} } catch {}
-      if (!res.ok) throw new Error(json?.message || 'Upload failed')
-      await api.users.updateMe({ profileImage: String(json.url ?? json.profileImage ?? '') })
+      const profileImage = await uploadProfileImage(file)
+      await api.users.updateMe({ profileImage })
       await mutate([ME_KEY, tokenStorage.get()])
       toast.success('Profile photo updated')
     } catch (err) {
@@ -154,8 +144,6 @@ function ProfileContent() {
       </section>
 
       <Stats user={user} />
-
-      <MerchantCard user={user} />
 
       <section aria-labelledby="skills-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
         <h2 id="skills-heading" className="text-sm font-bold">
@@ -333,42 +321,6 @@ function WorkPreferences({ user }: { user: UserDTO }) {
           <RefreshCw className="size-3.5" aria-hidden="true" />
           {negotiableLabel}
         </span>
-      </div>
-    </section>
-  )
-}
-
-function MerchantCard({ user }: { user: UserDTO }) {
-  const isMerchant =
-    Boolean(user.isBusinessMerchant) || user.merchantId != null || Boolean(user.merchantPartnershipActive)
-  if (!isMerchant) return null
-
-  const name = user.merchantBusinessName ?? user.merchantName ?? 'Business merchant'
-
-  return (
-    <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-800/30 dark:bg-amber-900/10">
-      <h2 id="merchant-heading" className="flex items-center gap-1.5 text-sm font-bold text-amber-800 dark:text-amber-300">
-        <Building2 className="size-4" aria-hidden="true" />
-        {name}
-      </h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={cn(
-            'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold',
-            user.merchantPartnershipActive
-              ? 'bg-success-soft text-emerald-700 dark:text-emerald-300'
-              : 'bg-secondary text-muted-foreground',
-          )}
-        >
-          <BadgeCheck className="size-3.5" aria-hidden="true" />
-          {user.merchantPartnershipActive ? 'Partnership active' : 'Partnership inactive'}
-        </span>
-        {user.unlimitedGigsterScreening ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-orange-700 dark:text-orange-300">
-            <InfinityIcon className="size-3.5" aria-hidden="true" />
-            Unlimited Gigster Screening
-          </span>
-        ) : null}
       </div>
     </section>
   )

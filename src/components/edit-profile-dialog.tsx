@@ -20,9 +20,10 @@ import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
 import { tokenStorage } from '@/services/token'
 import { cn } from '@/lib/utils'
-import type { RateType, UserDTO } from '@/types'
+import { uploadProfileImage } from '@/lib/upload'
+import type { GigsterRateType, UserDTO } from '@/types'
 
-const RATE_TYPE_OPTIONS: RateType[] = ['hourly', 'per_gig', 'both']
+const RATE_TYPE_OPTIONS: GigsterRateType[] = ['hourly', 'per_gig', 'both']
 
 function sortDays(days: string[]): string[] {
   return [...days].sort(
@@ -52,7 +53,7 @@ export function EditProfileDialog({
   const [profileImage, setProfileImage] = useState<string | null>(user.profileImage ?? user.avatarUrl ?? null)
   const [skills, setSkills] = useState<string[]>(user.skills ?? [])
   const [availableDays, setAvailableDays] = useState<string[]>(() => sortDays(user.availableDays ?? []))
-  const [rateType, setRateType] = useState<RateType>(user.rateType ?? 'both')
+  const [rateType, setRateType] = useState<GigsterRateType>(user.rateType ?? 'both')
   const [isNegotiable, setIsNegotiable] = useState<boolean>(user.isNegotiable ?? false)
   const [saving, setSaving] = useState(false)
 
@@ -84,17 +85,12 @@ export function EditProfileDialog({
   async function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    const base = import.meta.env.VITE_API_BASE_URL ?? 'https://kanto-jobs-backend.onrender.com/api/v1'
-    const fd = new FormData()
-    fd.append('file', file)
-    const token = tokenStorage.get()
-    const res = await fetch(`${base}/uploads/profile`, { method: 'POST', body: fd, headers: token ? { Authorization: `Bearer ${token}` } : {} })
-    const text = await res.text()
-    let json: any = {}
-    try { json = text ? JSON.parse(text) : {} } catch {}
-    if (!res.ok) throw new Error('Upload failed')
-    setProfileImage(String(json.url ?? json.profileImage ?? ''))
-    e.target.value = ''
+    try {
+      setProfileImage(await uploadProfileImage(file))
+      e.target.value = ''
+    } catch {
+      toast.error('Upload failed')
+    }
   }
 
   async function save(e: React.FormEvent) {
@@ -129,7 +125,7 @@ export function EditProfileDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] w-full max-w-md overflow-x-hidden overflow-y-auto sm:max-w-md">
-        <form onSubmit={save} className="flex flex-col gap-4">
+        <form onSubmit={save} className="flex min-w-0 max-w-full flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Edit profile</DialogTitle>
             <DialogDescription>This is what posters see when you send a pitch.</DialogDescription>
@@ -163,7 +159,7 @@ export function EditProfileDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid min-w-0 max-w-full grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5 min-w-0 w-full">
               <Label htmlFor="ep-firstName">First name</Label>
               <Input
@@ -236,7 +232,7 @@ export function EditProfileDialog({
               onChange={(e) => setBio(e.target.value.slice(0, 200))}
               rows={3}
               placeholder="Ano ang mga kaya mong gawin?"
-              className="w-full resize-none break-words whitespace-pre-wrap"
+              className="w-full min-w-0 max-w-full resize-none rounded-xl border px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
             />
             <p className="text-right text-xs text-muted-foreground">{`${bio.length}/200`}</p>
           </div>

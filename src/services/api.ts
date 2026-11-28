@@ -6,12 +6,10 @@ import type {
   AuthResponse,
   ChatMessageDTO,
   ChatThreadDTO,
-  CreateReportRequest,
   JobPostDTO,
   LoginRequest,
   Page,
   RegisterRequest,
-  ReportDTO,
   ReviewDTO,
   SearchNearbyGigstersRequest,
   UserDTO,
@@ -19,8 +17,10 @@ import type {
 import type { KantoApi } from './contract'
 import { ApiError, tokenStorage } from './token'
 
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://kanto-jobs-backend.onrender.com/api/v1'
+
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'https://kanto-jobs-backend.onrender.com/api/v1',
+  baseURL: API_BASE_URL,
   timeout: 15_000,
   headers: { 'Content-Type': 'application/json' },
 })
@@ -90,7 +90,7 @@ function mapAuthResponse(response: AuthResponse): AuthResponse {
 }
 
 function mapLoginRequest(req: LoginRequest): { email: string; password: string } {
-  return { email: req.email ?? req.identifier!, password: req.password }
+  return { email: req.email, password: req.password }
 }
 
 function mapRegisterRequest(req: RegisterRequest): {
@@ -98,17 +98,17 @@ function mapRegisterRequest(req: RegisterRequest): {
   password: string
   firstName: string
   lastName: string
-  barangay: string
-  city: string
+  barangay?: string
+  city?: string
   phone?: string
 } {
   return {
-    email: req.email ?? req.identifier!,
+    email: req.email,
     password: req.password,
-    firstName: req.firstName ?? req.fullName?.split(' ')[0] ?? '',
-    lastName: req.lastName ?? req.fullName?.split(' ').slice(1).join(' ') ?? '',
-    barangay: req.barangay ?? 'Anupul',
-    city: req.city ?? 'Bamban, Tarlac',
+    firstName: req.firstName,
+    lastName: req.lastName,
+    barangay: req.barangay,
+    city: req.city,
     phone: req.phoneNumber,
   }
 }
@@ -120,12 +120,7 @@ const springBootApi: KantoApi = {
   },
   users: {
     me: () => data(http.get<UserDTO>('/users/me')).then(mapUserDTO),
-    updateGigCoins: async (delta: number) => {
-      const current = await data(http.get<UserDTO>('/users/me'))
-      return data(http.put<UserDTO>('/users/me/gig-coins', { gigCoins: (current.gigCoins ?? 0) + delta })).then(mapUserDTO)
-    },
     updateMe: (req) => data(http.put<UserDTO>('/users/me', req)).then(mapUserDTO),
-    getById: (id) => data(http.get<UserDTO>(`/users/${id}`)).then(mapUserDTO),
     reviews: (id, page = 0, size = 20) =>
       data(http.get<Page<ReviewDTO>>(`/users/${id}/reviews`, { params: { page, size } })),
   },
@@ -165,11 +160,6 @@ const springBootApi: KantoApi = {
       data(http.get<ChatMessageDTO[]>(`/chat/threads/${threadId}/messages`, { params: { afterId } })),
     send: (threadId, req) => data(http.post<ChatMessageDTO>(`/chat/threads/${threadId}/messages`, req)),
     markAsRead: (threadId, lastReadId) => data(http.post<void>(`/chat/threads/${threadId}/read`, { lastReadId })),
-  },
-  reports: {
-    list: (page = 0, size = 20) => data(http.get<Page<ReportDTO>>('/reports', { params: { page, size } })),
-    get: (id) => data(http.get<ReportDTO>(`/reports/${id}`)),
-    create: (req: CreateReportRequest) => data(http.post<ReportDTO>('/reports', req)),
   },
 }
 

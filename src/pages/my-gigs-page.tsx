@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
@@ -6,7 +6,7 @@ import { CheckCircle2, ChevronDown, Inbox, Loader2, Lock, MapPin, MessageCircle,
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ApplicationStatusBadge, JobStatusBadge, NegotiableBadge, PartnerBadge, SkillTag, VerifiedBadge } from '@/components/badges'
+import { ApplicationStatusBadge, JobStatusBadge, NegotiableBadge, SkillTag, VerifiedBadge } from '@/components/badges'
 import { ContactBar } from '@/components/contact-bar'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { PageHeader } from '@/components/layout/app-shell'
@@ -15,7 +15,7 @@ import { RequireAuth } from '@/components/require-auth'
 import { ReportNoShowModal } from '@/components/report-no-show-modal'
 import { ReviewDialog } from '@/components/review-dialog'
 import { UserAvatar } from '@/components/user-avatar'
-import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, CHAT_THREADS_KEY } from '@/hooks/use-api'
+import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY } from '@/hooks/use-api'
 import { APPLICATION_STATUS_LABELS, formatPay, formatSchedule, timeAgo, CATEGORY_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
@@ -104,17 +104,8 @@ function PostedTab() {
     })
   }, [])
 
-  // Sync across tabs on storage events.
-  useEffect(() => {
-    const onStorage = () => void globalMutate('/jobs/mine')
-    const onFocus = () => void globalMutate('/jobs/mine')
-    window.addEventListener('storage', onStorage)
-    window.addEventListener('focus', onFocus)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-      window.removeEventListener('focus', onFocus)
-    }
-  }, [globalMutate])
+  const revalidateMyJobs = useCallback(() => void globalMutate('/jobs/mine'), [globalMutate])
+  useCrossTabRevalidation(revalidateMyJobs)
 
   if (isLoading) return <Loading />
   const jobs = data?.content ?? []
@@ -182,7 +173,7 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
   const [reporting, setReporting] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
-  const { data: applications, isLoading } = useJobApplications(job.id, isExpanded)
+  const { data: applications, isLoading } = useJobApplications(job.id, true)
   const accepted = applications?.find((a) => a.status === 'ACCEPTED')
   // When the gigster cancels an accepted gig, the application becomes CANCELLED and the job becomes CANCELLED.
   // Keep a reference to it so the client can still report the gigster for a refund.
@@ -198,6 +189,9 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
   const refreshAll = useRefreshAll()
   const canCancel = job.status === 'OPEN' || job.status === 'IN_PROGRESS'
   const applicationsList = applications ?? []
+  // Derive the header count from the same loaded list rendered in the expanded section
+  // (excludes rejected) so invites/pending applicants are counted too.
+  const applicantCount = applicationsList.filter((a) => a.status !== 'REJECTED').length
   const hasApplicants = applicationsList.length > 0
   const screened = applicationsList.some((a) => a.status === 'SCREENING' || a.status === 'ACCEPTED')
   const reportWindowOpen = job.appealDeadline ? new Date(job.appealDeadline).getTime() > Date.now() : false
@@ -241,11 +235,6 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
           <Link to={`/jobs/${job.id}`} className="font-bold leading-snug hover:text-primary">
             {job.title}
           </Link>
-          {job.partnerMerchantName || job.merchantName || job.isMerchantGig ? (
-            <PartnerBadge
-              name={job.partnerMerchantName ?? job.merchantName ?? (job.isMerchantGig ? job.poster.merchantBusinessName ?? job.poster.fullName : undefined)}
-            />
-          ) : null}
           {job.status === 'OPEN' && (
             <Link
               to={`/jobs/${job.id}/edit`}
@@ -276,11 +265,11 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
       >
         <span>
           {job.status === 'OPEN'
-            ? `${job.applicantCount} applicant${job.applicantCount === 1 ? '' : 's'}`
+            ? `${applicantCount} applicant${applicantCount === 1 ? '' : 's'}`
             : inProgress
               ? 'Accepted applicant'
               : 'Applicants'}
-          {job.status === 'OPEN' && job.applicantCount > 0 ? (
+          {job.status === 'OPEN' && applicantCount > 0 ? (
             <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">Review</span>
           ) : null}
         </span>
@@ -532,7 +521,9 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
         </div>
         {app.status !== 'PENDING' ? <ApplicationStatusBadge status={app.status} /> : null}
       </div>
-      <p className="text-sm leading-relaxed text-foreground/90">{`"${app.pitch}"`}</p>
+      {app.pitch ? (
+        <p className="text-sm leading-relaxed text-foreground/90">{`"${app.pitch}"`}</p>
+      ) : null}
       {app.applicant.skills.length ? (
         <div className="flex flex-wrap gap-1.5">
           {app.applicant.skills.map((s) => (
@@ -686,17 +677,7 @@ function AppliedTab() {
   const cancelTargetTitle = useMemo(() => cancelTarget?.job?.title ?? 'this gig', [cancelTarget])
   const isWithdrawing = cancelTarget?.status === 'ACCEPTED'
 
-  // Sync status changes across tabs/windows (mock DB writes to localStorage).
-  useEffect(() => {
-    const onStorage = () => refreshAll()
-    const onFocus = () => refreshAll()
-    window.addEventListener('storage', onStorage)
-    window.addEventListener('focus', onFocus)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-      window.removeEventListener('focus', onFocus)
-    }
-  }, [refreshAll])
+  useCrossTabRevalidation(refreshAll)
 
   if (isLoading) return <Loading />
   if (apps.length === 0) {
@@ -781,12 +762,10 @@ function AppliedTab() {
               {app.job ? (
                 <>
                    <div className="flex items-center gap-2">
-                     <Link to={`/jobs/${app.job.id}`} className="font-bold leading-snug hover:text-primary">
-                       {app.job.title}
-                     </Link>
-                     {app.job.partnerMerchantName && <PartnerBadge name={app.job.partnerMerchantName} />}
-                     {app.job.merchantName && !app.job.partnerMerchantName && <PartnerBadge name={app.job.merchantName} />}
-                   </div>
+                      <Link to={`/jobs/${app.job.id}`} className="font-bold leading-snug hover:text-primary">
+                        {app.job.title}
+                      </Link>
+                    </div>
                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <UserAvatar user={app.job.poster} className="size-5 text-[9px]" />
                     <span className="truncate">{app.job.poster?.fullName ?? 'Client'}</span>

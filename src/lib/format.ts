@@ -6,7 +6,7 @@ import type {
   JobStatus,
   JobTiming,
   PaymentMethod,
-  RateType,
+  GigsterRateType,
 } from '@/types'
 
 export const CATEGORY_LABELS: Record<JobCategory, string> = {
@@ -29,14 +29,14 @@ export const COMPENSATION_TYPE_LABELS: Record<CompensationType, string> = {
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
 /** Rate type preference labels — shown as a payment-style tag with no peso amounts. */
-export const RATE_TYPE_LABELS: Record<RateType, string> = {
+export const RATE_TYPE_LABELS: Record<GigsterRateType, string> = {
   hourly: 'Per Hour',
   per_gig: 'Per Gig',
   both: 'Per Hour / Per Gig',
 }
 
 /** Profile display labels for the preferred rate type. */
-export const RATE_TYPE_VIEW_LABELS: Record<RateType, string> = {
+export const RATE_TYPE_VIEW_LABELS: Record<GigsterRateType, string> = {
   hourly: 'Hourly',
   per_gig: 'Fixed',
   both: 'Hourly & Fixed',
@@ -119,14 +119,6 @@ export function formatSchedule(job: Pick<JobPostDTO, 'timing' | 'scheduledAt'>) 
   return scheduleFormat.format(new Date(job.scheduledAt))
 }
 
-export function initials(name: string) {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('')
-}
 
 /** Formats a barangay + city pair cleanly for display (e.g. "Anupul, Bamban, Tarlac"). */
 export function formatLocation(barangay: string | null | undefined, city: string | null | undefined) {

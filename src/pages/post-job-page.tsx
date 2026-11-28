@@ -60,8 +60,6 @@ function PostJobForm() {
   const refreshAll = useRefreshAll()
   const { user } = useAuth()
 
-  const isBusinessMerchant = user?.isBusinessMerchant === true && user?.merchantPartnershipActive === true
-
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<JobCategory>('ERRANDS_DELIVERY')
   const [description, setDescription] = useState('')
@@ -105,10 +103,6 @@ function PostJobForm() {
     estimatedDuration: string | null
     images: string[]
     isNegotiable: boolean
-    isMerchantGig: boolean
-    merchantId?: number
-    merchantName?: string
-    merchantBoosted: boolean
   } | null>(null)
 
   const amountNum = amount.trim() === '' ? NaN : Number(amount)
@@ -168,9 +162,9 @@ function PostJobForm() {
         reader.readAsDataURL(file)
       })
     })
-    Promise.all(pending).then((dataUrls) => {
-      setImages((prev) => [...prev, ...dataUrls])
-    })
+Promise.all(pending).then((dataUrls) => {
+       setImages((prev) => [...prev, ...dataUrls])
+     }).catch(() => toast.error('Failed to process image'))
     e.target.value = ''
   }
 
@@ -204,18 +198,17 @@ function PostJobForm() {
   const handleConfirmPost = useCallback(async () => {
     if (!pendingJobData) return
     setConfirmationStep('publishing')
-    try {
-      await api.users.updateGigCoins(-1)
-      const job = await api.jobs.create(pendingJobData)
-      toast.success('Gig posted', { description: 'Nearby part-timers have been notified.' })
-      await refreshAll()
-      navigate(`/jobs/${job.id}`)
-    } catch (err) {
-      toast.error('Could not post gig', {
-        description: err instanceof Error ? err.message : 'Please review your details and try again.',
-      })
-      setConfirmationStep('confirm')
-    }
+try {
+       const job = await api.jobs.create(pendingJobData)
+       toast.success('Gig posted', { description: 'Nearby part-timers have been notified.' })
+       await refreshAll()
+       navigate(`/jobs/${job.id}`)
+     } catch (err) {
+       toast.error('Could not post gig', {
+         description: err instanceof Error ? err.message : 'Please review your details and try again.',
+       })
+       setConfirmationStep('confirm')
+     }
   }, [pendingJobData, refreshAll, navigate])
 
   const handleCancelConfirmation = useCallback(() => {
@@ -249,7 +242,6 @@ function PostJobForm() {
       }
       return
     }
-    const isMerchantGig = isBusinessMerchant
       const loc = LOCATIONS.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? LOCATIONS[0]
       const jobData = {
       title: title.trim(),
@@ -266,10 +258,6 @@ function PostJobForm() {
       estimatedDuration: duration.trim() || null,
       images,
       isNegotiable,
-      isMerchantGig,
-      merchantId: isMerchantGig ? user?.id : undefined,
-      merchantName: isMerchantGig ? user?.merchantBusinessName ?? user?.fullName : undefined,
-      merchantBoosted: isMerchantGig,
     }
     setPendingJobData(jobData)
     await handleSearchNearbyGigsters(jobData)

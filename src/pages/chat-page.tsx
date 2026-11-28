@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { AppealModal } from '@/components/appeal-modal'
-import { CHAT_THREADS_KEY, useChatMessages, useChatThreads, useRefreshAll } from '@/hooks/use-api'
+import { CHAT_THREADS_KEY, useChatMessages, useChatThreads, useCrossTabRevalidation, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { formatClock, formatDayLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -46,24 +46,16 @@ function ChatConversation() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const count = messages?.length ?? 0
   const refreshAll = useRefreshAll()
+  const appealedReportIds = useMemo(
+    () => new Set((messages ?? []).filter((m) => m.type === 'appeal').map((m) => Number(messageData(m).reportId))),
+    [messages],
+  )
 
-  // Sync chat threads and messages across tabs on storage events.
-  useEffect(() => {
-    const onStorage = () => {
-      void mutateThreads()
-      if (thread?.id) void globalMutate(['/chat/threads/:id/messages', thread.id])
-    }
-    const onFocus = () => {
-      void mutateThreads()
-      if (thread?.id) void globalMutate(['/chat/threads/:id/messages', thread.id])
-    }
-    window.addEventListener('storage', onStorage)
-    window.addEventListener('focus', onFocus)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-      window.removeEventListener('focus', onFocus)
-    }
+  const revalidateChat = useCallback(() => {
+    void mutateThreads()
+    if (thread?.id) void globalMutate(['/chat/threads/:id/messages', thread.id])
   }, [mutateThreads, globalMutate, thread?.id])
+  useCrossTabRevalidation(revalidateChat)
 
   useEffect(() => {
     const el = scrollRef.current
@@ -296,11 +288,6 @@ function ChatConversation() {
             {messages.map((message, index) => {
               const day = formatDayLabel(message.createdAt)
               const showDay = index === 0 || formatDayLabel(messages[index - 1].createdAt) !== day
-              const appealedReportIds = new Set(
-                (messages ?? [])
-                  .filter((m) => m.type === 'appeal')
-                  .map((m) => Number(messageData(m).reportId)),
-              )
               return (
                 <li key={message.id}>
                   {showDay ? <DayDivider label={day} /> : null}

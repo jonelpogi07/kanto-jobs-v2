@@ -14,7 +14,7 @@ export type JobCategory =
 export type CompensationType = 'FIXED' | 'HOURLY'
 
 /** Rate type preference for gigsters — displayed without any currency/peso amounts. */
-export type RateType = 'hourly' | 'per_gig' | 'both'
+export type GigsterRateType = 'hourly' | 'per_gig' | 'both'
 
 export type PaymentMethod = 'CASH' | 'GCASH' | 'MAYA'
 
@@ -85,38 +85,20 @@ export interface UserSummaryDTO {
   completedGigs?: number
   isNegotiable?: boolean
   availableDays?: string[]
-  rateType?: RateType
-  isBusinessMerchant?: boolean
-  merchantBusinessName?: string
-  unlimitedGigsterScreening?: boolean
-  merchantPartnershipActive?: boolean
+  rateType?: GigsterRateType
 }
 
 export interface UserDTO extends UserSummaryDTO {
   email: string | null
-  /** @deprecated Backend returns `phone`. Kept for the contact-bar summary type. */
-  phoneNumber: string | null
   phone?: string | null
-  barangay: string
-  city: string
   /** Raw backend avatar field. `avatarUrl` is derived from this in the mapper. */
   profileImage?: string | null
   bio: string
   skills: string[]
   viberNumber?: string | null
   messengerUsername?: string | null
-  merchantId?: number | null
-  merchantName?: string | null
-  completedGigs: number
   gigCoins: number
   createdAt: string
-  isNegotiable?: boolean
-  availableDays?: string[]
-  rateType?: RateType
-  isBusinessMerchant?: boolean
-  merchantBusinessName?: string
-  unlimitedGigsterScreening?: boolean
-  merchantPartnershipActive?: boolean
 }
 
 /** Only returned by the API once an application has been SCREENING or ACCEPTED. */
@@ -149,13 +131,6 @@ export interface JobPostDTO {
   createdAt: string
   updatedAt: string
   isNegotiable?: boolean
-  partnerMerchantId?: string
-  partnerMerchantName?: string
-  isMerchantGig?: boolean
-  isCustomerOrderDelivery?: boolean
-  merchantId?: number
-  merchantName?: string
-  merchantBoosted?: boolean
   /** Set when a cancellation/no-show report has been filed on this gig. */
   reportId?: number
   /** When the report was filed (client-reported gigster cancellations / no-shows). */
@@ -265,8 +240,6 @@ export interface LoginRequest {
   /** Email address (backend expects email). */
   email: string
   password: string
-  /** @deprecated Use email instead. Kept for backward compatibility with mock layer. */
-  identifier?: string
 }
 
 export interface RegisterRequest {
@@ -277,10 +250,6 @@ export interface RegisterRequest {
   barangay?: string
   city?: string
   phoneNumber?: string
-  /** @deprecated Use email instead. Kept for backward compatibility with mock layer. */
-  identifier?: string
-  /** @deprecated Use firstName + lastName instead. Kept for backward compatibility with mock layer. */
-  fullName?: string
 }
 
 export interface AuthResponse {
@@ -306,7 +275,7 @@ export interface UpdateUserRequest {
   bio?: string
   skills?: string[]
   availableDays?: string[]
-  rateType?: RateType
+  rateType?: GigsterRateType
   isNegotiable?: boolean
 }
 
@@ -325,13 +294,6 @@ export interface CreateJobPostRequest {
   estimatedDuration: string | null
   images: string[]
   isNegotiable?: boolean
-  partnerMerchantId?: string
-  partnerMerchantName?: string
-  isMerchantGig?: boolean
-  isCustomerOrderDelivery?: boolean
-  merchantId?: number
-  merchantName?: string
-  merchantBoosted?: boolean
 }
 
 export interface UpdateJobPostRequest {
@@ -349,13 +311,6 @@ export interface UpdateJobPostRequest {
   estimatedDuration: string | null
   images: string[]
   isNegotiable?: boolean
-  partnerMerchantId?: string
-  partnerMerchantName?: string
-  isMerchantGig?: boolean
-  isCustomerOrderDelivery?: boolean
-  merchantId?: number
-  merchantName?: string
-  merchantBoosted?: boolean
 }
 
 export interface CreateApplicationRequest {
@@ -385,7 +340,6 @@ export interface JobSearchParams {
   timing?: JobTiming[]
   compensationTypes?: CompensationType[]
   isNegotiable?: boolean
-  isMerchantGig?: boolean
   page?: number
   size?: number
   sort?: string

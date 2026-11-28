@@ -7,14 +7,12 @@ import type {
   ChatThreadDTO,
   CreateApplicationRequest,
   CreateJobPostRequest,
-  CreateReportRequest,
   CreateReviewRequest,
   JobPostDTO,
   JobSearchParams,
   LoginRequest,
   Page,
   RegisterRequest,
-  ReportDTO,
   ReviewDTO,
   SearchNearbyGigstersRequest,
   SearchNearbyGigstersResponse,
@@ -39,11 +37,8 @@ export interface KantoApi {
   users: {
     /** GET /users/me */
     me(): Promise<UserDTO>
-    updateGigCoins(delta: number): Promise<UserDTO>
     /** PUT /users/me */
     updateMe(req: UpdateUserRequest): Promise<UserDTO>
-    /** GET /users/{id} */
-    getById(id: number): Promise<UserDTO>
     /** GET /users/{id}/reviews */
     reviews(id: number, page?: number, size?: number): Promise<Page<ReviewDTO>>
   }
@@ -104,13 +99,5 @@ export interface KantoApi {
     send(threadId: number, req: SendMessageRequest): Promise<ChatMessageDTO>
     /** POST /chat/threads/{id}/read */
     markAsRead(threadId: number, lastReadId: number): Promise<void>
-  }
-  reports: {
-    /** GET /reports */
-    list(page?: number, size?: number): Promise<Page<ReportDTO>>
-    /** GET /reports/{id} */
-    get(id: number): Promise<ReportDTO>
-    /** POST /reports */
-    create(req: CreateReportRequest): Promise<ReportDTO>
   }
 }

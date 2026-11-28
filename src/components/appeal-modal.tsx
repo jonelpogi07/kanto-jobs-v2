@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { api } from '@/services/api'
 import type { AppealEvidence } from '@/types'
 import { cn } from '@/lib/utils'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const MAX_APPEAL_REASON_LENGTH = 500
 const MAX_EVIDENCE_FILES = 5
@@ -70,6 +71,7 @@ export function AppealModal({
       }
       added.push(item)
       const reader = new FileReader()
+      reader.onerror = () => toast.error(`Could not read "${file.name}".`)
       reader.onload = () => {
         setEvidence((list) =>
           list.map((e) => (e.id === item.id ? { ...e, dataUrl: (reader.result as string) } : e)),
@@ -78,7 +80,7 @@ export function AppealModal({
       reader.readAsDataURL(file)
     }
     setEvidence((list) => [...list, ...added])
-    fileInputRef.current!.value = ''
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   function removeEvidence(id: string) {
@@ -86,7 +88,7 @@ export function AppealModal({
   }
 
   async function submit() {
-    if (reasonError || submitting) return
+    if (reason.trim() === '' || submitting) return
     setSubmitting(true)
     try {
       await api.appeals.submit(reportId, { reason, evidence })
@@ -103,12 +105,14 @@ export function AppealModal({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-card p-5">
-        <h3 className="text-base font-bold">Appeal Report</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Share why the report should be reviewed. You may attach screenshots or PDFs as evidence.
-        </p>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Appeal Report</DialogTitle>
+          <DialogDescription>
+            Share why the report should be reviewed. You may attach screenshots or PDFs as evidence.
+          </DialogDescription>
+        </DialogHeader>
 
         <div className="mt-4 flex flex-col gap-2">
           <label className="text-sm font-semibold text-foreground block">
@@ -194,15 +198,15 @@ export function AppealModal({
           )}
         </div>
 
-        <div className="mt-5 flex gap-2">
+        <DialogFooter className="mt-5 flex-row gap-2">
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)} disabled={submitting}>
             Cancel
           </Button>
           <Button className="flex-1" onClick={submit} disabled={submitting || Boolean(reasonError)}>
             {submitting ? 'Submitting...' : 'Submit Appeal'}
           </Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

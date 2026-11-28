@@ -3,11 +3,11 @@ import { AlertCircle, Inbox, Loader2, MessageCircle } from 'lucide-react'
 import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
-import { useChatThreads, CHAT_THREADS_KEY } from '@/hooks/use-api'
+import { useChatThreads, CHAT_THREADS_KEY, useCrossTabRevalidation } from '@/hooks/use-api'
 import { timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useSWRConfig } from 'swr'
-import { useEffect } from 'react'
+import { useCallback } from 'react'
 import type { ChatThreadDTO } from '@/types'
 
 export function MessagesPage() {
@@ -25,16 +25,8 @@ function ThreadList() {
   const { data: threads, isLoading } = useChatThreads()
   const { mutate } = useSWRConfig()
 
-  useEffect(() => {
-    const onStorage = () => void mutate(CHAT_THREADS_KEY)
-    const onFocus = () => void mutate(CHAT_THREADS_KEY)
-    window.addEventListener('storage', onStorage)
-    window.addEventListener('focus', onFocus)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-      window.removeEventListener('focus', onFocus)
-    }
-  }, [mutate])
+  const revalidateThreads = useCallback(() => void mutate(CHAT_THREADS_KEY), [mutate])
+  useCrossTabRevalidation(revalidateThreads)
 
   const visible = (threads ?? []).filter(
     (t) =>

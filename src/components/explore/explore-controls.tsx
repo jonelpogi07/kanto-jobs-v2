@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Slider } from '@/components/ui/slider'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPeso, RATE_TYPE_LABELS, TIMING_LABELS, WEEKDAYS } from '@/lib/format'
+import { LOCATIONS } from '@/lib/locations'
 import { cn } from '@/lib/utils'
-import type { JobCategory, JobTiming, CompensationType, RateType } from '@/types'
+import type { JobCategory, JobTiming, CompensationType, GigsterRateType, LocationOption } from '@/types'
 
 export function CategoryPills({
   value,
@@ -46,24 +47,36 @@ export function CategoryPills({
 export interface FeedFilters {
   minPay: number | undefined
   availableDays: string[]
-  rateType: RateType[]
+  rateType: GigsterRateType[]
   timing?: JobTiming[]
   compensationTypes?: CompensationType[]
   isNegotiable?: boolean
-  isMerchantGig?: boolean
 }
 
 const PAY_MAX = 2000
 
-export function FilterButton({ filters, onChange, mode = 'gigs' }: { filters: FeedFilters; onChange: (f: FeedFilters) => void; mode?: 'gigs' | 'gigsters' }) {
+export function FilterButton({
+  filters,
+  onChange,
+  mode = 'gigs',
+  location,
+  onLocationChange,
+}: {
+  filters: FeedFilters
+  onChange: (f: FeedFilters) => void
+  mode?: 'gigs' | 'gigsters'
+  location?: LocationOption | null
+  onLocationChange?: (loc: LocationOption) => void
+}) {
   const [open, setOpen] = useState(false)
+  const locationValue = (loc: LocationOption | null | undefined) => (loc ? `${loc.barangay}|${loc.city}` : '')
+  const [selectedLocation, setSelectedLocation] = useState<string>(locationValue(location))
   const [minPay, setMinPay] = useState(filters.minPay ?? 0)
   const [selectedDays, setSelectedDays] = useState<string[]>(filters.availableDays ?? [])
   const [selectedSchedule, setSelectedSchedule] = useState<JobTiming[]>(filters.timing ?? [])
   const [selectedCompensationTypes, setSelectedCompensationTypes] = useState<CompensationType[]>(filters.compensationTypes ?? [])
   const [isNegotiable, setIsNegotiable] = useState(filters.isNegotiable ?? false)
-  const [isMerchantGig, setIsMerchantGig] = useState(filters.isMerchantGig ?? false)
-  const [selectedRateTypes, setSelectedRateTypes] = useState<RateType[]>(filters.rateType ?? [])
+  const [selectedRateTypes, setSelectedRateTypes] = useState<GigsterRateType[]>(filters.rateType ?? [])
   const anytimeActive = selectedSchedule.length === 0
   const compensationAnyActive = selectedCompensationTypes.length === 0 || selectedCompensationTypes.length === 2
   const rateTypeAnyActive = selectedRateTypes.length === 0 || selectedRateTypes.length >= 2
@@ -73,8 +86,7 @@ export function FilterButton({ filters, onChange, mode = 'gigs' }: { filters: Fe
     Number(mode === 'gigsters' && filters.rateType.length > 0) +
     Number(mode === 'gigs' && (filters.timing?.length ?? 0) > 0) +
     Number(mode === 'gigs' && !compensationAnyActive) +
-    Number(mode === 'gigs' && filters.isNegotiable) +
-    Number(mode === 'gigs' && filters.isMerchantGig)
+    Number(mode === 'gigs' && filters.isNegotiable)
 
   function toggleDay(day: string) {
     setSelectedDays((prev) => {
@@ -92,7 +104,7 @@ export function FilterButton({ filters, onChange, mode = 'gigs' }: { filters: Fe
     })
   }
 
-  function toggleRateType(value: RateType) {
+  function toggleRateType(value: GigsterRateType) {
     setSelectedRateTypes((prev) => {
       const next = prev.includes(value) ? prev.filter((t) => t !== value) : [...prev, value]
       if (next.length === 0 || next.length >= 2) return []
@@ -107,7 +119,7 @@ export function FilterButton({ filters, onChange, mode = 'gigs' }: { filters: Fe
     setSelectedCompensationTypes(filters.compensationTypes ?? [])
     setSelectedRateTypes(filters.rateType ?? [])
     setIsNegotiable(filters.isNegotiable ?? false)
-    setIsMerchantGig(filters.isMerchantGig ?? false)
+    setSelectedLocation(locationValue(location))
     setOpen(true)
   }
 
@@ -119,9 +131,13 @@ export function FilterButton({ filters, onChange, mode = 'gigs' }: { filters: Fe
       timing: mode === 'gigs' ? selectedSchedule : filters.timing,
       compensationTypes: mode === 'gigs' && !compensationAnyActive ? selectedCompensationTypes : undefined,
       isNegotiable: mode === 'gigs' && isNegotiable ? true : undefined,
-      isMerchantGig: mode === 'gigs' && isMerchantGig ? true : undefined,
     })
     setOpen(false)
+    if (onLocationChange && selectedLocation && selectedLocation !== locationValue(location)) {
+      const [barangay, city] = selectedLocation.split('|')
+      const opt = LOCATIONS.find((o) => o.barangay === barangay && o.city === city)
+      if (opt) onLocationChange(opt)
+    }
   }
 
   return (
@@ -154,6 +170,25 @@ export function FilterButton({ filters, onChange, mode = 'gigs' }: { filters: Fe
             </SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-7 px-4">
+            {onLocationChange ? (
+              <div className="flex min-w-0 flex-col gap-3">
+                <label htmlFor="filter-location" className="text-sm font-semibold">
+                  Location
+                </label>
+                <select
+                  id="filter-location"
+                  value={selectedLocation}
+                  onChange={(e) => setSelectedLocation(e.target.value)}
+                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {LOCATIONS.map((o) => (
+                    <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
+                      {`${o.barangay}, ${o.city}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             {mode === 'gigs' ? (
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
@@ -292,28 +327,6 @@ export function FilterButton({ filters, onChange, mode = 'gigs' }: { filters: Fe
                         />
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-3 cursor-pointer select-none" role="switch" aria-checked={isMerchantGig} onClick={() => setIsMerchantGig((prev) => !prev)}>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium text-foreground">Merchant gigs</span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">Show only merchant gigs</span>
-                      </div>
-                      <span
-                        className={cn(
-                          'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 transition-colors',
-                          isMerchantGig
-                            ? 'bg-orange-500 border-orange-500'
-                            : 'bg-slate-200 border-slate-200 dark:bg-slate-700 dark:border-slate-700',
-                        )}
-                        aria-hidden="true"
-                      >
-                        <span
-                          className={cn(
-                            'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                            isMerchantGig ? 'translate-x-5' : 'translate-x-0',
-                          )}
-                        />
-                      </span>
-                    </div>
                  </div>
               </>
             ) : null}
@@ -414,7 +427,7 @@ export function FilterButton({ filters, onChange, mode = 'gigs' }: { filters: Fe
                   setSelectedCompensationTypes([])
                   setSelectedRateTypes([])
                   setIsNegotiable(false)
-                  setIsMerchantGig(false)
+                  setSelectedLocation(locationValue(location))
                 }}
               >
                 Reset

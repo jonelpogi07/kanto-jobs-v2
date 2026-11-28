@@ -9,17 +9,10 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
 import { buttonVariants } from '@/components/ui/button'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll } from '@/hooks/use-api'
 import { formatPay, formatSchedule, CATEGORY_LABELS } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { cn, initials } from '@/lib/utils'
 import { useAuth, ME_KEY } from '@/lib/auth'
 import { api } from '@/services/api'
 import { tokenStorage } from '@/services/token'
@@ -28,14 +21,6 @@ import type { JobCategory, ApplicationDTO, NearbyGigsterDTO, LocationOption } fr
 import { UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { RatingInline } from '@/components/rating'
 
-function initialsOf(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-}
 
 export function ExplorePage() {
   const { user, isLoading: profileLoading } = useAuth()
@@ -50,7 +35,6 @@ export function ExplorePage() {
   const [inviteTargetGigster, setInviteTargetGigster] = useState<NearbyGigsterDTO | null>(null)
   const [invitingGigId, setInvitingGigId] = useState<number | null>(null)
   const [appsByGig, setAppsByGig] = useState<Record<number, ApplicationDTO[]>>({})
-  const [locationOpen, setLocationOpen] = useState(false)
   const [confirmLocation, setConfirmLocation] = useState<LocationOption | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
@@ -111,8 +95,8 @@ export function ExplorePage() {
       if (cancelled) return
       const map: Record<number, ApplicationDTO[]> = {}
       for (const [id, apps] of results) map[id] = apps
-      setAppsByGig(map)
-    })
+setAppsByGig(map)
+     }).catch(() => {})
     return () => {
       cancelled = true
     }
@@ -130,7 +114,7 @@ export function ExplorePage() {
   }
 
   const needle = deferredQuery.trim().toLowerCase()
-  const filteredGigsters = gigsters
+  const filteredGigsters = useMemo(() => gigsters
     .filter((g) => {
       if (category && !g.skills.includes(category)) return false
       if (!needle) return true
@@ -150,7 +134,7 @@ export function ExplorePage() {
       const scoreA = bayesianRating(a) * 20 + Math.sqrt(a.completedGigs)
       const scoreB = bayesianRating(b) * 20 + Math.sqrt(b.completedGigs)
       return scoreB - scoreA
-    })
+    }), [gigsters, category, needle, gigsterSort, GLOBAL_MEAN_RATING])
 
   async function handleInvite(gigId: number) {
     if (!inviteTargetGigster) return
@@ -159,7 +143,7 @@ export function ExplorePage() {
       await api.jobs.inviteGigsterToGig(gigId, {
         id: inviteTargetGigster.id,
         name: inviteTargetGigster.fullName,
-        avatarInitials: initialsOf(inviteTargetGigster.fullName),
+        avatarInitials: initials(inviteTargetGigster.fullName),
         rating: inviteTargetGigster.ratingAverage,
         completedGigs: inviteTargetGigster.completedGigs,
         barangay: inviteTargetGigster.barangay,
@@ -195,86 +179,10 @@ export function ExplorePage() {
     }
   }
 
-  // Location selector placed next to the results count header.
-  function LocationSelector() {
-    return (
-      <div className="relative">
-        {userLocation ? (
-          <>
-            <button
-              type="button"
-              onClick={() => setLocationOpen(true)}
-              aria-label="Change location"
-              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <MapPin className="size-4 shrink-0" aria-hidden="true" />
-              <span className="text-xs font-bold text-foreground truncate">
-                {`${userLocation.barangay}, ${userLocation.municipality}`}
-              </span>
-              <ChevronDown className="size-3 shrink-0" aria-hidden="true" />
-            </button>
-
-            <Sheet open={locationOpen} onOpenChange={setLocationOpen}>
-              <SheetContent side="bottom" className="mx-auto max-h-[80dvh] max-w-md rounded-t-3xl">
-                <SheetHeader>
-                  <SheetTitle>Choose your barangay</SheetTitle>
-                  <SheetDescription>
-                    We&apos;ll show gigs closest to you first. Changing your location also updates your Profile.
-                  </SheetDescription>
-                </SheetHeader>
-                <ul className="flex flex-col overflow-y-auto px-2 pb-6">
-                  {LOCATIONS.map((opt) => {
-                    const selected =
-                      opt.barangay === userLocation.barangay && opt.city === userLocation.city
-                    return (
-                      <li key={`${opt.barangay}-${opt.city}`}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const same =
-                              opt.barangay === userLocation.barangay && opt.city === userLocation.city
-                            setLocationOpen(false)
-                            if (same) return
-                            setConfirmLocation(opt)
-                            setConfirmOpen(true)
-                          }}
-                          className={cn(
-                            'flex w-full items-center justify-between rounded-xl px-3 py-3 text-left hover:bg-secondary',
-                            selected && 'bg-primary-soft',
-                          )}
-                        >
-                          <span>
-                            <span className="block text-sm font-semibold">{opt.barangay}</span>
-                            <span className="block text-xs text-muted-foreground">{opt.city}</span>
-                          </span>
-                          {selected ? <span className="text-primary" aria-label="Selected">✓</span> : null}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </SheetContent>
-            </Sheet>
-          </>
-        ) : (
-          <button
-            type="button"
-            disabled
-            aria-label="Change location"
-            className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-left opacity-70 pointer-events-none"
-          >
-            <MapPin className="size-4 shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold text-muted-foreground truncate">—</span>
-          </button>
-        )}
-      </div>
-    )
-  }
-
   return (
     <>
       <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border bg-background/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+1rem)] backdrop-blur">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <Link
             to="/explore"
             aria-label="Kanto Jobs home"
@@ -282,7 +190,7 @@ export function ExplorePage() {
           >
             <BrandLogo size="sm" />
           </Link>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             {user ? (
               <Link to="/profile" aria-label="Your profile" className="shrink-0 rounded-full">
                 <UserAvatar user={user} />
@@ -295,11 +203,13 @@ export function ExplorePage() {
                 Log in
               </Link>
             )}
-            <ThemeToggle variant="icon" aria-label="Appearance" />
+            <div className="shrink-0">
+              <ThemeToggle variant="icon" aria-label="Appearance" />
+            </div>
           </div>
         </div>
-        <div className="flex gap-2">
-          <label className="relative flex-1">
+        <div className="flex items-center gap-2">
+          <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search gigs</span>
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground"
@@ -313,7 +223,18 @@ export function ExplorePage() {
               className="h-11 w-full rounded-xl border border-border bg-card pr-3 pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </label>
-          <FilterButton filters={filters} onChange={setFilters} mode={tab} />
+          <div className="shrink-0">
+            <FilterButton
+              filters={filters}
+              onChange={setFilters}
+              mode={tab}
+              location={userLocation}
+              onLocationChange={(loc) => {
+                setConfirmLocation(loc)
+                setConfirmOpen(true)
+              }}
+            />
+          </div>
         </div>
         <CategoryPills value={category} onChange={setCategory} />
         <div className="flex rounded-full bg-muted p-1">
@@ -338,14 +259,17 @@ export function ExplorePage() {
         <section aria-labelledby="feed-heading" className="flex flex-col gap-3 px-4 pt-4">
           <div className="flex items-center justify-between gap-2">
             <h2 id="feed-heading" className="text-base font-extrabold whitespace-nowrap shrink-0">
-              {isLoading ? 'Finding gigs...' : `${data?.totalElements ?? 0} gigs nearby`}
+              {isLoading
+                ? 'Finding gigs...'
+                : data?.totalElements === 1
+                  ? '1 gig nearby'
+                  : `${data?.totalElements ?? 0} gigs nearby`}
             </h2>
-            <div className="flex items-center gap-3">
-              {urgentCount > 0 ? (
-                <span className="text-xs font-semibold text-primary">{`${urgentCount} urgent today`}</span>
-              ) : null}
-              <LocationSelector />
-            </div>
+            {urgentCount > 0 ? (
+              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                {`⚡ ${urgentCount} urgent today`}
+              </span>
+            ) : null}
           </div>
 
           {error ? (
@@ -378,9 +302,10 @@ export function ExplorePage() {
         <section aria-labelledby="gigsters-heading" className="flex flex-col gap-3 px-4 pt-4">
           <div className="flex items-center justify-between gap-2">
             <h2 id="gigsters-heading" className="text-base font-extrabold whitespace-nowrap shrink-0">
-              {filteredGigsters.length} gigsters nearby
+              {filteredGigsters.length === 1
+                ? '1 gigster nearby'
+                : `${filteredGigsters.length} gigsters nearby`}
             </h2>
-            <LocationSelector />
           </div>
           <div className="mt-2 flex items-center justify-end gap-2">
             <div ref={sortRef} className="relative">
@@ -439,7 +364,7 @@ export function ExplorePage() {
                 <li key={g.id} className="rounded-2xl border border-border bg-card p-4">
                   <div className="flex items-start gap-3">
                     <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary shrink-0">
-                      {initialsOf(g.fullName)}
+                      {initials(g.fullName)}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
@@ -507,8 +432,8 @@ export function ExplorePage() {
                     const st = app.status.toLowerCase()
                     if (!['invited', 'pending', 'screening', 'accepted'].includes(st)) return false
                     return (
-                      app.applicant.id === inviteTargetGigster!.id ||
-                      norm(app.applicant.fullName) === norm(inviteTargetGigster!.fullName)
+                      app.applicant.id === inviteTargetGigster?.id ||
+                      norm(app.applicant.fullName) === norm(inviteTargetGigster?.fullName ?? '')
                     )
                   })
                   const already = !!match

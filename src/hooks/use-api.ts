@@ -1,4 +1,4 @@
-import useSWR, { useSWRConfig } from 'swr'
+import useSWR, { useSWRConfig, type Key } from 'swr'
 import { useCallback, useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
@@ -6,8 +6,26 @@ import type { JobSearchParams, SearchNearbyGigstersRequest } from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
 
+/** Background polling cadence for live gig/application views (slower while the tab is hidden). */
+const LIVE_REFRESH_INTERVAL = 8_000
+const HIDDEN_REFRESH_INTERVAL = 60_000
+const liveRefreshInterval = () => (document.hidden ? HIDDEN_REFRESH_INTERVAL : LIVE_REFRESH_INTERVAL)
+
+/** Immediately revalidate a key when the tab becomes visible again (e.g. returning from another window). */
+function useVisibilityRevalidate(key: Key) {
+  const { mutate } = useSWRConfig()
+  useEffect(() => {
+    if (key == null) return
+    const onVisible = () => {
+      if (!document.hidden) void mutate(key)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [key, mutate])
+}
+
 export function useJobSearch(params: JobSearchParams) {
-  const { availableDays: _days, rateType: _rt, ...jobParams } = params as any
+  const jobParams: JobSearchParams = params
   const full: JobSearchParams = { ...jobParams, size: 50 }
   return useSWR(['/jobs', full], () => api.jobs.search(full), { keepPreviousData: true })
 }
@@ -23,16 +41,31 @@ export function useNearbyGigsters(req: SearchNearbyGigstersRequest | null) {
 
 export function useMyJobs() {
   const { isAuthenticated } = useAuth()
-  return useSWR(isAuthenticated ? '/jobs/mine' : null, () => api.jobs.mine())
+  const key = isAuthenticated ? '/jobs/mine' : null
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.jobs.mine(), {
+    refreshInterval: liveRefreshInterval,
+    revalidateOnFocus: true,
+  })
 }
 
 export function useJobApplications(jobId: number, enabled: boolean) {
-  return useSWR(enabled ? ['/jobs/:id/applications', jobId] : null, () => api.jobs.applications(jobId))
+  const key = enabled ? ['/jobs/:id/applications', jobId] : null
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.jobs.applications(jobId), {
+    refreshInterval: liveRefreshInterval,
+    revalidateOnFocus: true,
+  })
 }
 
 export function useMyApplications() {
   const { isAuthenticated } = useAuth()
-  return useSWR(isAuthenticated ? '/applications/mine' : null, () => api.applications.mine())
+  const key = isAuthenticated ? '/applications/mine' : null
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.applications.mine(), {
+    refreshInterval: liveRefreshInterval,
+    revalidateOnFocus: true,
+  })
 }
 
 export function useUserReviews(userId: number | undefined) {
@@ -100,4 +133,15 @@ export function useChatMessages(threadId: number | null) {
 export function useRefreshAll() {
   const { mutate } = useSWRConfig()
   return useCallback(() => mutate(() => true), [mutate])
+}
+
+export function useCrossTabRevalidation(revalidate: () => void) {
+  useEffect(() => {
+    window.addEventListener('storage', revalidate)
+    window.addEventListener('focus', revalidate)
+    return () => {
+      window.removeEventListener('storage', revalidate)
+      window.removeEventListener('focus', revalidate)
+    }
+  }, [revalidate])
 }

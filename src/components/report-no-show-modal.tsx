@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const MAX_NOTE_LENGTH = 300
 
@@ -52,10 +53,12 @@ export function ReportNoShowModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-card p-5">
-        <h3 className="text-base font-bold">Report Cancelled / No-Show</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Select a reason and optionally add a note.</p>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Report Cancelled / No-Show</DialogTitle>
+          <DialogDescription>Select a reason and optionally add a note.</DialogDescription>
+        </DialogHeader>
         <div className="mt-4 flex flex-col gap-2" role="radiogroup">
           {reasons.map((r) => {
             const selected = reason === r
@@ -96,15 +99,15 @@ export function ReportNoShowModal({
         <div className={`mt-1 text-right text-xs ${note.length >= MAX_NOTE_LENGTH ? 'text-red-500' : note.length >= MAX_NOTE_LENGTH * 0.9 ? 'text-amber-500' : 'text-muted-foreground'}`}>
           {note.length}/{MAX_NOTE_LENGTH}
         </div>
-        <div className="mt-4 flex gap-2">
+        <DialogFooter className="mt-4 flex-row gap-2">
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)} disabled={loading}>
             Cancel
           </Button>
           <Button className="flex-1 bg-red-500 hover:bg-red-600" onClick={submit} disabled={loading}>
             {loading ? 'Submitting...' : 'Submit'}
           </Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
