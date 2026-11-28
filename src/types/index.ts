@@ -97,7 +97,8 @@ export interface UserDTO extends UserSummaryDTO {
   /** @deprecated Backend returns `phone`. Kept for the contact-bar summary type. */
   phoneNumber: string | null
   phone?: string | null
-  address?: string
+  barangay: string
+  city: string
   /** Raw backend avatar field. `avatarUrl` is derived from this in the mapper. */
   profileImage?: string | null
   bio: string
@@ -137,8 +138,6 @@ export interface JobPostDTO {
   barangay: string
   city: string
   landmark: string
-  /** Computed server-side from the caller's lat/lng query params. */
-  distanceKm: number | null
   timing: JobTiming
   scheduledAt: string | null
   estimatedDuration: string | null
@@ -301,7 +300,8 @@ export interface UpdateUserRequest {
   firstName?: string
   lastName?: string
   phone?: string
-  address?: string
+  barangay?: string
+  city?: string
   profileImage?: string | null
   bio?: string
   skills?: string[]
@@ -381,9 +381,6 @@ export interface SendMessageRequest {
 export interface JobSearchParams {
   q?: string
   category?: JobCategory
-  lat?: number
-  lng?: number
-  maxDistanceKm?: number
   minPay?: number
   timing?: JobTiming[]
   compensationTypes?: CompensationType[]
@@ -392,6 +389,9 @@ export interface JobSearchParams {
   page?: number
   size?: number
   sort?: string
+  /** Barangay and city of the logged-in user; drives near-me gig search. */
+  barangay?: string
+  city?: string
 }
 
 /** A selectable barangay/city with approximate coordinates. */
@@ -416,8 +416,10 @@ export interface NearbyGigsterDTO {
 }
 
 export interface SearchNearbyGigstersRequest {
-  maxDistanceKm?: number
   category?: JobCategory
+  /** Barangay and city of the logged-in user (defaults to the caller's profile on the server). */
+  barangay?: string
+  city?: string
 }
 
 export interface SearchNearbyGigstersResponse {

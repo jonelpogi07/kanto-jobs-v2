@@ -94,12 +94,6 @@ export function formatPay(amount: number, type: CompensationType) {
   return type === 'HOURLY' ? `${formatPeso(amount)}/hr` : formatPeso(amount)
 }
 
-export function formatDistance(km: number | null) {
-  if (km == null) return null
-  if (km < 1) return `${Math.max(100, Math.round(km * 10) * 100)} m`
-  return `${km.toFixed(1)} km`
-}
-
 export function timeAgo(iso: string) {
   const diff = Math.max(0, Date.now() - new Date(iso).getTime())
   const mins = Math.round(diff / 60_000)
@@ -132,6 +126,16 @@ export function initials(name: string) {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('')
+}
+
+/** Formats a barangay + city pair cleanly for display (e.g. "Anupul, Bamban, Tarlac"). */
+export function formatLocation(barangay: string | null | undefined, city: string | null | undefined) {
+  const b = (barangay ?? '').trim()
+  const c = (city ?? '').trim()
+  if (!b && !c) return ''
+  if (!b) return c
+  if (!c) return b
+  return `${b}, ${c}`
 }
 
 const clockFormat = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit' })

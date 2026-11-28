@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
 import { useRefreshAll } from '@/hooks/use-api'
-import { useLocation } from '@/lib/location'
+import { LOCATIONS } from '@/lib/locations'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
@@ -20,7 +20,6 @@ export function EditJobPage() {
   const jobId = Number(id)
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
-  const { location, options } = useLocation()
 
   const [job, setJob] = useState<JobPostDTO | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -32,7 +31,7 @@ export function EditJobPage() {
   const [compensationType, setCompensationType] = useState<CompensationType>('FIXED')
   const [amount, setAmount] = useState('')
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
-  const [locationKey, setLocationKey] = useState(`${location.barangay}|${location.city}`)
+  const [locationKey, setLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
   const [landmark, setLandmark] = useState('')
   const [timing, setTiming] = useState<JobTiming>('URGENT')
   const [scheduledAt, setScheduledAt] = useState('')
@@ -157,7 +156,7 @@ export function EditJobPage() {
       setShowErrors(true)
       return
     }
-    const loc = options.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? location
+    const loc = LOCATIONS.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? LOCATIONS[0]
     setSubmitting(true)
     try {
       await api.jobs.update(jobId, {
@@ -327,11 +326,11 @@ export function EditJobPage() {
                 onChange={(e) => setLocationKey(e.target.value)}
                 className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                {options.map((o) => (
-                  <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
-                    {`${o.barangay}, ${o.city}`}
-                  </option>
-                ))}
+              {LOCATIONS.map((o) => (
+                <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
+                  {`${o.barangay}, ${o.city}`}
+                </option>
+              ))}
               </select>
             </div>
             <div className="flex flex-col gap-1.5">

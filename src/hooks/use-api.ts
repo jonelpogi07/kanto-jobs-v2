@@ -6,7 +6,7 @@ import type { JobSearchParams, SearchNearbyGigstersRequest } from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
 
-export function useJobSearch(params: Omit<JobSearchParams, 'lat' | 'lng'>) {
+export function useJobSearch(params: JobSearchParams) {
   const { availableDays: _days, rateType: _rt, ...jobParams } = params as any
   const full: JobSearchParams = { ...jobParams, size: 50 }
   return useSWR(['/jobs', full], () => api.jobs.search(full), { keepPreviousData: true })

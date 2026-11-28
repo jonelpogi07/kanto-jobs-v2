@@ -1,19 +1,30 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
 import { Search, SearchX, X, MapPin, ChevronDown } from 'lucide-react'
-import { CategoryPills, FilterButton, LocationPicker, type FeedFilters } from '@/components/explore/explore-controls'
+import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
 import { buttonVariants } from '@/components/ui/button'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll } from '@/hooks/use-api'
 import { formatPay, formatSchedule, CATEGORY_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useAuth } from '@/lib/auth'
+import { useAuth, ME_KEY } from '@/lib/auth'
 import { api } from '@/services/api'
-import type { JobCategory, ApplicationDTO, NearbyGigsterDTO } from '@/types'
+import { tokenStorage } from '@/services/token'
+import { LOCATIONS } from '@/lib/locations'
+import type { JobCategory, ApplicationDTO, NearbyGigsterDTO, LocationOption } from '@/types'
 import { UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { RatingInline } from '@/components/rating'
 
@@ -27,22 +38,46 @@ function initialsOf(name: string) {
 }
 
 export function ExplorePage() {
-  const { user } = useAuth()
+  const { user, isLoading: profileLoading } = useAuth()
   const [tab, setTab] = useState<'gigs' | 'gigsters'>('gigs')
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const [category, setCategory] = useState<JobCategory | undefined>()
-  const [filters, setFilters] = useState<FeedFilters>({ maxDistanceKm: undefined, minPay: undefined, availableDays: [], rateType: [] })
+  const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [] })
   const [gigsterSort, setGigsterSort] = useState<'recommended' | 'rating' | 'completed'>('recommended')
   const [sortOpen, setSortOpen] = useState(false)
   const sortRef = useRef<HTMLDivElement>(null)
   const [inviteTargetGigster, setInviteTargetGigster] = useState<NearbyGigsterDTO | null>(null)
   const [invitingGigId, setInvitingGigId] = useState<number | null>(null)
   const [appsByGig, setAppsByGig] = useState<Record<number, ApplicationDTO[]>>({})
+  const [locationOpen, setLocationOpen] = useState(false)
+  const [confirmLocation, setConfirmLocation] = useState<LocationOption | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const { data: myJobsData } = useMyJobs()
   const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN') ?? [], [myJobsData])
   const refreshAll = useRefreshAll()
+  const { mutate } = useSWRConfig()
+
+  // Explore always runs from the logged-in user's profile location so the feed
+  // follows the user across profile/registration changes. While /users/me is in
+  // flight we return null instead of guessing LOCATIONS[0] ("Anupul") so there
+  // is no flash of the wrong location on page refresh. Guests fall back to
+  // LOCATIONS[0] once the profile is known to be absent.
+  const userLocation: LocationOption | null = useMemo(() => {
+    if (profileLoading) return null
+    if (user?.barangay && user?.city) {
+      const match = LOCATIONS.find((o) => o.barangay === user.barangay && o.city === user.city)
+      if (match) return match
+      // Live profile values take precedence; derive a clean municipality for the pill.
+      return {
+        barangay: user.barangay,
+        municipality: user.city.split(',')[0]?.trim() ?? user.city,
+        city: user.city,
+      }
+    }
+    return LOCATIONS[0]
+  }, [user, profileLoading])
 
   useEffect(() => {
     if (!sortOpen) return
@@ -53,10 +88,16 @@ export function ExplorePage() {
     return () => document.removeEventListener('mousedown', onDown)
   }, [sortOpen])
 
-  const { data, isLoading, error } = useJobSearch({ q: deferredQuery, category, ...filters })
+  const { data, isLoading, error } = useJobSearch({
+    q: deferredQuery,
+    category,
+    ...filters,
+    barangay: userLocation?.barangay,
+    city: userLocation?.city,
+  })
 
   const { data: nearbyData } = useNearbyGigsters(
-    tab === 'gigsters' ? { category } : null,
+    tab === 'gigsters' ? { category, barangay: userLocation?.barangay, city: userLocation?.city } : null,
   )
   const gigsters = nearbyData?.gigsters ?? []
 
@@ -135,21 +176,112 @@ export function ExplorePage() {
     }
   }
 
+  async function handleConfirmLocation() {
+    if (!confirmLocation) return
+    setConfirmOpen(false)
+    setConfirmLocation(null)
+    try {
+      const updated = await api.users.updateMe({
+        barangay: confirmLocation.barangay,
+        city: confirmLocation.city,
+      })
+      // Update the live user profile state so the Explore pill and queries follow immediately.
+      mutate([ME_KEY, tokenStorage.get()], updated, { revalidate: false })
+      toast.success('Location updated')
+    } catch (e) {
+      toast.error('Could not update location', {
+        description: e instanceof Error ? e.message : 'Please try again.',
+      })
+    }
+  }
+
+  // Location selector placed next to the results count header.
+  function LocationSelector() {
+    return (
+      <div className="relative">
+        {userLocation ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setLocationOpen(true)}
+              aria-label="Change location"
+              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <MapPin className="size-4 shrink-0" aria-hidden="true" />
+              <span className="text-xs font-bold text-foreground truncate">
+                {`${userLocation.barangay}, ${userLocation.municipality}`}
+              </span>
+              <ChevronDown className="size-3 shrink-0" aria-hidden="true" />
+            </button>
+
+            <Sheet open={locationOpen} onOpenChange={setLocationOpen}>
+              <SheetContent side="bottom" className="mx-auto max-h-[80dvh] max-w-md rounded-t-3xl">
+                <SheetHeader>
+                  <SheetTitle>Choose your barangay</SheetTitle>
+                  <SheetDescription>
+                    We&apos;ll show gigs closest to you first. Changing your location also updates your Profile.
+                  </SheetDescription>
+                </SheetHeader>
+                <ul className="flex flex-col overflow-y-auto px-2 pb-6">
+                  {LOCATIONS.map((opt) => {
+                    const selected =
+                      opt.barangay === userLocation.barangay && opt.city === userLocation.city
+                    return (
+                      <li key={`${opt.barangay}-${opt.city}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const same =
+                              opt.barangay === userLocation.barangay && opt.city === userLocation.city
+                            setLocationOpen(false)
+                            if (same) return
+                            setConfirmLocation(opt)
+                            setConfirmOpen(true)
+                          }}
+                          className={cn(
+                            'flex w-full items-center justify-between rounded-xl px-3 py-3 text-left hover:bg-secondary',
+                            selected && 'bg-primary-soft',
+                          )}
+                        >
+                          <span>
+                            <span className="block text-sm font-semibold">{opt.barangay}</span>
+                            <span className="block text-xs text-muted-foreground">{opt.city}</span>
+                          </span>
+                          {selected ? <span className="text-primary" aria-label="Selected">✓</span> : null}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </SheetContent>
+            </Sheet>
+          </>
+        ) : (
+          <button
+            type="button"
+            disabled
+            aria-label="Change location"
+            className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-left opacity-70 pointer-events-none"
+          >
+            <MapPin className="size-4 shrink-0" aria-hidden="true" />
+            <span className="text-xs font-bold text-muted-foreground truncate">—</span>
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <>
       <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border bg-background/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+1rem)] backdrop-blur">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <Link
-              to="/explore"
-              aria-label="Kanto Jobs home"
-              className="shrink-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <BrandLogo size="sm" />
-            </Link>
-            <span className="h-6 w-px shrink-0 bg-border" aria-hidden="true" />
-            <LocationPicker />
-          </div>
+          <Link
+            to="/explore"
+            aria-label="Kanto Jobs home"
+            className="shrink-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <BrandLogo size="sm" />
+          </Link>
           <div className="flex items-center gap-2 shrink-0">
             {user ? (
               <Link to="/profile" aria-label="Your profile" className="shrink-0 rounded-full">
@@ -204,13 +336,16 @@ export function ExplorePage() {
 
       {tab === 'gigs' ? (
         <section aria-labelledby="feed-heading" className="flex flex-col gap-3 px-4 pt-4">
-          <div className="flex items-baseline justify-between">
-            <h2 id="feed-heading" className="text-base font-extrabold">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="feed-heading" className="text-base font-extrabold whitespace-nowrap shrink-0">
               {isLoading ? 'Finding gigs...' : `${data?.totalElements ?? 0} gigs nearby`}
             </h2>
-            {urgentCount > 0 ? (
-              <span className="text-xs font-semibold text-primary">{`${urgentCount} urgent today`}</span>
-            ) : null}
+            <div className="flex items-center gap-3">
+              {urgentCount > 0 ? (
+                <span className="text-xs font-semibold text-primary">{`${urgentCount} urgent today`}</span>
+              ) : null}
+              <LocationSelector />
+            </div>
           </div>
 
           {error ? (
@@ -227,7 +362,7 @@ export function ExplorePage() {
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
               <p className="font-semibold">No gigs match yet</p>
-              <p className="text-sm text-muted-foreground">Try another category, widen the distance, or post your own.</p>
+              <p className="text-sm text-muted-foreground">Try another category or barangay, or post your own.</p>
             </div>
           ) : (
             <ul className="flex flex-col gap-3 pb-4">
@@ -241,10 +376,13 @@ export function ExplorePage() {
         </section>
       ) : (
         <section aria-labelledby="gigsters-heading" className="flex flex-col gap-3 px-4 pt-4">
-          <div className="flex items-center justify-between">
-            <h2 id="gigsters-heading" className="text-base font-extrabold">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="gigsters-heading" className="text-base font-extrabold whitespace-nowrap shrink-0">
               {filteredGigsters.length} gigsters nearby
             </h2>
+            <LocationSelector />
+          </div>
+          <div className="mt-2 flex items-center justify-end gap-2">
             <div ref={sortRef} className="relative">
               <button
                 type="button"
@@ -258,7 +396,7 @@ export function ExplorePage() {
                 <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
               </button>
               {sortOpen ? (
-                <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-border bg-card shadow-lg">
+                <div className="absolute right-0 top-full mt-1.5 z-30 min-w-[190px] rounded-xl border border-border bg-card shadow-lg">
                   {([
                     { value: 'recommended', label: 'Recommended' },
                     { value: 'rating', label: 'Highest Rating' },
@@ -293,7 +431,7 @@ export function ExplorePage() {
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
               <p className="font-semibold">No gigsters found nearby</p>
-              <p className="text-sm text-muted-foreground">Try widening your area or check back later.</p>
+              <p className="text-sm text-muted-foreground">Try changing your barangay or category, or check back later.</p>
             </div>
           ) : (
             <ul className="flex flex-col gap-3 pb-4">
@@ -420,6 +558,23 @@ export function ExplorePage() {
             )}
           </div>
         </div>
+      )}
+
+      {confirmLocation && (
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={(open) => {
+            setConfirmOpen(open)
+            if (!open) setConfirmLocation(null)
+          }}
+          title="Update your location?"
+          description={
+            `Changing your location to ${confirmLocation.barangay}, ${confirmLocation.city} will also update your Profile location.`
+          }
+          confirmLabel="Update location"
+          cancelLabel="Cancel"
+          onConfirm={handleConfirmLocation}
+        />
       )}
     </>
   )

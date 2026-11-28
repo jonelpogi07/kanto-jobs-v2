@@ -9,6 +9,7 @@ import { BrandLogo } from '@/components/brand-logo'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
+import { LOCATIONS } from '@/lib/locations'
 
 type Mode = 'login' | 'register'
 
@@ -25,6 +26,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
+  const [regLocationKey, setRegLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [submitting, setSubmitting] = useState<'form' | null>(null)
@@ -62,10 +64,11 @@ export function LoginPage() {
       }
     }
     setSubmitting('form')
+    const [regBarangay, regCity] = regLocationKey.split('|')
     void finish(
       mode === 'login'
         ? api.auth.login({ email, password })
-        : api.auth.register({ email, password, firstName, lastName, phoneNumber }),
+        : api.auth.register({ email, password, firstName, lastName, phoneNumber, barangay: regBarangay, city: regCity }),
     )
   }
 
@@ -142,19 +145,35 @@ export function LoginPage() {
               />
             </div>
              <div className="flex flex-col gap-1.5">
-              <Label htmlFor="phoneNumber">Phone number</Label>
-              <Input
-                id="phoneNumber"
-                type="tel"
-                autoComplete="tel"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                required
-                className="h-11 bg-card"
-                placeholder="09XX XXX XXXX"
-              />
-            </div>
-          </>
+               <Label htmlFor="phoneNumber">Phone number</Label>
+               <Input
+                 id="phoneNumber"
+                 type="tel"
+                 autoComplete="tel"
+                 value={phoneNumber}
+                 onChange={(e) => setPhoneNumber(e.target.value)}
+                 required
+                 className="h-11 bg-card"
+                 placeholder="09XX XXX XXXX"
+               />
+             </div>
+             <div className="flex flex-col gap-1.5">
+               <Label htmlFor="reg-location">Barangay / City</Label>
+               <select
+                 id="reg-location"
+                 value={regLocationKey}
+                 onChange={(e) => setRegLocationKey(e.target.value)}
+                 required
+                 className="h-11 bg-card rounded-lg border border-input px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+               >
+                 {LOCATIONS.map((o) => (
+                   <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
+                     {`${o.barangay}, ${o.city}`}
+                   </option>
+                 ))}
+               </select>
+             </div>
+           </>
         ) : null}
 
         <div className="flex flex-col gap-1.5">

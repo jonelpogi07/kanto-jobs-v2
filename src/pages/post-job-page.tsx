@@ -9,8 +9,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
 import { useRefreshAll } from '@/hooks/use-api'
-import { useLocation } from '@/lib/location'
 import { useAuth } from '@/lib/auth'
+import { LOCATIONS } from '@/lib/locations'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
@@ -58,7 +58,6 @@ type ConfirmationStep = 'idle' | 'searching' | 'confirm' | 'publishing'
 function PostJobForm() {
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
-  const { location, options } = useLocation()
   const { user } = useAuth()
 
   const isBusinessMerchant = user?.isBusinessMerchant === true && user?.merchantPartnershipActive === true
@@ -69,7 +68,9 @@ function PostJobForm() {
   const [compensationType, setCompensationType] = useState<CompensationType>('FIXED')
   const [amount, setAmount] = useState('')
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
-  const [locationKey, setLocationKey] = useState(`${location.barangay}|${location.city}`)
+  const [locationKey, setLocationKey] = useState(
+    `${user?.barangay ?? LOCATIONS[0].barangay}|${user?.city ?? LOCATIONS[0].city}`,
+  )
   const [landmark, setLandmark] = useState('')
   const [timing, setTiming] = useState<JobTiming>('URGENT')
   const [scheduledAt, setScheduledAt] = useState('')
@@ -188,8 +189,9 @@ function PostJobForm() {
     setSearchError(null)
     try {
       const response = await api.jobs.searchNearbyGigsters({
-        maxDistanceKm: 10,
         category: jobData.category,
+        barangay: jobData.barangay,
+        city: jobData.city,
       })
       setNearbyGigstersCount(response.count)
       setConfirmationStep('confirm')
@@ -197,7 +199,7 @@ function PostJobForm() {
       setSearchError(err instanceof Error ? err.message : 'Failed to search for nearby gigsters.')
       setConfirmationStep('confirm')
     }
-  }, [locationKey, options, location])
+  }, [])
 
   const handleConfirmPost = useCallback(async () => {
     if (!pendingJobData) return
@@ -248,7 +250,7 @@ function PostJobForm() {
       return
     }
     const isMerchantGig = isBusinessMerchant
-      const loc = options.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? location
+      const loc = LOCATIONS.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? LOCATIONS[0]
       const jobData = {
       title: title.trim(),
       category: category!,
@@ -421,7 +423,7 @@ function PostJobForm() {
               className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               disabled={isFormDisabled}
             >
-              {options.map((o) => (
+              {LOCATIONS.map((o) => (
                 <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
                   {`${o.barangay}, ${o.city}`}
                 </option>

@@ -29,7 +29,7 @@ import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { useUserReviews } from '@/hooks/use-api'
 import { ME_KEY, useAuth } from '@/lib/auth'
-import { timeAgo, WEEKDAYS, CATEGORY_LABELS, formatMemberSince, RATE_TYPE_VIEW_LABELS } from '@/lib/format'
+import { timeAgo, WEEKDAYS, CATEGORY_LABELS, formatMemberSince, RATE_TYPE_VIEW_LABELS, formatLocation } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { tokenStorage } from '@/services/token'
@@ -83,7 +83,7 @@ function ProfileContent() {
     e.target.value = ''
   }
 
-  const address = user.address ?? [user.barangay, user.city].filter(Boolean).join(', ')
+  const address = formatLocation(user.barangay, user.city)
   const memberSince = formatMemberSince(user.createdAt)
   const gigCoins = user.gigCoins ?? 0
 
@@ -141,7 +141,7 @@ function ProfileContent() {
           </div>
 
           {user.bio ? (
-            <p className="text-pretty text-sm leading-relaxed text-foreground/80">{user.bio}</p>
+            <p className="break-words text-pretty text-sm leading-relaxed text-foreground/80">{user.bio}</p>
           ) : (
             <p className="text-sm italic text-muted-foreground">No bio added yet.</p>
           )}

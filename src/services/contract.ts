@@ -48,10 +48,10 @@ export interface KantoApi {
     reviews(id: number, page?: number, size?: number): Promise<Page<ReviewDTO>>
   }
   jobs: {
-    /** GET /jobs?q=&category=&lat=&lng=&maxDistanceKm=&minPay=&page=&size=&sort= */
+    /** GET /jobs?q=&category=&barangay=&city=&minPay=&page=&size=&sort= */
     search(params: JobSearchParams): Promise<Page<JobPostDTO>>
-    /** GET /jobs/{id}?lat=&lng= */
-    getById(id: number, coords?: { lat: number; lng: number }): Promise<JobPostDTO>
+    /** GET /jobs/{id} */
+    getById(id: number): Promise<JobPostDTO>
     /** POST /jobs */
     create(req: CreateJobPostRequest): Promise<JobPostDTO>
     /** PUT /jobs/{id}  (poster only) */

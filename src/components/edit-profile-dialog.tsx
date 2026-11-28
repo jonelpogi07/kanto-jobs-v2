@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ME_KEY } from '@/lib/auth'
 import { RATE_TYPE_VIEW_LABELS, WEEKDAYS, CATEGORIES, CATEGORY_LABELS } from '@/lib/format'
+import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
 import { tokenStorage } from '@/services/token'
 import { cn } from '@/lib/utils'
@@ -44,7 +45,8 @@ export function EditProfileDialog({
 
   const [firstName, setFirstName] = useState(user.firstName ?? '')
   const [lastName, setLastName] = useState(user.lastName ?? '')
-  const [address, setAddress] = useState(user.address ?? '')
+  const [barangay, setBarangay] = useState(user.barangay ?? '')
+  const [city, setCity] = useState(user.city ?? '')
   const [phone, setPhone] = useState(user.phone ?? '')
   const [bio, setBio] = useState(user.bio ?? '')
   const [profileImage, setProfileImage] = useState<string | null>(user.profileImage ?? user.avatarUrl ?? null)
@@ -64,7 +66,12 @@ export function EditProfileDialog({
     if (!open) return
     setFirstName(user.firstName ?? '')
     setLastName(user.lastName ?? '')
-    setAddress(user.address ?? '')
+    // Normalize legacy stored locations to the canonical LOCATIONS entry so
+    // barangay + city always resolve to a real option (e.g. "Culubasa" +
+    // "Dapdap, Bamban" -> barangay "Culubasa", city "Bamban, Tarlac").
+    const locMatch = LOCATIONS.find((o) => o.barangay === user.barangay)
+    setBarangay(locMatch ? locMatch.barangay : (user.barangay ?? ''))
+    setCity(locMatch ? locMatch.city : (user.city ?? ''))
     setPhone(user.phone ?? '')
     setBio(user.bio ?? '')
     setProfileImage(user.profileImage ?? user.avatarUrl ?? null)
@@ -97,7 +104,8 @@ export function EditProfileDialog({
       await api.users.updateMe({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        address: address.trim(),
+        barangay: barangay.trim(),
+        city: city.trim(),
         bio,
         profileImage: profileImage ?? '',
         skills,
@@ -120,7 +128,7 @@ export function EditProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] w-full max-w-md overflow-x-hidden overflow-y-auto sm:max-w-md">
         <form onSubmit={save} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Edit profile</DialogTitle>
@@ -156,7 +164,7 @@ export function EditProfileDialog({
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 min-w-0 w-full">
               <Label htmlFor="ep-firstName">First name</Label>
               <Input
                 id="ep-firstName"
@@ -164,9 +172,10 @@ export function EditProfileDialog({
                 onChange={(e) => setFirstName(e.target.value)}
                 required
                 minLength={1}
+                className="w-full"
               />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 min-w-0 w-full">
               <Label htmlFor="ep-lastName">Last name</Label>
               <Input
                 id="ep-lastName"
@@ -174,17 +183,18 @@ export function EditProfileDialog({
                 onChange={(e) => setLastName(e.target.value)}
                 required
                 minLength={1}
+                className="w-full"
               />
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0 w-full">
             <Label htmlFor="ep-email">Email</Label>
             <Input id="ep-email" value={user.email ?? ''} disabled readOnly />
             <p className="text-xs text-muted-foreground">Email is tied to your account and cannot be changed here.</p>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0 w-full">
             <Label htmlFor="ep-phone">Phone</Label>
             <Input
               id="ep-phone"
@@ -192,23 +202,33 @@ export function EditProfileDialog({
               value={phone}
               disabled
               readOnly
-              className="bg-muted text-muted-foreground"
+              className="w-full bg-muted text-muted-foreground"
               placeholder="09XX XXX XXXX"
             />
             <p className="text-xs text-muted-foreground">Phone number is tied to your account and cannot be changed here.</p>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ep-address">Address</Label>
-            <Input
-              id="ep-address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Barangay, City"
-            />
+          <div className="flex flex-col gap-1.5 min-w-0 w-full">
+            <Label htmlFor="ep-location">Barangay / City</Label>
+            <select
+              id="ep-location"
+              value={`${barangay}|${city}`}
+              onChange={(e) => {
+                const [b, c] = e.target.value.split('|')
+                setBarangay(b)
+                setCity(c)
+              }}
+              className="w-full h-11 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {LOCATIONS.map((o) => (
+                <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
+                  {`${o.barangay}, ${o.city}`}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0 w-full">
             <Label htmlFor="ep-bio">Short bio</Label>
             <Textarea
               id="ep-bio"
@@ -216,6 +236,7 @@ export function EditProfileDialog({
               onChange={(e) => setBio(e.target.value.slice(0, 200))}
               rows={3}
               placeholder="Ano ang mga kaya mong gawin?"
+              className="w-full resize-none break-words whitespace-pre-wrap"
             />
             <p className="text-right text-xs text-muted-foreground">{`${bio.length}/200`}</p>
           </div>

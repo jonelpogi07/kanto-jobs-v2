@@ -5,7 +5,6 @@ import { registerSW } from 'virtual:pwa-register'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { AuthProvider } from '@/lib/auth'
-import { LocationProvider } from '@/lib/location'
 import { App } from './App'
 import '@flaticon/flaticon-uicons/css/solid/rounded.css'
 import './index.css'
@@ -47,10 +46,8 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <SWRConfig value={{ revalidateOnFocus: false }}>
         <AuthProvider>
-          <LocationProvider>
-            <App />
-            <Toaster position="top-center" richColors />
-          </LocationProvider>
+          <App />
+          <Toaster position="top-center" richColors />
         </AuthProvider>
       </SWRConfig>
     </ThemeProvider>
