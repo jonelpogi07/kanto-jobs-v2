@@ -73,3 +73,22 @@ export function AdminOnly({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>
 }
+
+export function NonAdminOnly({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth()
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-1 items-center justify-center" role="status">
+        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <span className="sr-only">Loading</span>
+      </div>
+    )
+  }
+
+  if (user?.role === 'ADMIN') {
+    return <Navigate to="/admin" replace />
+  }
+
+  return <>{children}</>
+}

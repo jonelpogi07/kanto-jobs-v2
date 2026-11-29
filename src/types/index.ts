@@ -26,13 +26,15 @@ export type ApplicationStatus = 'INVITED' | 'PENDING' | 'SCREENING' | 'ACCEPTED'
 
 export type ReportStatus = 'PENDING' | 'APPEALED' | 'REFUNDED' | 'RESOLVED' | 'REJECTED'
 
+export type ReportType = 'GIG_REPORT' | 'CHAT_REPORT'
+
 export type AppealStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
 export type Role = 'USER' | 'ADMIN'
 
 export type ChatMessageType = 'text' | 'system' | 'report' | 'appeal'
 
-/** A cancellation / no-show report filed against the other party of a gig. */
+/** A report filed against the other party of a gig or chat thread. */
 export interface ReportDTO {
   id: number
   reporterId: number
@@ -486,8 +488,12 @@ export interface AdminReportDTO {
   jobId: number | null
   jobTitle: string | null
   applicationId: number | null
+  type?: ReportType | null
+  chatThreadId?: number | null
+  chatSnapshot?: string | null
   reason: string
   note?: string | null
+  adminNote?: string | null
   status: ReportStatus
   reportedAt: string | null
   appealDeadline: string | null
@@ -495,12 +501,19 @@ export interface AdminReportDTO {
   /** Present on the detail endpoint. */
   appealReason?: string | null
   appealStatus?: AppealStatus | null
+  /** Present on the detail endpoint when the appeal included evidence. */
+  appealEvidences?: AppealEvidence[] | null
   refunded: boolean
   refundedAt: string | null
 }
 
 export interface ResolveReportRequest {
-  action: 'REFUND' | 'REJECT'
+  action: 'REFUND' | 'REJECT' | 'RESOLVE'
+  note?: string
+}
+
+export interface CreateChatReportRequest {
+  reason: string
   note?: string
 }
 

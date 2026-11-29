@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
-import { Loader2, Search, X } from 'lucide-react'
+import { Loader2, Search, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -23,10 +23,12 @@ import { excelDate, exportAdminXlsx } from '@/lib/admin-xlsx'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { formatManilaDateTime, parseManilaDateTime } from '@/lib/date-time'
-import type { AdminReportDTO, ReportStatus } from '@/types'
+import type { AdminReportDTO, ReportStatus, AppealEvidence } from '@/types'
 import { EmptyState, Loading, Pagination, StatusPill, useDebouncedValue } from './admin-shared'
+import { createPortal } from 'react-dom'
 
 const PAGE_SIZE = 20
+const MAX_INTERNAL_NOTE_LENGTH = 500
 
 const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
   PENDING: 'Pending',
@@ -61,6 +63,76 @@ function reportTone(status: ReportStatus): 'gray' | 'green' | 'blue' | 'amber' |
 function normalizeReportSearch(value: string): string {
   const normalized = value.trim().replace(/\s+/g, ' ')
   return normalized.replace(/^#\s*(?=\d+$)/, '')
+}
+
+function isEvidenceImage(file: AppealEvidence): boolean {
+  const type = file.type || file.mimeType || file.contentType || file.mime_type || ''
+  const dataUrl = file.dataUrl || file.data_url || file.url || file.previewUrl || ''
+  const name = file.name || file.fileName || ''
+
+  if (type.toLowerCase().startsWith('image/')) return true
+  if (dataUrl.toLowerCase().startsWith('data:image/')) return true
+
+  const lowerName = name.toLowerCase()
+  return (
+    lowerName.endsWith('.jpg') ||
+    lowerName.endsWith('.jpeg') ||
+    lowerName.endsWith('.png') ||
+    lowerName.endsWith('.webp') ||
+    lowerName.endsWith('.gif') ||
+    lowerName.endsWith('.bmp') ||
+    lowerName.endsWith('.avif')
+  )
+}
+
+function EvidenceList({ evidences, onPreview }: { evidences: AppealEvidence[]; onPreview: (file: AppealEvidence, index: number) => void }) {
+  return (
+    <div className="min-w-0 space-y-2">
+      {evidences.map((file, index) => {
+        const isImg = isEvidenceImage(file)
+        const hasPreview = Boolean(file.dataUrl)
+        const content = (
+          <>
+            <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-200 bg-white/70 text-[10px] font-semibold text-amber-700 dark:border-amber-800/50 dark:bg-slate-950/50 dark:text-amber-200">
+              {isImg && hasPreview ? (
+                <img
+                  src={file.dataUrl}
+                  alt={file.name}
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                (isImg ? 'IMG' : 'PDF')
+              )}
+            </div>
+            <span className="min-w-0 flex-1 truncate text-xs font-medium" title={file.name}>{file.name}</span>
+          </>
+        )
+        const baseClass =
+          'flex w-full min-w-0 items-center gap-2 rounded-xl border border-amber-200 bg-white/60 p-2 dark:border-amber-800/50 dark:bg-slate-950/40'
+        return hasPreview ? (
+          <a
+            key={file.id}
+            href={file.dataUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(baseClass, 'transition hover:border-amber-300 hover:bg-white/80 dark:hover:border-amber-700/60 dark:hover:bg-slate-950/60')}
+            onClick={(event) => {
+              event.preventDefault()
+              onPreview(file, index)
+            }}
+          >
+            {content}
+          </a>
+        ) : (
+          <div key={file.id} className={baseClass} onClick={() => onPreview(file, index)}>
+            {content}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 export function AdminDisputesTab({
@@ -140,8 +212,12 @@ export function AdminDisputesTab({
       { header: 'Gig title', key: 'jobTitle', width: 32, value: (report) => report.jobTitle ?? '' },
       { header: 'Reporter', key: 'reporterName', width: 26, value: (report) => report.reporterName ?? '' },
       { header: 'Target', key: 'targetName', width: 26, value: (report) => report.targetName ?? '' },
+      { header: 'Report type', key: 'type', width: 18, value: (report) => report.type === 'CHAT_REPORT' ? 'Chat Report' : 'Gig Report' },
+      { header: 'Chat thread ID', key: 'chatThreadId', width: 18, value: (report) => report.chatThreadId ?? '' },
       { header: 'Reason', key: 'reason', width: 48, value: (report) => report.reason },
-      { header: 'Admin note', key: 'note', width: 40, value: (report) => report.note ?? '' },
+      { header: 'Reporter details', key: 'note', width: 40, value: (report) => report.note ?? '' },
+      { header: 'Chat excerpt', key: 'chatSnapshot', width: 64, value: (report) => report.chatSnapshot ?? '' },
+      { header: 'Admin note', key: 'adminNote', width: 40, value: (report) => report.adminNote ?? '' },
       { header: 'Status', key: 'status', width: 18, value: (report) => REPORT_STATUS_LABELS[report.status] },
       { header: 'Reported at', key: 'reportedAt', width: 24, numFmt: 'mmm d, yyyy h:mm AM/PM', value: (report) => excelDate(report.reportedAt) },
       { header: 'Appeal filed at', key: 'appealedAt', width: 24, numFmt: 'mmm d, yyyy h:mm AM/PM', value: (report) => excelDate(report.appealedAt) },
@@ -166,7 +242,7 @@ export function AdminDisputesTab({
               setPage(0)
             }}
             aria-label="Search disputes"
-            placeholder="Search gig ID, user ID, client ID, name, or reason..."
+            placeholder="Search gig/user IDs, names, data farming, or reason..."
             className="h-11 w-full min-w-0 rounded-2xl border border-border bg-background pl-10 pr-10 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20"
           />
           {q ? (
@@ -241,7 +317,7 @@ export function AdminDisputesTab({
         <ul className="flex flex-col gap-3 px-4 md:hidden">
           {rows.map((r) => {
             const appealDeadline = parseManilaDateTime(r.appealDeadline)
-            const appealOpen = appealDeadline ? appealDeadline.getTime() > Date.now() : false
+            const appealOpen = (r.status === 'PENDING' || r.status === 'APPEALED') && appealDeadline ? appealDeadline.getTime() > Date.now() : false
             const canResolve = r.status === 'PENDING' || r.status === 'APPEALED'
             return (
               <li key={r.id} className="min-w-0 rounded-2xl border border-border bg-card p-4">
@@ -250,6 +326,7 @@ export function AdminDisputesTab({
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold">{r.jobTitle ?? 'Gig report'}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">Report #{r.id}</p>
+                      {r.type === 'CHAT_REPORT' ? <StatusPill label="Chat Report" tone="blue" /> : null}
                     </div>
                     <StatusPill label={REPORT_STATUS_LABELS[r.status]} tone={reportTone(r.status)} />
                   </div>
@@ -303,13 +380,14 @@ export function AdminDisputesTab({
             <tbody className="divide-y divide-border">
               {rows.map((r) => {
                 const appealDeadline = parseManilaDateTime(r.appealDeadline)
-                const appealOpen = appealDeadline ? appealDeadline.getTime() > Date.now() : false
+                const appealOpen = (r.status === 'PENDING' || r.status === 'APPEALED') && appealDeadline ? appealDeadline.getTime() > Date.now() : false
                 const canResolve = r.status === 'PENDING' || r.status === 'APPEALED'
                 return (
                   <tr key={r.id}>
                     <td className="max-w-48 px-3 py-2">
                       <p className="font-semibold">Report #{r.id}</p>
                       <p className="truncate text-xs text-muted-foreground">{r.jobTitle ?? 'Gig report'}</p>
+                      {r.type === 'CHAT_REPORT' ? <StatusPill label="Chat Report" tone="blue" /> : null}
                     </td>
                     <td className="max-w-48 px-3 py-2 text-xs">
                       <p className="truncate font-medium">{r.reporterName ?? '—'}</p>
@@ -322,7 +400,7 @@ export function AdminDisputesTab({
                       {r.appealDeadline ? (
                         <StatusPill label={appealOpen ? '24h appeal open' : 'Appeal closed'} tone={appealOpen ? 'amber' : 'gray'} />
                       ) : r.appealedAt ? (
-                        <StatusPill label="Appeal filed" tone="amber" />
+              <StatusPill label="Appeal filed" tone="amber" />
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
@@ -375,10 +453,56 @@ function ResolveReportDialog({
   const [detail, setDetail] = useState<AdminReportDTO | null>(null)
   const [detailError, setDetailError] = useState<Error | null>(null)
   const [loadingDetail, setLoadingDetail] = useState(false)
-  const [action, setAction] = useState<'REFUND' | 'REJECT'>('REFUND')
+  const [action, setAction] = useState<'REFUND' | 'REJECT' | 'RESOLVE'>('REFUND')
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [detailRequest, setDetailRequest] = useState(0)
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
+  const [previewEvidences, setPreviewEvidences] = useState<AppealEvidence[]>([])
+
+  const handlePreview = useCallback((file: AppealEvidence, index: number) => {
+    setPreviewEvidences(detail?.appealEvidences ?? [])
+    setPreviewIndex(index)
+  }, [detail?.appealEvidences])
+
+  const closePreview = useCallback((event?: React.MouseEvent) => {
+    event?.stopPropagation()
+    setPreviewIndex(null)
+    setPreviewEvidences([])
+  }, [])
+
+  const navigatePreview = useCallback((direction: 'prev' | 'next') => {
+    setPreviewIndex((current) => {
+      if (current === null) return null
+      const evidences = detail?.appealEvidences ?? []
+      if (evidences.length === 0) return current
+      if (direction === 'prev') {
+        return current === 0 ? evidences.length - 1 : current - 1
+      } else {
+        return current === evidences.length - 1 ? 0 : current + 1
+      }
+    })
+  }, [detail?.appealEvidences])
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (previewIndex === null) return
+      const evidences = detail?.appealEvidences ?? []
+      if (evidences.length === 0) return
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        navigatePreview('prev')
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        navigatePreview('next')
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        closePreview()
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [previewIndex, navigatePreview, closePreview, detail?.appealEvidences])
 
   // Load the full report (with appeal info) whenever the dialog opens for a new report.
   useEffect(() => {
@@ -397,7 +521,10 @@ function ResolveReportDialog({
     api.admin
       .report(reportId)
       .then((d) => {
-        if (!cancelled) setDetail(d)
+        if (!cancelled) {
+          setDetail(d)
+          setAction(d.type === 'CHAT_REPORT' ? 'RESOLVE' : 'REFUND')
+        }
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
@@ -424,9 +551,12 @@ function ResolveReportDialog({
         return
       }
 
-      toast.success(action === 'REFUND' ? 'Report resolved — GigCoin refunded' : 'Report rejected', {
-        description: `Report #${reportId} has been ${action === 'REFUND' ? 'refunded' : 'rejected'}.`,
-      })
+      toast.success(
+        action === 'REFUND' ? 'Report resolved — GigCoin refunded' : action === 'RESOLVE' ? 'Chat report resolved' : 'Report rejected',
+        {
+          description: `Report #${reportId} has been ${action === 'REFUND' ? 'refunded' : action === 'RESOLVE' ? 'resolved' : 'rejected'}.`,
+        },
+      )
       onOpenChange(false)
       try {
         await onResolved()
@@ -440,76 +570,215 @@ function ResolveReportDialog({
     }
   }
 
-  return (
-    <Dialog open={reportId != null} onOpenChange={(open) => { if (!saving) onOpenChange(open) }}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Resolve report{reportId != null ? ` #${reportId}` : ''}</DialogTitle>
-          <DialogDescription>
-            {loadingDetail
-              ? 'Loading report…'
-              : detailError
+return (
+    <>
+      <Dialog open={reportId != null} onOpenChange={(open) => { if (!saving) onOpenChange(open) }}>
+        <DialogContent className="sm:max-w-sm max-h-[90dvh] flex flex-col overflow-hidden">
+          <DialogHeader className="shrink-0">
+            <DialogTitle>Resolve report{reportId != null ? ` #${reportId}` : ''}</DialogTitle>
+            <DialogDescription>
+              {loadingDetail
+                ? 'Loading report…'
+                : detailError
                 ? 'Could not load report details.'
                 : detail?.reason ?? 'No additional details.'}
-          </DialogDescription>
-        </DialogHeader>
+            </DialogDescription>
+          </DialogHeader>
 
-        {detailError ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs" role="alert">
-            <span>{detailError.message}</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => setDetailRequest((current) => current + 1)}>
-              Retry
+          <div className="flex-1 min-h-0 overflow-y-auto pr-4 pb-4">
+            {detailError ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs" role="alert">
+                <span>{detailError.message}</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => setDetailRequest((current) => current + 1)}>
+                  Retry
+                </Button>
+              </div>
+            ) : null}
+
+            {detail?.type === 'CHAT_REPORT' ? (
+              <div className="flex flex-col gap-2 rounded-2xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-100">
+                <StatusPill label="Chat Report" tone="blue" />
+                <p className="text-xs text-sky-800 dark:text-sky-200">
+                  Thread #{detail.chatThreadId ?? detail.applicationId ?? '—'}
+                  {detail.jobId != null ? ` · Gig #${detail.jobId}` : ''}
+                </p>
+                {detail.note ? <p className="break-words">{detail.note}</p> : null}
+                <div>
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-wide">Captured chat excerpt</p>
+                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-white/70 p-2 text-xs dark:bg-slate-950/60">
+                    {detail.chatSnapshot || 'No text messages were available when this report was filed.'}
+                  </pre>
+                </div>
+              </div>
+            ) : null}
+
+            {detail && (detail.appealReason || detail.appealedAt) ? (
+              <div className="min-w-0 space-y-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-200">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <StatusPill label="Appeal filed" tone="amber" className="pl-0" />
+                  {detail.appealedAt ? (
+                    <span className="min-w-0 truncate text-xs text-amber-700 dark:text-amber-300/80">
+                      {formatManilaDateTime(detail.appealedAt, { dateStyle: 'medium', timeStyle: 'short' })}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300/80">Details</p>
+                <div className="min-w-0 space-y-1">
+                  <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">Reason:</span>
+                  <p className="min-w-0 break-words leading-relaxed">{detail.appealReason || 'None provided'}</p>
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">Evidences:</span>
+                  {detail.appealEvidences && detail.appealEvidences.length > 0 ? (
+                    <EvidenceList evidences={detail.appealEvidences} onPreview={handlePreview} />
+                  ) : (
+                    <p className="min-w-0 break-words text-xs italic text-amber-700/80 dark:text-amber-300/70">None provided</p>
+                  )}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label>Action</Label>
+                <Select value={action} onValueChange={(v) => setAction(v as 'REFUND' | 'REJECT' | 'RESOLVE')}>
+                  <SelectTrigger className="h-9 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {detail?.type === 'CHAT_REPORT'
+                      ? <SelectItem value="RESOLVE">Mark chat report resolved</SelectItem>
+                      : <SelectItem value="REFUND">Refund GigCoin to reporter</SelectItem>}
+                    <SelectItem value="REJECT">Reject report</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="resolve-note" className="flex items-center justify-between">
+                  Internal note (optional)
+                  <span className="text-xs text-muted-foreground">{note.length}/{MAX_INTERNAL_NOTE_LENGTH}</span>
+                </Label>
+                <Textarea
+                  id="resolve-note"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value.slice(0, MAX_INTERNAL_NOTE_LENGTH))}
+                  maxLength={MAX_INTERNAL_NOTE_LENGTH}
+                  placeholder="Add an internal note about this decision"
+                  className="h-20 resize-none field-sizing-fixed"
+                />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="shrink-0 border-t border-border pt-4 mt-auto">
+            <Button variant="outline" className="h-10" onClick={() => onOpenChange(false)} disabled={saving}>
+              Cancel
             </Button>
-          </div>
-        ) : null}
-
-        {detail && (detail.appealReason || detail.appealedAt) ? (
-          <div className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-200">
-            <StatusPill label="Appeal filed" tone="amber" />
-            {detail.appealReason ? <p className="leading-relaxed">{detail.appealReason}</p> : null}
-          </div>
-        ) : null}
-
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label>Action</Label>
-            <Select value={action} onValueChange={(v) => setAction((v as 'REFUND' | 'REJECT') ?? 'REFUND')}>
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="REFUND">Refund GigCoin to reporter</SelectItem>
-                <SelectItem value="REJECT">Reject report</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="resolve-note">Note (optional)</Label>
-            <Textarea
-              id="resolve-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Add an internal note about this decision"
-              className="min-h-20"
-            />
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" className="h-10" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
-          </Button>
-          <Button
-            className="h-10 font-bold"
-            variant={action === 'REJECT' ? 'destructive' : 'default'}
-            onClick={submit}
-            disabled={saving || loadingDetail || Boolean(detailError) || !detail}
+            <Button
+              className="h-10 font-bold"
+              variant={action === 'REJECT' ? 'destructive' : 'default'}
+              onClick={submit}
+              disabled={saving || loadingDetail || Boolean(detailError) || !detail}
+            >
+              {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+              Confirm
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {previewIndex !== null && previewEvidences.length > 0 ? (
+        createPortal(
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center"
+            onClick={closePreview}
+            aria-hidden="true"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Evidence preview"
           >
-            {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-            Confirm
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+            <div
+              className="relative z-10 flex flex-col w-full max-w-md w-[92vw] max-h-[680px] h-[76dvh] items-center rounded-2xl border border-background bg-background shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="shrink-0 w-full flex items-center justify-between gap-2 p-3 border-b border-border">
+                <div className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                  {previewEvidences[previewIndex].name}
+                </div>
+                <div className="shrink-0 flex items-center gap-2 text-sm text-muted-foreground">
+                  {previewEvidences.length > 1 && (
+                    <span className="whitespace-nowrap">
+                      {previewIndex + 1} / {previewEvidences.length}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={closePreview}
+                    className="shrink-0 rounded-full p-1.5 text-foreground/60 hover:text-foreground hover:bg-secondary transition-colors"
+                    aria-label="Close preview"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 min-h-0 w-full flex items-center justify-center p-3 overflow-hidden">
+                {isEvidenceImage(previewEvidences[previewIndex]) ? (
+                  <img
+                    src={previewEvidences[previewIndex].dataUrl}
+                    alt={previewEvidences[previewIndex].name}
+                    className="max-h-full max-w-full object-contain rounded-xl border border-border"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 text-xs text-muted-foreground">
+                    <div className="size-24 shrink-0 rounded-xl border border-border flex items-center justify-center bg-secondary/50">PDF</div>
+                    <p className="min-w-0 truncate max-w-[400px]" title={previewEvidences[previewIndex].name}>
+                      {previewEvidences[previewIndex].name}
+                    </p>
+                    <a
+                      href={previewEvidences[previewIndex].dataUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm underline underline-offset-4 text-foreground hover:underline"
+                    >
+                      Open file
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {previewEvidences.length > 1 && (
+                <div className="shrink-0 w-full flex items-center justify-between gap-2 p-3 border-t border-border">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => navigatePreview('prev')}
+                    aria-label="Previous evidence"
+                    disabled={previewEvidences.length <= 1}
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                    <span className="sr-only">Previous evidence</span>
+                  </Button>
+                  <span className="flex-1 text-center text-sm text-muted-foreground">
+                    {previewIndex + 1} / {previewEvidences.length}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => navigatePreview('next')}
+                    aria-label="Next evidence"
+                    disabled={previewEvidences.length <= 1}
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                    <span className="sr-only">Next evidence</span>
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body
+        )
+      ) : null}
+    </>
   )
 }

@@ -712,9 +712,9 @@ function AppliedTab() {
     setResponding({ id: app.id, accept })
     try {
       await api.applications.respondToInvitation(app.id, accept)
-      toast.success(accept ? 'Invitation accepted' : 'Invitation declined', {
+      toast.success(accept ? 'Gig accepted' : 'Invitation declined', {
         description: accept
-          ? 'You are now in the applicant list. The client can screen or accept you next.'
+          ? 'Kanto-Jobs has shared verified contact details so you and the client can coordinate.'
           : 'You have been removed from this gig.',
       })
       await refreshAll()
@@ -792,9 +792,9 @@ function AppliedTab() {
                ) : app.status === 'INVITED' ? (
                  <>
                    <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-300">
-                     The client invited you to apply for this gig.
+                     The client invited you to join this gig.
                    </p>
-                   <p className="text-xs text-muted-foreground">🔒 Messaging & contact details unlock once the client screens or accepts you.</p>
+                   <p className="text-xs text-muted-foreground">Accept the invitation to take the gig and unlock verified contact details.</p>
                  </>
                ) : app.status === 'PENDING' ? (
                  <p className="text-xs text-muted-foreground">🔒 Messaging & contact details unlock once the client screens or accepts your application.</p>

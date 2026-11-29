@@ -20,6 +20,7 @@ import type {
   LoginRequest,
   Page,
   RegisterRequest,
+  ReportDTO,
   ResolveReportRequest,
   ReviewDTO,
   SearchNearbyGigstersRequest,
@@ -155,6 +156,7 @@ const springBootApi: KantoApi = {
       data(http.get<ChatMessageDTO[]>(`/chat/threads/${threadId}/messages`, { params: { afterId } })),
     send: (threadId, req) => data(http.post<ChatMessageDTO>(`/chat/threads/${threadId}/messages`, req)),
     markAsRead: (threadId, lastReadId) => data(http.post<void>(`/chat/threads/${threadId}/read`, { lastReadId })),
+    report: (threadId, req) => data(http.post<ReportDTO>(`/chat/threads/${threadId}/report`, req)),
   },
   admin: {
     overview: () => data(http.get<AdminOverviewDTO>('/admin/overview')),

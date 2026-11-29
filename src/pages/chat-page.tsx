@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
-import { ArrowLeft, AlertCircle, Loader2, MessageCircle, Send } from 'lucide-react'
+import { ArrowLeft, AlertCircle, Loader2, MessageCircle, Send, ShieldAlert, ShieldCheck, X } from 'lucide-react'
 import { ApplicationStatusBadge } from '@/components/badges'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { AppealModal } from '@/components/appeal-modal'
@@ -15,7 +17,7 @@ import { parseManilaDateTime } from '@/lib/date-time'
 import { formatClock, formatDayLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
-import type { ChatMessageDTO, ChatThreadDTO } from '@/types'
+import type { AppealStatus, ChatMessageDTO, ChatThreadDTO } from '@/types'
 
 const LOOKUP_TIMEOUT_MS = 10_000
 
@@ -44,6 +46,9 @@ function ChatConversation() {
   const [sending, setSending] = useState(false)
   const [appealOpen, setAppealOpen] = useState(false)
   const [appealReportId, setAppealReportId] = useState<number | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const [dismissedSafetyNoticeKeys, setDismissedSafetyNoticeKeys] = useState<Set<string>>(() => new Set())
   const scrollRef = useRef<HTMLDivElement>(null)
   const count = messages?.length ?? 0
   const refreshAll = useRefreshAll()
@@ -214,61 +219,133 @@ function ChatConversation() {
     }
   }
 
+  async function submitQuickReport(reason: string, note: string) {
+    if (!thread || reporting) return
+    setReporting(true)
+    try {
+      await api.chat.report(thread.id, { reason, note: note || undefined })
+      toast.success('Report submitted', {
+        description: 'Thank you. Our team will review the conversation.',
+      })
+      setReportOpen(false)
+    } catch (err) {
+      toast.error('Could not submit report', {
+        description: err instanceof Error ? err.message : 'Please try again.',
+      })
+    } finally {
+      setReporting(false)
+    }
+  }
+
   function handleReportAppeal(reportId: number) {
     setAppealReportId(reportId)
     setAppealOpen(true)
   }
 
   const isLocked = thread.applicationStatus !== 'SCREENING' && thread.applicationStatus !== 'ACCEPTED'
-  const isSystemThread =
-    thread.id < 0 ||
-    Boolean(thread.hasReportNotice) ||
-    Boolean(
-      messages?.length &&
-        messages.every((m) => m.type === 'report' || m.type === 'appeal' || m.type === 'system' || m.senderId === 0),
-    )
+  const isSystemThread = thread.id < 0
+  const canQuickReport = !isSystemThread && thread.otherUser.id !== user?.id
+  const isAccepted = thread.applicationStatus === 'ACCEPTED' || thread.jobStatus === 'IN_PROGRESS'
+  const safetyNoticeKey = `${thread.id}:${isAccepted ? 'accepted' : 'before-acceptance'}`
+  const isSafetyNoticeDismissed = dismissedSafetyNoticeKeys.has(safetyNoticeKey)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-2 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur">
-        <Button variant="ghost" size="icon-lg" onClick={() => navigate('/messages')}>
-          <ArrowLeft aria-hidden="true" />
-          <span className="sr-only">Back to inbox</span>
-        </Button>
-        {isSystemThread ? (
-          <span className="flex size-9 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-            <AlertCircle className="size-5" aria-hidden="true" />
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="z-10 flex shrink-0 flex-col border-b border-border bg-background">
+        <header className="flex items-center gap-2 px-2 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+          <Button variant="ghost" size="icon-lg" onClick={() => navigate('/messages')}>
+            <ArrowLeft aria-hidden="true" />
+            <span className="sr-only">Back to inbox</span>
+          </Button>
+          {isSystemThread ? (
+            <span className="flex size-9 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+              <AlertCircle className="size-5" aria-hidden="true" />
+            </span>
+          ) : (
+            <UserAvatar user={thread.otherUser} className="size-9" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold">{isSystemThread ? 'System Notification' : thread.otherUser.fullName}</p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {isSystemThread ? 'System / Official Notice' : thread.otherUser.phoneVerified ? 'Phone verified' : 'KantoJobs member'}
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true" />
+            Live
           </span>
-        ) : (
-          <UserAvatar user={thread.otherUser} className="size-9" />
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">{isSystemThread ? 'System Notification' : thread.otherUser.fullName}</p>
-          <p className="truncate text-[11px] text-muted-foreground">
-            {isSystemThread ? 'System / Official Notice' : thread.otherUser.phoneVerified ? 'Phone verified' : 'KantoJobs member'}
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-          <span className="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true" />
-          Live
-        </span>
-      </header>
+          {canQuickReport ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Quick Report"
+              title="Quick Report"
+              className="shrink-0 text-amber-700 hover:bg-amber-50 hover:text-amber-900 dark:text-amber-300 dark:hover:bg-amber-900/30"
+              onClick={() => setReportOpen(true)}
+            >
+              <ShieldAlert aria-hidden="true" />
+            </Button>
+          ) : null}
+        </header>
 
-      <div className="flex items-center gap-2 border-b border-border bg-secondary/40 px-4 py-2">
-        <ApplicationStatusBadge status={thread.applicationStatus} />
-        <Link to={`/jobs/${thread.jobId}`} className="truncate text-xs font-medium text-muted-foreground hover:text-primary">
-          {thread.jobTitle}
-        </Link>
-      </div>
-       {isLocked && !isSystemThread ? (
-        <div className="border-b border-border bg-amber-50 px-4 py-2 text-xs font-medium text-amber-800">
-          {user && user.id === thread.posterId
-            ? 'Screen this applicant in My Gigs (1 GigCoin) to unlock messaging and contact details.'
-            : 'Waiting for the client to screen or accept your application to unlock direct messaging and contact details.'}
+        <div className="flex items-center gap-2 px-4 pb-2">
+          <ApplicationStatusBadge status={thread.applicationStatus} />
+          <Link
+            to={`/jobs/${thread.jobId}`}
+            className="min-w-0 truncate text-xs font-medium text-muted-foreground hover:text-primary"
+          >
+            {thread.jobTitle}
+          </Link>
         </div>
-      ) : null}
+
+        {!isSystemThread && !isSafetyNoticeDismissed ? (
+          <div
+            role="note"
+            aria-label="Safety and privacy notice"
+            className="mx-4 mb-3 rounded-2xl border border-amber-200/80 bg-amber-50 px-3 py-2.5 text-xs text-slate-700 shadow-sm dark:border-amber-900/40 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="leading-relaxed">
+                  {isAccepted
+                    ? 'Gig accepted — verified contact details are now shared. Keep agreements and updates in Kanto-Jobs for dispute protection.'
+                    : 'Safety tip: Keep chats here for now. Once a gig is accepted, Kanto-Jobs automatically shares your contact details with your match—any personal info shared before acceptance is at your own discretion.'}
+                </p>
+                {!isAccepted ? (
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                    Personal information you choose to share before acceptance is outside Kanto-Jobs&apos; responsibility.
+                  </p>
+                ) : null}
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Dismiss safety notice"
+                className="-mr-1 -mt-1 shrink-0 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                onClick={() =>
+                  setDismissedSafetyNoticeKeys((current) => new Set(current).add(safetyNoticeKey))
+                }
+              >
+                <X className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        {isLocked && !isSystemThread ? (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-200">
+            {thread.applicationStatus === 'INVITED'
+              ? 'Review this invitation in My Gigs to accept or decline it.'
+              : user && user.id === thread.posterId
+              ? 'Screen this applicant in My Gigs (1 GigCoin) to unlock messaging and contact details.'
+              : 'Waiting for the client to screen or accept your application to unlock direct messaging and contact details.'}
+          </div>
+        ) : null}
         {messagesLoading && !messages ? (
           <div className="flex justify-center py-12" role="status">
             <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
@@ -363,7 +440,113 @@ function ChatConversation() {
           void globalMutate(CHAT_THREADS_KEY)
         }}
       />
+      <QuickReportSheet
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        loading={reporting}
+        onSubmitReport={submitQuickReport}
+      />
     </div>
+  )
+}
+
+const CHAT_REPORT_REASONS = [
+  'Data farming / Asking for personal info',
+  'Off-platform contact or payment request',
+  'Scam / Fake gig',
+  'Harassment / Abusive behavior',
+  'Other',
+] as const
+
+function QuickReportSheet({
+  open,
+  onOpenChange,
+  loading,
+  onSubmitReport,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  loading: boolean
+  onSubmitReport: (reason: string, note: string) => Promise<void>
+}) {
+  const [reason, setReason] = useState<(typeof CHAT_REPORT_REASONS)[number]>(CHAT_REPORT_REASONS[0])
+  const [details, setDetails] = useState('')
+
+  useEffect(() => {
+    if (open) {
+      setReason(CHAT_REPORT_REASONS[0])
+      setDetails('')
+    }
+  }, [open])
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    if (loading) return
+    await onSubmitReport(reason, details.trim())
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={(nextOpen) => !loading && onOpenChange(nextOpen)}>
+      <SheetContent
+        side="top"
+        className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto border-x border-amber-200 bg-amber-50 pt-[max(1rem,env(safe-area-inset-top))] dark:border-amber-900/50 dark:bg-slate-950"
+      >
+        <SheetHeader>
+          <SheetTitle className="text-amber-950 dark:text-amber-100">Report this conversation</SheetTitle>
+          <SheetDescription className="text-slate-600 dark:text-slate-300">
+            Choose the reason that best fits. We&apos;ll include a recent text-only excerpt for review.
+          </SheetDescription>
+        </SheetHeader>
+        <form onSubmit={submit} className="flex flex-col gap-4 px-5 pb-5">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-semibold">What happened?</legend>
+            {CHAT_REPORT_REASONS.map((option) => (
+              <label
+                key={option}
+                className="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200/80 bg-white/80 px-3 py-2.5 text-sm text-slate-800 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-100/80 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:has-[:checked]:border-amber-500 dark:has-[:checked]:bg-amber-950/40"
+              >
+                <input
+                  type="radio"
+                  name="chat-report-reason"
+                  value={option}
+                  checked={reason === option}
+                  onChange={() => setReason(option)}
+                  className="mt-0.5 accent-amber-700"
+                />
+                <span>{option}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="chat-report-details" className="text-sm font-semibold">
+              Details (optional)
+            </label>
+            <Textarea
+              id="chat-report-details"
+              value={details}
+              onChange={(event) => {
+                setDetails(event.currentTarget.value)
+                event.currentTarget.style.height = 'auto'
+                event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`
+              }}
+              maxLength={300}
+              placeholder="Add any context that may help our review."
+              className="min-h-20 max-h-40 resize-none overflow-y-auto rounded-xl border-amber-200 bg-white/80 dark:border-slate-700 dark:bg-slate-900"
+            />
+            <span className="text-right text-[11px] text-muted-foreground">{details.length}/300</span>
+          </div>
+          <SheetFooter className="flex-row justify-end p-0">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
+              Cancel
+            </Button>
+            <Button type="submit" className="bg-amber-700 text-white hover:bg-amber-800" disabled={loading || !reason}>
+              {loading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ShieldAlert aria-hidden="true" />}
+              Submit Report
+            </Button>
+          </SheetFooter>
+        </form>
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -424,10 +607,20 @@ function ReportNotice({
   const data = messageData(message)
   const reporterRole = (data.reporterRole ?? 'User') as string
   const status = (data.status ?? 'PENDING') as string
+  const appealStatus = (data.appealStatus ?? null) as AppealStatus | null
   const deadline = (data.appealDeadline ?? null) as string | null
-  const windowStatus = appealWindowStatus(deadline)
-  const isAppealed = status === 'APPEALED' || appealed
-  const canAppeal = me === Number(data.targetUserId) && status === 'PENDING' && !appealed && windowStatus === 'open'
+  const isTerminal = status === 'RESOLVED' || status === 'REJECTED' || status === 'REFUNDED'
+  // Once the report is resolved/rejected/refunded the appeal window is closed regardless of the
+  // stored deadline, so the card never keeps showing "Open" after an admin decision.
+  const windowStatus = isTerminal ? 'closed' : appealWindowStatus(deadline)
+  const appealUnderReview =
+    !isTerminal &&
+    (appealStatus === 'PENDING' || status === 'APPEALED' || (appealStatus == null && appealed))
+  const canAppeal =
+    me === Number(data.targetUserId) &&
+    status === 'PENDING' &&
+    !appealUnderReview &&
+    windowStatus === 'open'
 
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm shadow-sm dark:border-amber-900/30 dark:bg-amber-900/20">
@@ -447,7 +640,15 @@ function ReportNotice({
           )}
           <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
             <span className="font-bold">Status:</span>{' '}
-            {isAppealed ? 'Appealed — Under Review' : status === 'REFUNDED' ? 'Refunded' : status === 'RESOLVED' ? 'Resolved' : 'Pending'}
+            {status === 'REFUNDED'
+              ? 'Refunded'
+              : status === 'RESOLVED'
+              ? 'Resolved'
+              : status === 'REJECTED'
+              ? 'Rejected'
+              : appealUnderReview
+              ? 'Appealed — Under Review'
+              : 'Pending'}
             &nbsp;·&nbsp;
             <span className="font-bold">Appeal window:</span>{' '}
             {windowStatus === 'open' ? `Open — closes ${deadline ? formatClock(deadline) : ''}` : 'Closed'}
@@ -458,7 +659,7 @@ function ReportNotice({
          <Button onClick={() => onAppeal(Number(data.reportId))} className="mt-2 h-9 rounded-lg bg-amber-600 hover:bg-amber-700 text-amber-50 text-xs font-bold px-3">
            Appeal
          </Button>
-       ) : isAppealed ? (
+       ) : appealUnderReview ? (
          <span className="mt-2 inline-flex items-center rounded-lg bg-amber-200 px-3 py-1.5 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
            {me === Number(data.targetUserId)
              ? '✓ Appeal Submitted — Under Review'
@@ -471,6 +672,13 @@ function ReportNotice({
 
 function AppealNotice({ message }: { message: ChatMessageDTO }) {
   const data = messageData(message)
+  const appealStatus = (data.appealStatus ?? 'PENDING') as AppealStatus
+  const statusLabel =
+    appealStatus === 'APPROVED'
+      ? 'Approved — Upheld'
+      : appealStatus === 'REJECTED'
+      ? 'Rejected — Denied'
+      : 'Under Review'
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-3 text-sm shadow-sm dark:border-blue-900/30 dark:bg-blue-900/20">
       <p className="font-semibold leading-snug">{message.body}</p>
@@ -480,7 +688,7 @@ function AppealNotice({ message }: { message: ChatMessageDTO }) {
         </p>
       )}
       <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">
-        <span className="font-bold">Status:</span> Under Review
+        <span className="font-bold">Status:</span> {statusLabel}
       </p>
     </div>
   )
@@ -488,8 +696,10 @@ function AppealNotice({ message }: { message: ChatMessageDTO }) {
 
 function SystemNotice({ message }: { message: ChatMessageDTO }) {
   return (
-    <div className="rounded-xl border border-secondary bg-secondary px-3.5 py-3 text-sm shadow-sm dark:border-secondary/50 dark:bg-secondary/20">
-      <p className="text-sm text-muted-foreground">{message.body}</p>
+    <div className="flex justify-center">
+      <div className="max-w-[88%] rounded-2xl border border-secondary bg-secondary px-4 py-2.5 text-center shadow-sm dark:border-secondary/50 dark:bg-secondary/20">
+        <p className="text-xs leading-relaxed text-muted-foreground">{message.body}</p>
+      </div>
     </div>
   )
 }

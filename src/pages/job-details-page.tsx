@@ -40,17 +40,23 @@ export function JobDetailsPage() {
   const { data: job, isLoading, error } = useJob(jobId)
   const { data: myApps } = useMyApplications()
   const refreshAll = useRefreshAll()
+  const isAdmin = user?.role === 'ADMIN'
   const [pitchOpen, setPitchOpen] = useState(false)
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [responding, setResponding] = useState<'accept' | 'decline' | null>(null)
 
   async function respondToInvitation(applicationId: number, accept: boolean) {
+    if (isAdmin) {
+      navigate('/admin', { replace: true })
+      return
+    }
+
     setResponding(accept ? 'accept' : 'decline')
     try {
       await api.applications.respondToInvitation(applicationId, accept)
-      toast.success(accept ? 'Invitation accepted' : 'Invitation declined', {
+      toast.success(accept ? 'Gig accepted' : 'Invitation declined', {
         description: accept
-          ? 'You are now in the applicant list. The client can screen or accept you next.'
+          ? 'Kanto-Jobs has shared verified contact details so you and the client can coordinate.'
           : 'You have been removed from this gig.',
       })
       await refreshAll()
@@ -101,7 +107,7 @@ export function JobDetailsPage() {
   }
 
   const isOwner = user?.id === job.poster.id
-  const myApplication = myApps?.content.find((a) => a.jobId === job.id)
+  const myApplication = isAdmin ? undefined : myApps?.content.find((a) => a.jobId === job.id)
 
   return (
     <>
@@ -207,13 +213,17 @@ export function JobDetailsPage() {
             <p className="text-sm text-muted-foreground italic">{`"${myApplication.pitch}"`}</p>
             {myApplication.status === 'INVITED' ? (
               <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-300">
-                The client invited you to apply for this gig.
+                The client invited you to join this gig.
               </p>
             ) : null}
             {(myApplication.status === 'SCREENING' || myApplication.status === 'ACCEPTED') && myApplication.posterContact ? (
               <ContactBar contact={myApplication.posterContact} name={job.poster.fullName} />
             ) : myApplication.status !== 'SCREENING' && myApplication.status !== 'ACCEPTED' ? (
-              <p className="text-xs text-muted-foreground">🔒 Messaging & contact details unlock once the client screens or accepts your application.</p>
+              <p className="text-xs text-muted-foreground">
+                {myApplication.status === 'INVITED'
+                  ? 'Accept the invitation to take this gig and unlock verified contact details.'
+                  : 'Messaging & contact details unlock once the client screens or accepts your application.'}
+              </p>
             ) : null}
             {myApplication.status === 'INVITED' ? (
               <div className="grid grid-cols-2 gap-2">
@@ -251,6 +261,7 @@ export function JobDetailsPage() {
 
       <div className="pb-safe fixed inset-x-0 bottom-16 z-30 mx-auto w-full max-w-md border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:absolute">
         <StickyAction
+          isAdmin={isAdmin}
           isOwner={isOwner}
           isGuest={!user}
           jobOpen={job.status === 'OPEN'}
@@ -258,11 +269,17 @@ export function JobDetailsPage() {
           applied={Boolean(myApplication)}
           invited={myApplication?.status === 'INVITED'}
           jobId={job.id}
-          onApply={() => setPitchOpen(true)}
+          onApply={() => {
+            if (isAdmin) {
+              navigate('/admin', { replace: true })
+              return
+            }
+            setPitchOpen(true)
+          }}
         />
       </div>
 
-      <PitchSheet job={job} open={pitchOpen} onOpenChange={setPitchOpen} />
+      <PitchSheet job={job} open={pitchOpen && !isAdmin} onOpenChange={setPitchOpen} />
 
       {lightbox !== null && (
         <div
@@ -313,6 +330,7 @@ export function JobDetailsPage() {
 }
 
 function StickyAction({
+  isAdmin,
   isOwner,
   isGuest,
   jobOpen,
@@ -322,6 +340,7 @@ function StickyAction({
   jobId,
   onApply,
 }: {
+  isAdmin: boolean
   isOwner: boolean
   isGuest: boolean
   jobOpen: boolean
@@ -332,6 +351,13 @@ function StickyAction({
   onApply: () => void
 }) {
   const big = 'h-12 w-full text-base font-bold'
+  if (isAdmin) {
+    return (
+      <Button className={big} onClick={onApply}>
+        Return to Admin
+      </Button>
+    )
+  }
   if (isOwner && jobStatus === 'OPEN') {
     return (
       <Link to={`/jobs/${jobId}/edit`} className={cn(buttonVariants({ variant: 'outline' }), big)}>

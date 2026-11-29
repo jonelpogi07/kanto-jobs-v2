@@ -1,6 +1,6 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { AppShell } from '@/components/layout/app-shell'
-import { AdminOnly, RedirectIfAuthed, RequireAuth } from '@/components/require-auth'
+import { AdminOnly, NonAdminOnly, RedirectIfAuthed, RequireAuth } from '@/components/require-auth'
 import { AdminPage } from '@/pages/admin-page'
 import { ChatPage } from '@/pages/chat-page'
 import { ExplorePage } from '@/pages/explore-page'
@@ -29,11 +29,40 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Navigate to="/explore" replace /> },
-      { path: '/explore', element: <ExplorePage /> },
+      {
+        path: '/explore',
+        element: (
+          <NonAdminOnly>
+            <ExplorePage />
+          </NonAdminOnly>
+        ),
+      },
       { path: '/jobs/:id', element: <JobDetailsPage /> },
       { path: '/jobs/:id/edit', element: <EditJobPage /> },
-      { path: '/post-job', element: <PostJobPage /> },
-      { path: '/my-gigs', element: <MyGigsPage /> },
+      {
+        path: '/post-job',
+        element: (
+          <NonAdminOnly>
+            <PostJobPage />
+          </NonAdminOnly>
+        ),
+      },
+      {
+        path: '/post-gig',
+        element: (
+          <NonAdminOnly>
+            <PostJobPage />
+          </NonAdminOnly>
+        ),
+      },
+      {
+        path: '/my-gigs',
+        element: (
+          <NonAdminOnly>
+            <MyGigsPage />
+          </NonAdminOnly>
+        ),
+      },
       { path: '/messages', element: <MessagesPage /> },
       { path: '/messages/:threadId', element: <ChatPage /> },
       { path: '/profile', element: <ProfilePage /> },

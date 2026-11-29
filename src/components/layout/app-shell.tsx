@@ -14,6 +14,7 @@ const NAV_ITEMS = [
 ]
 
 const ADMIN_ITEM = { to: '/admin', label: 'Admin', icon: Shield }
+const ADMIN_NAV_ITEMS = [NAV_ITEMS[3], NAV_ITEMS[4], ADMIN_ITEM]
 
 export function AppShell() {
   const { pathname } = useLocation()
@@ -23,11 +24,11 @@ export function AppShell() {
     <div className="min-h-dvh overflow-x-hidden bg-background sm:py-6">
       <div
         className={cn(
-          'relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-x-hidden bg-background sm:min-h-[calc(100dvh-3rem)] sm:overflow-hidden sm:rounded-[2rem] sm:border sm:border-border sm:shadow-xl',
+          'relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-background sm:h-[calc(100dvh-3rem)] sm:rounded-[2rem] sm:border sm:border-border sm:shadow-xl',
           isAdminRoute && 'md:max-w-7xl',
         )}
       >
-        <main className="flex flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))]">
+        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))]">
           <Outlet />
         </main>
         <InstallPwaPrompt />
@@ -40,7 +41,7 @@ export function AppShell() {
 function BottomNav() {
   const { user } = useAuth()
   const { data: threads } = useChatThreads({ refreshInterval: 30_000 })
-  const items = user?.role === 'ADMIN' ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS
+  const items = user?.role === 'ADMIN' ? ADMIN_NAV_ITEMS : NAV_ITEMS
   const unread = (threads ?? [])
     .filter(
       (t) =>
@@ -55,7 +56,7 @@ function BottomNav() {
       aria-label="Primary"
       className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)] sm:absolute"
     >
-      <ul className={cn('grid', items.length === 6 ? 'grid-cols-6' : 'grid-cols-5')}>
+      <ul className={cn('grid', items.length === 3 ? 'grid-cols-3' : 'grid-cols-5')}>
         {items.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink

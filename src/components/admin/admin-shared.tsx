@@ -103,7 +103,7 @@ export function useDebouncedValue<T>(value: T, delayMs = 350): T {
 
 const PILL = 'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold leading-4 whitespace-nowrap'
 
-export function StatusPill({ label, tone }: { label: string; tone: 'gray' | 'green' | 'blue' | 'amber' | 'red' }) {
+export function StatusPill({ label, tone, className }: { label: string; tone: 'gray' | 'green' | 'blue' | 'amber' | 'red'; className?: string }) {
   const toneClass = {
     gray: 'bg-secondary text-muted-foreground',
     green: 'bg-success-soft text-emerald-700 dark:text-emerald-300',
@@ -111,5 +111,5 @@ export function StatusPill({ label, tone }: { label: string; tone: 'gray' | 'gre
     amber: 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300',
     red: 'bg-destructive/10 text-destructive',
   }[tone]
-  return <span className={cn(PILL, toneClass)}>{label}</span>
+  return <span className={cn(PILL, toneClass, className)}>{label}</span>
 }

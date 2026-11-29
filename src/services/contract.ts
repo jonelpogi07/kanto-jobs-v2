@@ -16,6 +16,7 @@ import type {
   ChatMessageDTO,
   ChatThreadDTO,
   CreateApplicationRequest,
+  CreateChatReportRequest,
   CreateJobPostRequest,
   CreateReviewRequest,
   JobPostDTO,
@@ -23,6 +24,7 @@ import type {
   LoginRequest,
   Page,
   RegisterRequest,
+  ReportDTO,
   ResolveReportRequest,
   ReviewDTO,
   SearchNearbyGigstersRequest,
@@ -110,6 +112,8 @@ export interface KantoApi {
     send(threadId: number, req: SendMessageRequest): Promise<ChatMessageDTO>
     /** POST /chat/threads/{id}/read */
     markAsRead(threadId: number, lastReadId: number): Promise<void>
+    /** POST /chat/threads/{id}/report */
+    report(threadId: number, req: CreateChatReportRequest): Promise<ReportDTO>
   }
   admin: {
     /** GET /admin/overview */
