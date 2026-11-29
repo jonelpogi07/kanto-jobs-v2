@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Briefcase, Compass, MessageCircle, PlusCircle, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { useChatThreads } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -96,12 +97,15 @@ function BottomNav() {
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] backdrop-blur">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur">
       <div className="min-w-0">
         <h1 className="truncate text-lg font-extrabold text-foreground">{title}</h1>
-        {subtitle ? <p className="truncate text-xs text-muted-foreground">{subtitle}</p> : null}
+        {subtitle ? <p className="truncate text-xs leading-tight text-muted-foreground">{subtitle}</p> : null}
       </div>
-      {action}
+      <div className="flex shrink-0 items-center gap-2">
+        {action}
+        <ThemeToggle variant="icon" className="shrink-0" />
+      </div>
     </header>
   )
 }

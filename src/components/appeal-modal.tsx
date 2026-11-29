@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 const MAX_APPEAL_REASON_LENGTH = 500
 const MAX_EVIDENCE_FILES = 5
-const MAX_EVIDENCE_SIZE_MB = 10
+const MAX_EVIDENCE_SIZE_MB = 8
 const ACCEPTED_EVIDENCE_TYPES = 'image/*,.pdf'
 
 function isImage(type: string) {
@@ -62,6 +62,10 @@ export function AppealModal({
         toast.error(`"${file.name}" exceeds the ${MAX_EVIDENCE_SIZE_MB} MB limit.`)
         continue
       }
+      const duplicate =
+        evidence.some((e) => e.name === file.name && e.size === file.size) ||
+        added.some((e) => e.name === file.name && e.size === file.size)
+      if (duplicate) continue
       const item: AppealEvidence = {
         id: crypto.randomUUID(),
         name: file.name,

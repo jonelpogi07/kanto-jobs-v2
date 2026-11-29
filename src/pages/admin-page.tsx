@@ -59,7 +59,10 @@ export function AdminPage() {
 
   return (
     <>
-      <PageHeader title="Admin" subtitle="Manage users, gigs & disputes" />
+      <PageHeader
+        title="Admin"
+        subtitle="Manage users, gigs & disputes"
+      />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-0">
         <div className="overflow-x-auto no-scrollbar px-4 pt-3">
           <TabsList className="flex h-11 w-max min-w-full justify-start gap-1">

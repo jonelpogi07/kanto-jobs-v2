@@ -16,6 +16,7 @@ import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, 
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { manilaDateTimeInputToApi } from '@/lib/date-time'
+import { prepareImageFile } from '@/lib/image'
 import type { CompensationType, JobCategory, JobTiming, PaymentMethod } from '@/types'
 import {
   Dialog,
@@ -124,49 +125,43 @@ function PostJobForm() {
 
   const MAX_IMAGES = 4
 
-  function onPickImages(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? [])
-    if (images.length + files.length > MAX_IMAGES) {
+  async function onPickImages(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget
+    const files = Array.from(input.files ?? [])
+    input.value = ''
+    if (files.length === 0) return
+    const remaining = MAX_IMAGES - images.length
+    if (remaining <= 0) {
       toast.error(`Maximum ${MAX_IMAGES} photos allowed.`)
       return
     }
-    const pending = files.map((file) => {
-      return new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => {
-          const img = new Image()
-          img.onload = () => {
-            const MAX = 800
-            let width = img.width
-            let height = img.height
-            if (width > MAX || height > MAX) {
-              if (width >= height) {
-                height = Math.round((height * MAX) / width)
-                width = MAX
-              } else {
-                width = Math.round((width * MAX) / height)
-                height = MAX
-              }
-            }
-            const canvas = document.createElement('canvas')
-            canvas.width = width
-            canvas.height = height
-            const ctx = canvas.getContext('2d')
-            if (!ctx) return resolve(String(reader.result))
-            ctx.drawImage(img, 0, 0, width, height)
-            resolve(canvas.toDataURL('image/jpeg', 0.7))
-          }
-          img.onerror = reject
-          img.src = String(reader.result)
+    if (files.length > remaining) {
+      toast.error(`Only ${MAX_IMAGES} photos allowed. Extra files were skipped.`)
+    }
+    const selected = files.slice(0, remaining)
+    const results = await Promise.all(
+      selected.map(async (file) => {
+        try {
+          return await prepareImageFile(file)
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : 'Failed to process image')
+          return null
         }
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
+      }),
+    )
+    const dataUrls = results.filter((d): d is string => Boolean(d))
+    if (dataUrls.length === 0) return
+    setImages((prev) => {
+      const seen = new Set(prev)
+      const next = [...prev]
+      for (const d of dataUrls) {
+        if (!seen.has(d)) {
+          seen.add(d)
+          next.push(d)
+        }
+      }
+      return next
     })
-Promise.all(pending).then((dataUrls) => {
-       setImages((prev) => [...prev, ...dataUrls])
-     }).catch(() => toast.error('Failed to process image'))
-    e.target.value = ''
   }
 
   function removeImage(index: number) {

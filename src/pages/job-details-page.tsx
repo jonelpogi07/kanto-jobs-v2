@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   ArrowLeft,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   CheckCircle2,
   Clock,
   Hourglass,
@@ -18,6 +16,8 @@ import {
 } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Button } from '@/components/ui/button'
+import { PhotoLightbox, type LightboxItem } from '@/components/photo-lightbox'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { toast } from 'sonner'
 import { ApplicationStatusBadge, JobStatusBadge, NegotiableBadge, PaymentPill, UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { ContactBar } from '@/components/contact-bar'
@@ -69,21 +69,7 @@ export function JobDetailsPage() {
     }
   }
 
-  useEffect(() => {
-    if (lightbox === null) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setLightbox(null)
-      if (e.key === 'ArrowLeft') setLightbox((i) => (i === null ? null : Math.max(0, i - 1)))
-      if (e.key === 'ArrowRight') setLightbox((i) => (i === null || !job ? null : Math.min(job.images.length - 1, i + 1)))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [lightbox, job])
+  const closeLightbox = useCallback(() => setLightbox(null), [])
 
   if (isLoading) {
     return (
@@ -111,12 +97,15 @@ export function JobDetailsPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-2 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur">
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-2 backdrop-blur">
         <Button variant="ghost" size="icon-lg" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/explore'))}>
           <ArrowLeft aria-hidden="true" />
           <span className="sr-only">Back</span>
         </Button>
         <span className="truncate text-sm font-semibold">{CATEGORY_LABELS[job.category]}</span>
+        <div className="shrink-0">
+          <ThemeToggle variant="icon" className="shrink-0" />
+        </div>
       </header>
 
       <article className="flex flex-col gap-5 px-4 pt-4 pb-28">
@@ -281,50 +270,12 @@ export function JobDetailsPage() {
 
       <PitchSheet job={job} open={pitchOpen && !isAdmin} onOpenChange={setPitchOpen} />
 
-      {lightbox !== null && (
-        <div
-          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
-          onClick={() => setLightbox(null)}
-        >
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => setLightbox(null)}
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white hover:bg-white/20"
-          >
-            <X className="size-6" />
-          </button>
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-white text-sm font-semibold">
-            {lightbox + 1} / {job.images.length}
-          </div>
-          {job.images.length > 1 && (
-            <>
-              <button
-                type="button"
-                aria-label="Previous"
-                onClick={(e) => { e.stopPropagation(); setLightbox((i) => (i === null ? null : Math.max(0, i - 1))) }}
-                className="absolute left-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 text-white hover:bg-white/20"
-              >
-                <ChevronLeft className="size-6" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next"
-                onClick={(e) => { e.stopPropagation(); setLightbox((i) => (i === null ? null : Math.min(job.images.length - 1, i + 1))) }}
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 text-white hover:bg-white/20"
-              >
-                <ChevronRight className="size-6" />
-              </button>
-            </>
-          )}
-          <img
-            src={job.images[lightbox]}
-            alt={`Gig photo ${lightbox + 1}`}
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[85vh] max-w-[95vw] object-contain"
-          />
-        </div>
-      )}
+      <PhotoLightbox
+        items={job.images.map<LightboxItem>((src, i) => ({ src, name: `Gig photo ${i + 1}`, isImage: true }))}
+        index={lightbox}
+        onClose={closeLightbox}
+        onIndexChange={setLightbox}
+      />
     </>
   )
 }

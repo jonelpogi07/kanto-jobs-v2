@@ -177,15 +177,15 @@ export function AdminUsersTab({
   })
 
   return (
-    <div className="flex flex-col gap-3 pt-3">
-      <div className="flex flex-col gap-2 px-4">
+    <div className="flex flex-col gap-3">
+      <div className="flex h-28 shrink-0 flex-col justify-center gap-2 px-4">
         <div className="relative min-w-0">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             value={q}
             onChange={(e) => updateFilter(() => setQ(e.target.value))}
             placeholder="Search name, email, barangay, city"
-            className="h-9 min-w-0 pl-8"
+            className="h-11 min-w-0 pl-8"
             aria-label="Search users"
           />
         </div>

@@ -140,8 +140,8 @@ export function AdminApplicationsTab({
   })
 
   return (
-    <div className="flex flex-col gap-3 pt-3">
-      <div className="flex flex-col gap-2 px-4">
+    <div className="flex flex-col gap-3">
+      <div className="flex h-28 shrink-0 flex-col justify-center gap-2 px-4">
         <div className="relative min-w-0">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input

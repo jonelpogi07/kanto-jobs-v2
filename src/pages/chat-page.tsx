@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { AppealModal } from '@/components/appeal-modal'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { CHAT_THREADS_KEY, useChatMessages, useChatThreads, useCrossTabRevalidation, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { parseManilaDateTime } from '@/lib/date-time'
@@ -252,7 +253,7 @@ function ChatConversation() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="z-10 flex shrink-0 flex-col border-b border-border bg-background">
-        <header className="flex items-center gap-2 px-2 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+        <header className="flex h-16 shrink-0 items-center gap-2 px-2">
           <Button variant="ghost" size="icon-lg" onClick={() => navigate('/messages')}>
             <ArrowLeft aria-hidden="true" />
             <span className="sr-only">Back to inbox</span>
@@ -287,6 +288,9 @@ function ChatConversation() {
               <ShieldAlert aria-hidden="true" />
             </Button>
           ) : null}
+          <div className="shrink-0">
+            <ThemeToggle variant="icon" className="shrink-0" />
+          </div>
         </header>
 
         <div className="flex items-center gap-2 px-4 pb-2">

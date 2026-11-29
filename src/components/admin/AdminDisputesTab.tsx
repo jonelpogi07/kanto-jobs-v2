@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
-import { Loader2, Search, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Loader2, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -25,7 +25,7 @@ import { api } from '@/services/api'
 import { formatManilaDateTime, parseManilaDateTime } from '@/lib/date-time'
 import type { AdminReportDTO, ReportStatus, AppealEvidence } from '@/types'
 import { EmptyState, Loading, Pagination, StatusPill, useDebouncedValue } from './admin-shared'
-import { createPortal } from 'react-dom'
+import { PhotoLightbox, type LightboxItem } from '@/components/photo-lightbox'
 
 const PAGE_SIZE = 20
 const MAX_INTERNAL_NOTE_LENGTH = 500
@@ -66,9 +66,9 @@ function normalizeReportSearch(value: string): string {
 }
 
 function isEvidenceImage(file: AppealEvidence): boolean {
-  const type = file.type || file.mimeType || file.contentType || file.mime_type || ''
-  const dataUrl = file.dataUrl || file.data_url || file.url || file.previewUrl || ''
-  const name = file.name || file.fileName || ''
+  const type = file.type || ''
+  const dataUrl = file.dataUrl || ''
+  const name = file.name || ''
 
   if (type.toLowerCase().startsWith('image/')) return true
   if (dataUrl.toLowerCase().startsWith('data:image/')) return true
@@ -230,8 +230,8 @@ export function AdminDisputesTab({
   })
 
   return (
-    <div className="flex flex-col gap-3 pt-3">
-      <div className="flex flex-col gap-2 px-4">
+    <div className="flex flex-col gap-3">
+      <div className="flex h-28 shrink-0 flex-col justify-center gap-2 px-4">
         <div className="relative min-w-0">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
@@ -460,49 +460,25 @@ function ResolveReportDialog({
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
   const [previewEvidences, setPreviewEvidences] = useState<AppealEvidence[]>([])
 
-  const handlePreview = useCallback((file: AppealEvidence, index: number) => {
+  const handlePreview = useCallback((_file: AppealEvidence, index: number) => {
     setPreviewEvidences(detail?.appealEvidences ?? [])
     setPreviewIndex(index)
   }, [detail?.appealEvidences])
 
-  const closePreview = useCallback((event?: React.MouseEvent) => {
-    event?.stopPropagation()
+  const closePreview = useCallback(() => {
     setPreviewIndex(null)
     setPreviewEvidences([])
   }, [])
 
-  const navigatePreview = useCallback((direction: 'prev' | 'next') => {
-    setPreviewIndex((current) => {
-      if (current === null) return null
-      const evidences = detail?.appealEvidences ?? []
-      if (evidences.length === 0) return current
-      if (direction === 'prev') {
-        return current === 0 ? evidences.length - 1 : current - 1
-      } else {
-        return current === evidences.length - 1 ? 0 : current + 1
-      }
-    })
-  }, [detail?.appealEvidences])
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (previewIndex === null) return
-      const evidences = detail?.appealEvidences ?? []
-      if (evidences.length === 0) return
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        navigatePreview('prev')
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault()
-        navigatePreview('next')
-      } else if (event.key === 'Escape') {
-        event.preventDefault()
-        closePreview()
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [previewIndex, navigatePreview, closePreview, detail?.appealEvidences])
+  const previewItems: LightboxItem[] = useMemo(
+    () =>
+      previewEvidences.map((e) => ({
+        src: e.dataUrl,
+        name: e.name,
+        isImage: isEvidenceImage(e),
+      })),
+    [previewEvidences],
+  )
 
   // Load the full report (with appeal info) whenever the dialog opens for a new report.
   useEffect(() => {
@@ -686,99 +662,12 @@ return (
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {previewIndex !== null && previewEvidences.length > 0 ? (
-        createPortal(
-          <div
-            className="fixed inset-0 z-[60] flex items-center justify-center"
-            onClick={closePreview}
-            aria-hidden="true"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Evidence preview"
-          >
-            <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
-            <div
-              className="relative z-10 flex flex-col w-full max-w-md w-[92vw] max-h-[680px] h-[76dvh] items-center rounded-2xl border border-background bg-background shadow-2xl"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="shrink-0 w-full flex items-center justify-between gap-2 p-3 border-b border-border">
-                <div className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                  {previewEvidences[previewIndex].name}
-                </div>
-                <div className="shrink-0 flex items-center gap-2 text-sm text-muted-foreground">
-                  {previewEvidences.length > 1 && (
-                    <span className="whitespace-nowrap">
-                      {previewIndex + 1} / {previewEvidences.length}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={closePreview}
-                    className="shrink-0 rounded-full p-1.5 text-foreground/60 hover:text-foreground hover:bg-secondary transition-colors"
-                    aria-label="Close preview"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 min-h-0 w-full flex items-center justify-center p-3 overflow-hidden">
-                {isEvidenceImage(previewEvidences[previewIndex]) ? (
-                  <img
-                    src={previewEvidences[previewIndex].dataUrl}
-                    alt={previewEvidences[previewIndex].name}
-                    className="max-h-full max-w-full object-contain rounded-xl border border-border"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-3 text-xs text-muted-foreground">
-                    <div className="size-24 shrink-0 rounded-xl border border-border flex items-center justify-center bg-secondary/50">PDF</div>
-                    <p className="min-w-0 truncate max-w-[400px]" title={previewEvidences[previewIndex].name}>
-                      {previewEvidences[previewIndex].name}
-                    </p>
-                    <a
-                      href={previewEvidences[previewIndex].dataUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm underline underline-offset-4 text-foreground hover:underline"
-                    >
-                      Open file
-                    </a>
-                  </div>
-                )}
-              </div>
-
-              {previewEvidences.length > 1 && (
-                <div className="shrink-0 w-full flex items-center justify-between gap-2 p-3 border-t border-border">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => navigatePreview('prev')}
-                    aria-label="Previous evidence"
-                    disabled={previewEvidences.length <= 1}
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                    <span className="sr-only">Previous evidence</span>
-                  </Button>
-                  <span className="flex-1 text-center text-sm text-muted-foreground">
-                    {previewIndex + 1} / {previewEvidences.length}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => navigatePreview('next')}
-                    aria-label="Next evidence"
-                    disabled={previewEvidences.length <= 1}
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                    <span className="sr-only">Next evidence</span>
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>,
-          document.body
-        )
-      ) : null}
+      <PhotoLightbox
+        items={previewItems}
+        index={previewIndex}
+        onClose={closePreview}
+        onIndexChange={setPreviewIndex}
+      />
     </>
   )
 }

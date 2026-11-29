@@ -137,8 +137,8 @@ export function AdminOverviewTab({
   }
 
   return (
-    <div className="flex flex-col gap-6 px-4 pt-4 pb-6">
-      <div className="flex w-full min-w-0 items-center gap-2.5">
+    <div className="flex flex-col gap-6 px-4 pb-6">
+      <div className="flex h-28 shrink-0 w-full min-w-0 items-center gap-2.5">
         <GenerateReportButton
           className="min-w-0 flex-1"
           onGenerate={() => exportAdminOverviewReport(dateRange, timeRange)}

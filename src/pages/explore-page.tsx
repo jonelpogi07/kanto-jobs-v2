@@ -167,8 +167,8 @@ setAppsByGig(map)
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border bg-background/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+1rem)] backdrop-blur">
-        <div className="flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border bg-background/95 px-4 pb-3 backdrop-blur">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2">
           <Link
             to="/explore"
             aria-label="Kanto Jobs home"
