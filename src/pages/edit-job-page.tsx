@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { LocationSelect } from '@/components/ui/location-select'
 import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
 import { useRefreshAll } from '@/hooks/use-api'
@@ -13,6 +14,7 @@ import { LOCATIONS } from '@/lib/locations'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
+import { manilaDateTimeInputToApi, toManilaDateTimeInput } from '@/lib/date-time'
 import type { CompensationType, JobCategory, JobPostDTO, JobTiming, PaymentMethod } from '@/types'
 
 export function EditJobPage() {
@@ -60,7 +62,7 @@ export function EditJobPage() {
         setLocationKey(`${j.barangay}|${j.city}`)
         setLandmark(j.landmark)
         setTiming(j.timing)
-        setScheduledAt(j.scheduledAt ?? '')
+        setScheduledAt(toManilaDateTimeInput(j.scheduledAt))
         setDuration(j.estimatedDuration ?? '')
         setIsNegotiable(j.isNegotiable ?? false)
         setImages(j.images ?? [])
@@ -170,7 +172,7 @@ Promise.all(pending).then((dataUrls) => {
         city: loc.city,
         landmark: landmark.trim(),
         timing,
-        scheduledAt: timing === 'SCHEDULED' ? new Date(scheduledAt).toISOString() : null,
+        scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
         images,
         isNegotiable,
@@ -318,18 +320,13 @@ Promise.all(pending).then((dataUrls) => {
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="location">Barangay / City</Label>
-              <select
+              <LocationSelect
                 id="location"
                 value={locationKey}
-                onChange={(e) => setLocationKey(e.target.value)}
-                className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-              {LOCATIONS.map((o) => (
-                <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
-                  {`${o.barangay}, ${o.city}`}
-                </option>
-              ))}
-              </select>
+                onValueChange={setLocationKey}
+                className="h-11"
+                ariaLabel="Barangay / City"
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="landmark">Landmark (optional)</Label>

@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { AppShell } from '@/components/layout/app-shell'
-import { RedirectIfAuthed } from '@/components/require-auth'
+import { AdminOnly, RedirectIfAuthed, RequireAuth } from '@/components/require-auth'
+import { AdminPage } from '@/pages/admin-page'
 import { ChatPage } from '@/pages/chat-page'
 import { ExplorePage } from '@/pages/explore-page'
 import { JobDetailsPage } from '@/pages/job-details-page'
@@ -36,6 +37,16 @@ const router = createBrowserRouter([
       { path: '/messages', element: <MessagesPage /> },
       { path: '/messages/:threadId', element: <ChatPage /> },
       { path: '/profile', element: <ProfilePage /> },
+      {
+        path: '/admin',
+        element: (
+          <RequireAuth title="Admin access required">
+            <AdminOnly>
+              <AdminPage />
+            </AdminOnly>
+          </RequireAuth>
+        ),
+      },
       { path: '*', element: <Navigate to="/explore" replace /> },
     ],
   },

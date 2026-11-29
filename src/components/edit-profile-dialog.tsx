@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { LocationSelect } from '@/components/ui/location-select'
 import { ME_KEY } from '@/lib/auth'
 import { RATE_TYPE_VIEW_LABELS, WEEKDAYS, CATEGORIES, CATEGORY_LABELS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
@@ -206,22 +207,17 @@ export function EditProfileDialog({
 
           <div className="flex flex-col gap-1.5 min-w-0 w-full">
             <Label htmlFor="ep-location">Barangay / City</Label>
-            <select
+            <LocationSelect
               id="ep-location"
               value={`${barangay}|${city}`}
-              onChange={(e) => {
-                const [b, c] = e.target.value.split('|')
+              onValueChange={(value) => {
+                const [b, c] = value.split('|')
                 setBarangay(b)
                 setCity(c)
               }}
-              className="w-full h-11 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {LOCATIONS.map((o) => (
-                <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
-                  {`${o.barangay}, ${o.city}`}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Barangay / City"
+              className="h-11"
+            />
           </div>
 
           <div className="flex flex-col gap-1.5 min-w-0 w-full">

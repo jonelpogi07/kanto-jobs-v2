@@ -28,6 +28,8 @@ export type ReportStatus = 'PENDING' | 'APPEALED' | 'REFUNDED' | 'RESOLVED' | 'R
 
 export type AppealStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
+export type Role = 'USER' | 'ADMIN'
+
 export type ChatMessageType = 'text' | 'system' | 'report' | 'appeal'
 
 /** A cancellation / no-show report filed against the other party of a gig. */
@@ -94,6 +96,8 @@ export interface UserDTO extends UserSummaryDTO {
   /** Raw backend avatar field. `avatarUrl` is derived from this in the mapper. */
   profileImage?: string | null
   bio: string
+  role: Role
+  enabled: boolean
   skills: string[]
   viberNumber?: string | null
   messengerUsername?: string | null
@@ -379,4 +383,172 @@ export interface SearchNearbyGigstersRequest {
 export interface SearchNearbyGigstersResponse {
   gigsters: NearbyGigsterDTO[]
   count: number
+}
+
+// ---------- Admin ----------
+
+/** Per-barangay/city aggregation row on the admin overview. */
+export interface BarangayStatsDTO {
+  barangay: string
+  city: string
+  userCount: number
+  gigCount: number
+  completedGigCount: number
+}
+
+/** Aggregated KPI payload returned by `GET /admin/overview`. */
+export interface AdminOverviewDTO {
+  totalUsers: number
+  activeUsers: number
+  suspendedUsers: number
+  totalClients: number
+  totalGigsters: number
+  totalGigs: number
+  openGigs: number
+  inProgressGigs: number
+  completedGigs: number
+  cancelledGigs: number
+  urgentGigsToday: number
+  totalApplications: number
+  applicationsByStatus: Partial<Record<ApplicationStatus, number>>
+  totalGigCoinsInCirculation: number
+  totalCompletedGigValuePhp: number
+  openReportsCount: number
+  pendingAppealsCount: number
+  topBarangays: BarangayStatsDTO[]
+}
+
+/** Admin gigs list item: a gig plus the poster's name/email. */
+export interface AdminGigDTO extends JobPostDTO {
+  posterName: string | null
+  posterEmail: string | null
+  posterPhone?: string | null
+  posterEnabled?: boolean | null
+  assignedGigsterName?: string | null
+  assignedGigsterEmail?: string | null
+  assignedGigsterPhone?: string | null
+  assignedApplicationStatus?: ApplicationStatus | null
+}
+
+export interface AdminApplicationDTO {
+  id: number
+  gigId: number | null
+  gigTitle: string | null
+  barangay: string | null
+  city: string | null
+  gigAmount: number | null
+  compensationType: CompensationType | null
+  gigStatus: JobStatus | null
+  applicantId: number | null
+  applicantName: string | null
+  applicantEmail: string | null
+  posterId: number | null
+  posterName: string | null
+  posterEmail: string | null
+  status: ApplicationStatus
+  createdAt: string | null
+}
+
+/** Admin users list item. */
+export interface AdminUserDTO {
+  id: number
+  email: string | null
+  firstName: string | null
+  lastName: string | null
+  fullName: string | null
+  role: Role
+  barangay: string | null
+  city: string | null
+  profileImage: string | null
+  gigCoins: number
+  completedGigs: number
+  ratingAverage: number
+  enabled: boolean
+  createdAt: string
+}
+
+export type AdminUserActivity = 'CLIENTS' | 'GIGSTERS'
+export type AdminGigCoinFilter = 'ALL' | 'POSITIVE' | 'ZERO'
+
+export type AdminUsersShortcut = 'TOTAL' | 'ACTIVE' | 'SUSPENDED' | 'CLIENTS' | 'GIGSTERS' | 'GIGCOINS'
+
+export type AdminGigsShortcut = 'TOTAL' | 'OPEN' | 'URGENT_TODAY' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
+
+/** Admin reports/disputes list item (with reporter/target/job names). */
+export interface AdminReportDTO {
+  id: number
+  reporterId: number | null
+  reporterName: string | null
+  targetUserId: number | null
+  targetName: string | null
+  jobId: number | null
+  jobTitle: string | null
+  applicationId: number | null
+  reason: string
+  note?: string | null
+  status: ReportStatus
+  reportedAt: string | null
+  appealDeadline: string | null
+  appealedAt: string | null
+  /** Present on the detail endpoint. */
+  appealReason?: string | null
+  appealStatus?: AppealStatus | null
+  refunded: boolean
+  refundedAt: string | null
+}
+
+export interface ResolveReportRequest {
+  action: 'REFUND' | 'REJECT'
+  note?: string
+}
+
+export interface AdjustGigCoinsRequest {
+  amount: number
+  reason?: string
+}
+
+export interface AdminGigSearchParams {
+  status?: JobStatus
+  urgentToday?: boolean
+  scheduled?: boolean
+  flexible?: boolean
+  startDate?: string
+  endDate?: string
+  q?: string
+  barangay?: string
+  city?: string
+  page?: number
+  size?: number
+}
+
+export interface AdminApplicationSearchParams {
+  q?: string
+  status?: ApplicationStatus | 'DECLINED'
+  startDate?: string
+  endDate?: string
+  page?: number
+  size?: number
+}
+
+export interface AdminUserSearchParams {
+  q?: string
+  role?: Role
+  enabled?: boolean
+  activity?: AdminUserActivity
+  hasGigCoins?: boolean
+  zeroGigCoins?: boolean
+  startDate?: string
+  endDate?: string
+  page?: number
+  size?: number
+}
+
+export interface AdminReportSearchParams {
+  q?: string
+  status?: ReportStatus
+  /** Inclusive local start and exclusive local end date-time bounds. */
+  startDate?: string
+  endDate?: string
+  page?: number
+  size?: number
 }

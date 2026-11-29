@@ -94,7 +94,7 @@ export function ExplorePage() {
     Promise.all(openGigs.map(async (g) => [g.id, await api.jobs.applications(g.id)] as const)).then((results) => {
       if (cancelled) return
       const map: Record<number, ApplicationDTO[]> = {}
-      for (const [id, apps] of results) map[id] = apps
+      for (const [id, page] of results) map[id] = page.content
 setAppsByGig(map)
      }).catch(() => {})
     return () => {

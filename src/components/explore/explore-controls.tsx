@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LocationSelect } from '@/components/ui/location-select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Slider } from '@/components/ui/slider'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPeso, RATE_TYPE_LABELS, TIMING_LABELS, WEEKDAYS } from '@/lib/format'
@@ -175,18 +176,13 @@ export function FilterButton({
                 <label htmlFor="filter-location" className="text-sm font-semibold">
                   Location
                 </label>
-                <select
+                <LocationSelect
                   id="filter-location"
                   value={selectedLocation}
-                  onChange={(e) => setSelectedLocation(e.target.value)}
-                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  {LOCATIONS.map((o) => (
-                    <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
-                      {`${o.barangay}, ${o.city}`}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setSelectedLocation}
+                  ariaLabel="Location"
+                  className="h-11"
+                />
               </div>
             ) : null}
             {mode === 'gigs' ? (

@@ -1,5 +1,15 @@
 import axios, { AxiosError } from 'axios'
 import type {
+  AdjustGigCoinsRequest,
+  AdminApplicationDTO,
+  AdminApplicationSearchParams,
+  AdminGigDTO,
+  AdminGigSearchParams,
+  AdminOverviewDTO,
+  AdminReportDTO,
+  AdminReportSearchParams,
+  AdminUserDTO,
+  AdminUserSearchParams,
   ApiErrorDTO,
   ApplicationDTO,
   AppealDTO,
@@ -10,6 +20,7 @@ import type {
   LoginRequest,
   Page,
   RegisterRequest,
+  ResolveReportRequest,
   ReviewDTO,
   SearchNearbyGigstersRequest,
   UserDTO,
@@ -44,25 +55,6 @@ http.interceptors.response.use(
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
 
-function toPage<T>(list: T[], page = 0, size = 20): Page<T> {
-  const totalElements = list.length
-  const totalPages = Math.max(1, Math.ceil(totalElements / size))
-  const start = page * size
-  const end = Math.min(start + size, totalElements)
-  const content = list.slice(start, end)
-  return {
-    content,
-    totalElements,
-    totalPages,
-    number: page,
-    size,
-    first: page === 0,
-    last: page >= totalPages - 1,
-    numberOfElements: content.length,
-    empty: content.length === 0,
-  }
-}
-
 function mapUserDTO(backendUser: UserDTO): UserDTO {
   const avatarUrl = backendUser.avatarUrl ?? backendUser.profileImage ?? null
   return {
@@ -79,6 +71,8 @@ function mapUserDTO(backendUser: UserDTO): UserDTO {
     ratingAverage: backendUser.ratingAverage ?? 0,
     ratingCount: backendUser.ratingCount ?? 0,
     phoneVerified: backendUser.phoneVerified ?? false,
+    role: backendUser.role ?? 'USER',
+    enabled: backendUser.enabled ?? true,
   }
 }
 
@@ -130,11 +124,12 @@ const springBootApi: KantoApi = {
     create: (req) => data(http.post<JobPostDTO>('/jobs', req)),
     update: (id, req) => data(http.put<JobPostDTO>(`/jobs/${id}`, req)),
     mine: (page = 0, size = 20) =>
-      data(http.get<JobPostDTO[]>('/jobs/mine', { params: { page, size } })).then((list) => toPage(list, page, size)),
+      data(http.get<Page<JobPostDTO>>('/jobs/mine', { params: { page, size } })),
     complete: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/complete`)),
     cancel: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/cancel`)),
     reportNoShow: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/report-no-show`)),
-    applications: (jobId) => data(http.get<ApplicationDTO[]>(`/applications/job/${jobId}`)),
+    applications: (jobId, page = 0, size = 20) =>
+      data(http.get<Page<ApplicationDTO>>(`/applications/job/${jobId}`, { params: { page, size } })),
     apply: (jobId, req) => data(http.post<ApplicationDTO>(`/jobs/${jobId}/apply`, req)),
     inviteGigsterToGig: (gigId, gigster) => data(http.post<ApplicationDTO>(`/jobs/${gigId}/invite-gigster`, gigster)),
     review: (jobId, req) => data(http.post<ReviewDTO>(`/jobs/${jobId}/reviews`, req)),
@@ -146,7 +141,7 @@ const springBootApi: KantoApi = {
   },
   applications: {
     mine: (page = 0, size = 20) =>
-      data(http.get<ApplicationDTO[]>('/applications/mine', { params: { page, size } })).then((list) => toPage(list, page, size)),
+      data(http.get<Page<ApplicationDTO>>('/applications/mine', { params: { page, size } })),
     screen: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/screen`)),
     accept: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/accept`)),
     decline: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/decline`)),
@@ -160,6 +155,23 @@ const springBootApi: KantoApi = {
       data(http.get<ChatMessageDTO[]>(`/chat/threads/${threadId}/messages`, { params: { afterId } })),
     send: (threadId, req) => data(http.post<ChatMessageDTO>(`/chat/threads/${threadId}/messages`, req)),
     markAsRead: (threadId, lastReadId) => data(http.post<void>(`/chat/threads/${threadId}/read`, { lastReadId })),
+  },
+  admin: {
+    overview: () => data(http.get<AdminOverviewDTO>('/admin/overview')),
+    applications: (params: AdminApplicationSearchParams) =>
+      data(http.get<Page<AdminApplicationDTO>>('/admin/applications', { params })),
+    gigs: (params: AdminGigSearchParams) => data(http.get<Page<AdminGigDTO>>('/admin/gigs', { params })),
+    gig: (id: number) => data(http.get<AdminGigDTO>(`/admin/gigs/${id}`)),
+    cancelGig: (id) => data(http.patch<AdminGigDTO>(`/admin/gigs/${id}/cancel`)),
+    users: (params: AdminUserSearchParams) => data(http.get<Page<AdminUserDTO>>('/admin/users', { params })),
+    setUserStatus: (id, enabled) =>
+      data(http.patch<AdminUserDTO>(`/admin/users/${id}/status`, { enabled })),
+    adjustGigCoins: (id, req: AdjustGigCoinsRequest) =>
+      data(http.post<AdminUserDTO>(`/admin/users/${id}/gigcoins`, req)),
+    reports: (params: AdminReportSearchParams) => data(http.get<Page<AdminReportDTO>>('/admin/reports', { params })),
+    report: (id) => data(http.get<AdminReportDTO>(`/admin/reports/${id}`)),
+    resolveReport: (reportId, req: ResolveReportRequest) =>
+      data(http.post<AdminReportDTO>(`/admin/reports/${reportId}/resolve`, req)),
   },
 }
 

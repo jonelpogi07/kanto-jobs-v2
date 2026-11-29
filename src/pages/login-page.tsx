@@ -5,6 +5,7 @@ import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LocationSelect } from '@/components/ui/location-select'
 import { BrandLogo } from '@/components/brand-logo'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -159,19 +160,14 @@ export function LoginPage() {
              </div>
              <div className="flex flex-col gap-1.5">
                <Label htmlFor="reg-location">Barangay / City</Label>
-               <select
+               <LocationSelect
                  id="reg-location"
                  value={regLocationKey}
-                 onChange={(e) => setRegLocationKey(e.target.value)}
+                 onValueChange={setRegLocationKey}
                  required
-                 className="h-11 bg-card rounded-lg border border-input px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-               >
-                 {LOCATIONS.map((o) => (
-                   <option key={`${o.barangay}|${o.city}`} value={`${o.barangay}|${o.city}`}>
-                     {`${o.barangay}, ${o.city}`}
-                   </option>
-                 ))}
-               </select>
+                 ariaLabel="Barangay / City"
+                 className="h-11"
+               />
              </div>
            </>
         ) : null}

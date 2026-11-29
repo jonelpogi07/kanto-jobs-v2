@@ -8,6 +8,13 @@ import type {
   PaymentMethod,
   GigsterRateType,
 } from '@/types'
+import {
+  formatManilaDateTime,
+  getManilaDateTimeParts,
+  MANILA_TIME_ZONE,
+  manilaDateKey,
+  parseManilaDateTime,
+} from '@/lib/date-time'
 
 export const CATEGORY_LABELS: Record<JobCategory, string> = {
   ERRANDS_DELIVERY: 'Errands & Delivery',
@@ -42,14 +49,10 @@ export const RATE_TYPE_VIEW_LABELS: Record<GigsterRateType, string> = {
   both: 'Hourly & Fixed',
 }
 
-const memberSinceFormat = new Intl.DateTimeFormat('en-PH', { month: 'short', year: 'numeric' })
-
 /** Formats an ISO timestamp as "MMM YYYY" (e.g. "Nov 2026"). */
 export function formatMemberSince(iso?: string | null) {
   if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return memberSinceFormat.format(date)
+  return formatManilaDateTime(iso, { month: 'short', year: 'numeric' })
 }
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
@@ -95,7 +98,9 @@ export function formatPay(amount: number, type: CompensationType) {
 }
 
 export function timeAgo(iso: string) {
-  const diff = Math.max(0, Date.now() - new Date(iso).getTime())
+  const date = parseManilaDateTime(iso)
+  if (!date) return ''
+  const diff = Math.max(0, Date.now() - date.getTime())
   const mins = Math.round(diff / 60_000)
   if (mins < 1) return 'just now'
   if (mins < 60) return `${mins}m ago`
@@ -106,6 +111,7 @@ export function timeAgo(iso: string) {
 }
 
 const scheduleFormat = new Intl.DateTimeFormat('en-PH', {
+  timeZone: MANILA_TIME_ZONE,
   weekday: 'short',
   month: 'short',
   day: 'numeric',
@@ -116,7 +122,8 @@ const scheduleFormat = new Intl.DateTimeFormat('en-PH', {
 export function formatSchedule(job: Pick<JobPostDTO, 'timing' | 'scheduledAt'>) {
   if (job.timing === 'URGENT') return 'Today, as soon as possible'
   if (job.timing === 'FLEXIBLE' || !job.scheduledAt) return 'Flexible schedule'
-  return scheduleFormat.format(new Date(job.scheduledAt))
+  const date = parseManilaDateTime(job.scheduledAt)
+  return date ? scheduleFormat.format(date) : 'Flexible schedule'
 }
 
 
@@ -130,20 +137,21 @@ export function formatLocation(barangay: string | null | undefined, city: string
   return `${b}, ${c}`
 }
 
-const clockFormat = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit' })
-
-export const formatClock = (iso: string) => clockFormat.format(new Date(iso))
-
-const dayFormat = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })
+export const formatClock = (iso: string) =>
+  formatManilaDateTime(iso, { hour: 'numeric', minute: '2-digit' })
 
 export function formatDayLabel(iso: string) {
-  const date = new Date(iso)
+  const date = parseManilaDateTime(iso)
+  if (!date) return ''
   const today = new Date()
-  const yesterday = new Date()
-  yesterday.setDate(today.getDate() - 1)
-  if (date.toDateString() === today.toDateString()) return 'Today'
-  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
-  return dayFormat.format(date)
+  const todayKey = manilaDateKey(today)
+  const dateKey = manilaDateKey(date)
+  if (dateKey === todayKey) return 'Today'
+
+  const todayParts = getManilaDateTimeParts(today)
+  const yesterday = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day) - 24 * 60 * 60 * 1000)
+  if (dateKey === manilaDateKey(yesterday)) return 'Yesterday'
+  return formatManilaDateTime(date, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 /** Normalizes PH mobile numbers to +63 E.164 for tel:/sms:/viber: links. */

@@ -1,0 +1,81 @@
+import useSWR from 'swr'
+import { useAuth } from '@/lib/auth'
+import { api } from '@/services/api'
+import type {
+  AdminApplicationSearchParams,
+  AdminGigSearchParams,
+  AdminReportSearchParams,
+  AdminUserSearchParams,
+} from '@/types'
+
+/** Background polling cadence for admin views (slower while the tab is hidden). */
+const ADMIN_REFRESH_INTERVAL = 10_000
+const HIDDEN_REFRESH_INTERVAL = 60_000
+const adminRefreshInterval = () => (document.hidden ? HIDDEN_REFRESH_INTERVAL : ADMIN_REFRESH_INTERVAL)
+
+/** Admin data is only fetched for authenticated ADMIN users; everyone else gets a null key. */
+function useAdminEnabled() {
+  const { isAuthenticated, user } = useAuth()
+  return isAuthenticated && user?.role === 'ADMIN'
+}
+
+export function useAdminOverview() {
+  const enabled = useAdminEnabled()
+  return useSWR(enabled ? '/admin/overview' : null, () => api.admin.overview(), {
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useAdminApplications(params: AdminApplicationSearchParams) {
+  const enabled = useAdminEnabled()
+  const key = enabled ? ['/admin/applications', params] : null
+  return useSWR(key, () => api.admin.applications(params), {
+    keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useAdminGigs(params: AdminGigSearchParams) {
+  const enabled = useAdminEnabled()
+  const key = enabled ? ['/admin/gigs', params] : null
+  return useSWR(key, () => api.admin.gigs(params), {
+    keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useAdminGigDetail(id: number | null) {
+  const enabled = useAdminEnabled()
+  const key = enabled && id !== null ? `/admin/gigs/${id}` : null
+  return useSWR(
+    key,
+    () => {
+      if (id === null) throw new Error('Cannot fetch gig details without a gig ID')
+      return api.admin.gig(id)
+    },
+    { revalidateOnFocus: true },
+  )
+}
+
+export function useAdminUsers(params: AdminUserSearchParams) {
+  const enabled = useAdminEnabled()
+  const key = enabled ? ['/admin/users', params] : null
+  return useSWR(key, () => api.admin.users(params), {
+    keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useAdminReports(params: AdminReportSearchParams) {
+  const enabled = useAdminEnabled()
+  const key = enabled ? ['/admin/reports', params] : null
+  return useSWR(key, () => api.admin.reports(params), {
+    keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}

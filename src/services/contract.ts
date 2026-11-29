@@ -2,6 +2,16 @@ import type {
   ApplicationDTO,
   AppealDTO,
   AppealEvidence,
+  AdjustGigCoinsRequest,
+  AdminApplicationDTO,
+  AdminApplicationSearchParams,
+  AdminGigDTO,
+  AdminGigSearchParams,
+  AdminOverviewDTO,
+  AdminReportDTO,
+  AdminReportSearchParams,
+  AdminUserDTO,
+  AdminUserSearchParams,
   AuthResponse,
   ChatMessageDTO,
   ChatThreadDTO,
@@ -13,6 +23,7 @@ import type {
   LoginRequest,
   Page,
   RegisterRequest,
+  ResolveReportRequest,
   ReviewDTO,
   SearchNearbyGigstersRequest,
   SearchNearbyGigstersResponse,
@@ -56,7 +67,7 @@ export interface KantoApi {
     /** POST /jobs/{id}/complete */
     complete(id: number): Promise<JobPostDTO>
     /** GET /applications/job/{jobId}  (poster only) */
-    applications(jobId: number): Promise<ApplicationDTO[]>
+    applications(jobId: number, page?: number, size?: number): Promise<Page<ApplicationDTO>>
     /** POST /jobs/{id}/applications */
     apply(jobId: number, req: CreateApplicationRequest): Promise<ApplicationDTO>
     /** POST /jobs/{id}/invite-gigster */
@@ -99,5 +110,29 @@ export interface KantoApi {
     send(threadId: number, req: SendMessageRequest): Promise<ChatMessageDTO>
     /** POST /chat/threads/{id}/read */
     markAsRead(threadId: number, lastReadId: number): Promise<void>
+  }
+  admin: {
+    /** GET /admin/overview */
+    overview(): Promise<AdminOverviewDTO>
+    /** GET /admin/applications */
+    applications(params: AdminApplicationSearchParams): Promise<Page<AdminApplicationDTO>>
+    /** GET /admin/gigs */
+    gigs(params: AdminGigSearchParams): Promise<Page<AdminGigDTO>>
+    /** GET /admin/gigs/{id} */
+    gig(id: number): Promise<AdminGigDTO>
+    /** PATCH /admin/gigs/{id}/cancel */
+    cancelGig(id: number): Promise<AdminGigDTO>
+    /** GET /admin/users */
+    users(params: AdminUserSearchParams): Promise<Page<AdminUserDTO>>
+    /** PATCH /admin/users/{id}/status */
+    setUserStatus(id: number, enabled: boolean): Promise<AdminUserDTO>
+    /** POST /admin/users/{id}/gigcoins */
+    adjustGigCoins(id: number, req: AdjustGigCoinsRequest): Promise<AdminUserDTO>
+    /** GET /admin/reports */
+    reports(params: AdminReportSearchParams): Promise<Page<AdminReportDTO>>
+    /** GET /admin/reports/{id} */
+    report(id: number): Promise<AdminReportDTO>
+    /** POST /admin/reports/{reportId}/resolve */
+    resolveReport(reportId: number, req: ResolveReportRequest): Promise<AdminReportDTO>
   }
 }

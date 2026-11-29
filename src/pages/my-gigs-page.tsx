@@ -19,6 +19,7 @@ import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCro
 import { APPLICATION_STATUS_LABELS, formatPay, formatSchedule, timeAgo, CATEGORY_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
+import { parseManilaDateTime } from '@/lib/date-time'
 import { api } from '@/services/api'
 import type { ApplicationDTO, ApplicationStatus, ChatThreadDTO, JobPostDTO } from '@/types'
 
@@ -173,28 +174,30 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
   const [reporting, setReporting] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
-  const { data: applications, isLoading } = useJobApplications(job.id, true)
-  const accepted = applications?.find((a) => a.status === 'ACCEPTED')
+  const { data: applicationsPage, isLoading } = useJobApplications(job.id, true)
+  const applications = applicationsPage?.content ?? []
+  const accepted = applications.find((a) => a.status === 'ACCEPTED')
   // When the gigster cancels an accepted gig, the application becomes CANCELLED and the job becomes CANCELLED.
   // Keep a reference to it so the client can still report the gigster for a refund.
-  const gigsterCancelledApp = applications?.find((a) => a.status === 'CANCELLED' && job.status === 'CANCELLED')
-  const reportedApplication = applications?.find((a) => job.reportId && a.id === job.reportId)
+  const gigsterCancelledApp = applications.find((a) => a.status === 'CANCELLED' && job.status === 'CANCELLED')
+  const reportedApplication = applications.find((a) => job.reportId && a.id === job.reportId)
   const targetApplication = accepted ?? gigsterCancelledApp ?? reportedApplication
   const inProgress = job.status === 'IN_PROGRESS'
   const canReport = !!targetApplication && !job.reportedByMe
-  const visibleApps = (applications ?? [])
+  const visibleApps = applications
     .filter((a) => a.status !== 'REJECTED' && (!inProgress || a.status === 'ACCEPTED'))
     .sort((a, b) => applicantRank(a) - applicantRank(b) || b.createdAt.localeCompare(a.createdAt))
   const panelId = `applicants-${job.id}`
   const refreshAll = useRefreshAll()
   const canCancel = job.status === 'OPEN' || job.status === 'IN_PROGRESS'
-  const applicationsList = applications ?? []
+  const applicationsList = applications
   // Derive the header count from the same loaded list rendered in the expanded section
   // (excludes rejected) so invites/pending applicants are counted too.
   const applicantCount = applicationsList.filter((a) => a.status !== 'REJECTED').length
   const hasApplicants = applicationsList.length > 0
   const screened = applicationsList.some((a) => a.status === 'SCREENING' || a.status === 'ACCEPTED')
-  const reportWindowOpen = job.appealDeadline ? new Date(job.appealDeadline).getTime() > Date.now() : false
+  const appealDeadline = parseManilaDateTime(job.appealDeadline)
+  const reportWindowOpen = appealDeadline ? appealDeadline.getTime() > Date.now() : false
 
   async function cancel() {
     setCancelling(true)
@@ -280,7 +283,7 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
         <div id={panelId} className="flex flex-col gap-3 border-t border-border p-4">
           {isLoading ? (
             <Loading />
-          ) : !applications?.length ? (
+          ) : !applications.length ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
               No pitches yet. Urgent gigs usually get pitches within the hour.
             </p>

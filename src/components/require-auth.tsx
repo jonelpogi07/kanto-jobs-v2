@@ -50,3 +50,26 @@ export function RedirectIfAuthed({ to, children }: { to: string; children: React
   const { isAuthenticated } = useAuth()
   return isAuthenticated ? <Navigate to={to} replace /> : <>{children}</>
 }
+
+/**
+ * Guards ADMIN-only subtrees. Assumes it is nested inside `RequireAuth`, so an
+ * unauthenticated visitor never reaches here. Non-admins are redirected away.
+ */
+export function AdminOnly({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth()
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-1 items-center justify-center" role="status">
+        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <span className="sr-only">Loading</span>
+      </div>
+    )
+  }
+
+  if (user?.role !== 'ADMIN') {
+    return <Navigate to="/explore" replace />
+  }
+
+  return <>{children}</>
+}

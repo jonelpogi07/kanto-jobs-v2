@@ -1,7 +1,8 @@
-import { NavLink, Outlet } from 'react-router'
-import { Briefcase, Compass, MessageCircle, PlusCircle, UserRound } from 'lucide-react'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { Briefcase, Compass, MessageCircle, PlusCircle, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
 import { useChatThreads } from '@/hooks/use-api'
+import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
@@ -12,10 +13,20 @@ const NAV_ITEMS = [
   { to: '/profile', label: 'Profile', icon: UserRound },
 ]
 
+const ADMIN_ITEM = { to: '/admin', label: 'Admin', icon: Shield }
+
 export function AppShell() {
+  const { pathname } = useLocation()
+  const isAdminRoute = pathname.startsWith('/admin')
+
   return (
     <div className="min-h-dvh overflow-x-hidden bg-background sm:py-6">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-x-hidden bg-background sm:min-h-[calc(100dvh-3rem)] sm:overflow-hidden sm:rounded-[2rem] sm:border sm:border-border sm:shadow-xl">
+      <div
+        className={cn(
+          'relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-x-hidden bg-background sm:min-h-[calc(100dvh-3rem)] sm:overflow-hidden sm:rounded-[2rem] sm:border sm:border-border sm:shadow-xl',
+          isAdminRoute && 'md:max-w-7xl',
+        )}
+      >
         <main className="flex flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))]">
           <Outlet />
         </main>
@@ -27,7 +38,9 @@ export function AppShell() {
 }
 
 function BottomNav() {
+  const { user } = useAuth()
   const { data: threads } = useChatThreads({ refreshInterval: 30_000 })
+  const items = user?.role === 'ADMIN' ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS
   const unread = (threads ?? [])
     .filter(
       (t) =>
@@ -42,8 +55,8 @@ function BottomNav() {
       aria-label="Primary"
       className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)] sm:absolute"
     >
-      <ul className="grid grid-cols-5">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      <ul className={cn('grid', items.length === 6 ? 'grid-cols-6' : 'grid-cols-5')}>
+        {items.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink
               to={to}

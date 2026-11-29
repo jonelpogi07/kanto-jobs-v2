@@ -11,6 +11,7 @@ import { UserAvatar } from '@/components/user-avatar'
 import { AppealModal } from '@/components/appeal-modal'
 import { CHAT_THREADS_KEY, useChatMessages, useChatThreads, useCrossTabRevalidation, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
+import { parseManilaDateTime } from '@/lib/date-time'
 import { formatClock, formatDayLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
@@ -403,7 +404,8 @@ function messageData(message: ChatMessageDTO) {
 
 function appealWindowStatus(deadline: string | null) {
   if (!deadline) return 'closed'
-  return new Date(deadline).getTime() > Date.now() ? 'open' : 'closed'
+  const parsedDeadline = parseManilaDateTime(deadline)
+  return parsedDeadline && parsedDeadline.getTime() > Date.now() ? 'open' : 'closed'
 }
 
 function ReportNotice({
