@@ -18,7 +18,7 @@ import { LocationSelect } from '@/components/ui/location-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AdminFiltersSheet } from '@/components/admin/AdminFiltersSheet'
 import { AdminDateRangeFilter, DEFAULT_ADMIN_DATE_RANGE, describeAdminDateRange, getAdminDateRangeBounds } from '@/components/admin/AdminDateRangeFilter'
-import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE, describeAdminTimeRange, filterAdminRecordsByTime } from '@/components/admin/AdminTimeRangeFilter'
+import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE, describeAdminTimeRange, filterAdminRecordsByTime, getAdminTimeRangeBounds } from '@/components/admin/AdminTimeRangeFilter'
 import { GenerateReportButton } from '@/components/admin/GenerateReportButton'
 import { JobStatusBadge } from '@/components/badges'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -98,6 +98,7 @@ export function AdminGigsTab({
   const debouncedBarangay = useDebouncedValue(filters.barangay)
   const debouncedCity = useDebouncedValue(filters.city)
   const dateBounds = useMemo(() => getAdminDateRangeBounds(dateRange), [dateRange])
+  const timeBounds = useMemo(() => getAdminTimeRangeBounds(timeRange), [timeRange])
   const activeFilterCount =
     Number(filters.status !== 'ALL') +
     Number(filters.schedule !== 'ALL') +
@@ -115,10 +116,11 @@ export function AdminGigsTab({
       barangay: debouncedBarangay.trim() || undefined,
       city: debouncedCity.trim() || undefined,
       ...dateBounds,
+      ...timeBounds,
       page,
       size: PAGE_SIZE,
     }),
-    [debouncedQ, filters.status, filters.schedule, debouncedBarangay, debouncedCity, dateBounds.startDate, dateBounds.endDate, page],
+    [debouncedQ, filters.status, filters.schedule, debouncedBarangay, debouncedCity, dateBounds.startDate, dateBounds.endDate, timeBounds.timeStartSeconds, timeBounds.timeEndSeconds, timeBounds.timeEndInclusive, page],
   )
 
   const { data, error, isLoading, mutate: mutateGigs } = useAdminGigs(params)
@@ -141,7 +143,7 @@ export function AdminGigsTab({
 
   useEffect(() => {
     setPage(0)
-  }, [filters, dateRange])
+  }, [filters, dateRange, timeRange])
 
   function setFilter<K extends keyof AdminGigsFilterState>(key: K, value: AdminGigsFilterState[K]) {
     setDraftFilters((current) => ({ ...current, [key]: value }))

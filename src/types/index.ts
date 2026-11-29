@@ -378,6 +378,8 @@ export interface SearchNearbyGigstersRequest {
   /** Barangay and city of the logged-in user (defaults to the caller's profile on the server). */
   barangay?: string
   city?: string
+  /** Search all locations instead of defaulting omitted location fields to the caller's profile. */
+  anyLocation?: boolean
 }
 
 export interface SearchNearbyGigstersResponse {
@@ -514,6 +516,9 @@ export interface AdminGigSearchParams {
   flexible?: boolean
   startDate?: string
   endDate?: string
+  timeStartSeconds?: number
+  timeEndSeconds?: number
+  timeEndInclusive?: boolean
   q?: string
   barangay?: string
   city?: string
@@ -526,6 +531,9 @@ export interface AdminApplicationSearchParams {
   status?: ApplicationStatus | 'DECLINED'
   startDate?: string
   endDate?: string
+  timeStartSeconds?: number
+  timeEndSeconds?: number
+  timeEndInclusive?: boolean
   page?: number
   size?: number
 }
@@ -539,6 +547,9 @@ export interface AdminUserSearchParams {
   zeroGigCoins?: boolean
   startDate?: string
   endDate?: string
+  timeStartSeconds?: number
+  timeEndSeconds?: number
+  timeEndInclusive?: boolean
   page?: number
   size?: number
 }
@@ -549,6 +560,9 @@ export interface AdminReportSearchParams {
   /** Inclusive local start and exclusive local end date-time bounds. */
   startDate?: string
   endDate?: string
+  timeStartSeconds?: number
+  timeEndSeconds?: number
+  timeEndInclusive?: boolean
   page?: number
   size?: number
 }

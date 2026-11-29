@@ -12,6 +12,12 @@ export type AdminTimeRangeValue = {
   endTime: string
 }
 
+export type AdminTimeRangeBounds = {
+  timeStartSeconds?: number
+  timeEndSeconds?: number
+  timeEndInclusive?: boolean
+}
+
 export const DEFAULT_ADMIN_TIME_RANGE: AdminTimeRangeValue = {
   preset: 'ALL_DAY',
   startTime: '',
@@ -69,6 +75,17 @@ function getTimeWindow(value: AdminTimeRangeValue) {
         endInclusive: false,
       }
     }
+  }
+}
+
+export function getAdminTimeRangeBounds(value: AdminTimeRangeValue): AdminTimeRangeBounds {
+  const window = getTimeWindow(value)
+  if (!window) return {}
+
+  return {
+    timeStartSeconds: window.startSeconds ?? undefined,
+    timeEndSeconds: window.endSeconds ?? undefined,
+    timeEndInclusive: window.endInclusive,
   }
 }
 

@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AdminFiltersSheet } from '@/components/admin/AdminFiltersSheet'
 import { AdminDateRangeFilter, DEFAULT_ADMIN_DATE_RANGE, describeAdminDateRange, getAdminDateRangeBounds } from '@/components/admin/AdminDateRangeFilter'
-import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE, describeAdminTimeRange, filterAdminRecordsByTime } from '@/components/admin/AdminTimeRangeFilter'
+import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE, describeAdminTimeRange, filterAdminRecordsByTime, getAdminTimeRangeBounds } from '@/components/admin/AdminTimeRangeFilter'
 import { GenerateReportButton } from '@/components/admin/GenerateReportButton'
 import {
   Dialog,
@@ -64,6 +64,7 @@ export function AdminUsersTab({
   const [adjustTarget, setAdjustTarget] = useState<AdminUserDTO | null>(null)
   const { role, status, activity, gigCoinFilter } = filters
   const dateBounds = useMemo(() => getAdminDateRangeBounds(dateRange), [dateRange])
+  const timeBounds = useMemo(() => getAdminTimeRangeBounds(timeRange), [timeRange])
   const activeFilterCount =
     Number(role !== 'ALL') +
     Number(status !== 'ALL') +
@@ -81,17 +82,18 @@ export function AdminUsersTab({
       hasGigCoins: gigCoinFilter === 'POSITIVE',
       zeroGigCoins: gigCoinFilter === 'ZERO',
       ...dateBounds,
+      ...timeBounds,
       page,
       size: PAGE_SIZE,
     }),
-    [debouncedQ, role, status, activity, gigCoinFilter, dateBounds.startDate, dateBounds.endDate, page],
+    [debouncedQ, role, status, activity, gigCoinFilter, dateBounds.startDate, dateBounds.endDate, timeBounds.timeStartSeconds, timeBounds.timeEndSeconds, timeBounds.timeEndInclusive, page],
   )
 
   const { data, error, isLoading, mutate: mutateUsers } = useAdminUsers(params)
 
   useEffect(() => {
     setPage(0)
-  }, [filters.role, filters.status, filters.activity, gigCoinFilter, dateRange])
+  }, [filters.role, filters.status, filters.activity, gigCoinFilter, dateRange, timeRange])
 
   function updateFilter(fn: () => void) {
     fn()

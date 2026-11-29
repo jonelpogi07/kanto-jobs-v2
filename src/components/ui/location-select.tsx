@@ -48,7 +48,13 @@ export function LocationSelect({
       >
         <SelectValue className="min-w-0 truncate whitespace-nowrap">{selectedLabel}</SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        alignItemWithTrigger={false}
+        className="max-h-60 overflow-y-auto rounded-2xl border border-border shadow-lg"
+      >
         {includeAll ? <SelectItem value="ALL">{allLabel}</SelectItem> : null}
         {LOCATIONS.map((location) => {
           const locationKey = `${location.barangay}|${location.city}`

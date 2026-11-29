@@ -61,13 +61,17 @@ export function FilterButton({
   onChange,
   mode = 'gigs',
   location,
+  defaultLocation,
   onLocationChange,
+  isAnyLocation = false,
 }: {
   filters: FeedFilters
   onChange: (f: FeedFilters) => void
   mode?: 'gigs' | 'gigsters'
   location?: LocationOption | null
-  onLocationChange?: (loc: LocationOption) => void
+  defaultLocation?: LocationOption | null
+  onLocationChange?: (loc: LocationOption | null) => void
+  isAnyLocation?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const locationValue = (loc: LocationOption | null | undefined) => (loc ? `${loc.barangay}|${loc.city}` : '')
@@ -83,6 +87,7 @@ export function FilterButton({
   const rateTypeAnyActive = selectedRateTypes.length === 0 || selectedRateTypes.length >= 2
   const activeCount =
     Number(mode === 'gigs' && filters.minPay != null) +
+    Number(isAnyLocation || locationValue(location) !== locationValue(defaultLocation)) +
     Number(mode === 'gigsters' && selectedDays.length > 0) +
     Number(mode === 'gigsters' && filters.rateType.length > 0) +
     Number(mode === 'gigs' && (filters.timing?.length ?? 0) > 0) +
@@ -120,7 +125,7 @@ export function FilterButton({
     setSelectedCompensationTypes(filters.compensationTypes ?? [])
     setSelectedRateTypes(filters.rateType ?? [])
     setIsNegotiable(filters.isNegotiable ?? false)
-    setSelectedLocation(locationValue(location))
+    setSelectedLocation(isAnyLocation ? '' : locationValue(location))
     setOpen(true)
   }
 
@@ -134,7 +139,12 @@ export function FilterButton({
       isNegotiable: mode === 'gigs' && isNegotiable ? true : undefined,
     })
     setOpen(false)
-    if (onLocationChange && selectedLocation && selectedLocation !== locationValue(location)) {
+    const appliedLocation = isAnyLocation ? '' : locationValue(location)
+    if (onLocationChange && selectedLocation !== appliedLocation) {
+      if (selectedLocation === '') {
+        onLocationChange(null)
+        return
+      }
       const [barangay, city] = selectedLocation.split('|')
       const opt = LOCATIONS.find((o) => o.barangay === barangay && o.city === city)
       if (opt) onLocationChange(opt)
@@ -180,8 +190,10 @@ export function FilterButton({
                   id="filter-location"
                   value={selectedLocation}
                   onValueChange={setSelectedLocation}
+                  includeAll
+                  allLabel="Any location"
                   ariaLabel="Location"
-                  className="h-11"
+                  className="h-11 rounded-2xl"
                 />
               </div>
             ) : null}
@@ -423,7 +435,7 @@ export function FilterButton({
                   setSelectedCompensationTypes([])
                   setSelectedRateTypes([])
                   setIsNegotiable(false)
-                  setSelectedLocation(locationValue(location))
+                  setSelectedLocation(locationValue(defaultLocation !== undefined ? defaultLocation : location))
                 }}
               >
                 Reset

@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AdminFiltersSheet } from '@/components/admin/AdminFiltersSheet'
 import { AdminDateRangeFilter, DEFAULT_ADMIN_DATE_RANGE, describeAdminDateRange, getAdminDateRangeBounds } from '@/components/admin/AdminDateRangeFilter'
-import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE, describeAdminTimeRange, filterAdminRecordsByTime } from '@/components/admin/AdminTimeRangeFilter'
+import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE, describeAdminTimeRange, filterAdminRecordsByTime, getAdminTimeRangeBounds } from '@/components/admin/AdminTimeRangeFilter'
 import { GenerateReportButton } from '@/components/admin/GenerateReportButton'
 import { useAdminApplications } from '@/hooks/use-admin-api'
 import { APPLICATION_STATUS_LABELS, formatLocation, formatPay } from '@/lib/format'
@@ -59,6 +59,7 @@ export function AdminApplicationsTab({
   const [draftTimeRange, setDraftTimeRange] = useState(timeRange)
   const debouncedQ = useDebouncedValue(q)
   const dateBounds = useMemo(() => getAdminDateRangeBounds(dateRange), [dateRange])
+  const timeBounds = useMemo(() => getAdminTimeRangeBounds(timeRange), [timeRange])
   const activeFilterCount =
     Number(status !== 'ALL') +
     Number(dateRange.preset !== 'ALL_TIME') +
@@ -69,17 +70,18 @@ export function AdminApplicationsTab({
       q: debouncedQ.trim() || undefined,
       status: status === 'ALL' ? undefined : status,
       ...dateBounds,
+      ...timeBounds,
       page,
       size: PAGE_SIZE,
     }),
-    [debouncedQ, status, dateBounds.startDate, dateBounds.endDate, page],
+    [debouncedQ, status, dateBounds.startDate, dateBounds.endDate, timeBounds.timeStartSeconds, timeBounds.timeEndSeconds, timeBounds.timeEndInclusive, page],
   )
 
   const { data, error, isLoading } = useAdminApplications(params)
 
   useEffect(() => {
     setPage(0)
-  }, [status, dateRange])
+  }, [status, dateRange, timeRange])
 
   function openFilters() {
     setDraftStatus(status)

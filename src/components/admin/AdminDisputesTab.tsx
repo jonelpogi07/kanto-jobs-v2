@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { useAdminReports } from '@/hooks/use-admin-api'
 import { AdminDateRangeFilter, DEFAULT_ADMIN_DATE_RANGE, describeAdminDateRange, getAdminDateRangeBounds } from '@/components/admin/AdminDateRangeFilter'
-import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE, describeAdminTimeRange, filterAdminRecordsByTime } from '@/components/admin/AdminTimeRangeFilter'
+import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE, describeAdminTimeRange, filterAdminRecordsByTime, getAdminTimeRangeBounds } from '@/components/admin/AdminTimeRangeFilter'
 import { GenerateReportButton } from '@/components/admin/GenerateReportButton'
 import { excelDate, exportAdminXlsx } from '@/lib/admin-xlsx'
 import { cn } from '@/lib/utils'
@@ -81,6 +81,7 @@ export function AdminDisputesTab({
   const [page, setPage] = useState(0)
   const [resolveId, setResolveId] = useState<number | null>(null)
   const dateBounds = useMemo(() => getAdminDateRangeBounds(dateRange), [dateRange])
+  const timeBounds = useMemo(() => getAdminTimeRangeBounds(timeRange), [timeRange])
   const normalizedQ = normalizeReportSearch(debouncedQ)
   const activeFilterCount =
     Number(status !== 'ALL') +
@@ -92,17 +93,18 @@ export function AdminDisputesTab({
       q: normalizedQ || undefined,
       status: status === 'ALL' ? undefined : status,
       ...dateBounds,
+      ...timeBounds,
       page,
       size: PAGE_SIZE,
     }),
-    [normalizedQ, status, dateBounds.startDate, dateBounds.endDate, page],
+    [normalizedQ, status, dateBounds.startDate, dateBounds.endDate, timeBounds.timeStartSeconds, timeBounds.timeEndSeconds, timeBounds.timeEndInclusive, page],
   )
 
   const { data, error, isLoading, mutate: mutateReports } = useAdminReports(params)
 
   useEffect(() => {
     setPage(0)
-  }, [status, dateRange, normalizedQ])
+  }, [status, dateRange, normalizedQ, timeRange])
 
   function openFilters() {
     setDraftStatus(status)

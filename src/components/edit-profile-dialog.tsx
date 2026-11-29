@@ -252,14 +252,14 @@ export function EditProfileDialog({
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-medium">{`Skills (${skills.length}/8)`}</legend>
+            <legend className="mb-1.5 text-sm font-medium">{`Skills (${skills.length}/${CATEGORIES.length})`}</legend>
             {skills.length > 0 ? (
               <ul className="flex flex-wrap gap-1.5">
                 {skills.map((s) => (
                   <li key={s}>
                     <button
                       type="button"
-                      onClick={() => setSkills(skills.filter((x) => x !== s))}
+                      onClick={() => setSkills((current) => current.filter((x) => x !== s))}
                       className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background"
                       aria-label={`Remove ${CATEGORY_LABELS[s as keyof typeof CATEGORY_LABELS] ?? s}`}
                     >
@@ -275,8 +275,10 @@ export function EditProfileDialog({
                 <button
                   key={c}
                   type="button"
-                  disabled={skills.length >= 8}
-                  onClick={() => setSkills([...skills, c])}
+                  disabled={skills.length >= CATEGORIES.length}
+                  onClick={() => setSkills((current) => (
+                    current.includes(c) || current.length >= CATEGORIES.length ? current : [...current, c]
+                  ))}
                   className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary disabled:opacity-50"
                 >
                   <Plus className="size-3" aria-hidden="true" />

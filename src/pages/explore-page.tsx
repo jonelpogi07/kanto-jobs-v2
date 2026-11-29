@@ -1,6 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
 import { Search, SearchX, X, MapPin, ChevronDown } from 'lucide-react'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
@@ -9,13 +8,11 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
 import { buttonVariants } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll } from '@/hooks/use-api'
 import { formatPay, formatSchedule, CATEGORY_LABELS } from '@/lib/format'
 import { cn, initials } from '@/lib/utils'
-import { useAuth, ME_KEY } from '@/lib/auth'
+import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
-import { tokenStorage } from '@/services/token'
 import { LOCATIONS } from '@/lib/locations'
 import type { JobCategory, ApplicationDTO, NearbyGigsterDTO, LocationOption } from '@/types'
 import { UrgencyBadge, VerifiedBadge } from '@/components/badges'
@@ -29,19 +26,18 @@ export function ExplorePage() {
   const deferredQuery = useDeferredValue(query)
   const [category, setCategory] = useState<JobCategory | undefined>()
   const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [] })
+  const [gigLocation, setGigLocation] = useState<LocationOption | null | undefined>(undefined)
+  const [gigsterLocation, setGigsterLocation] = useState<LocationOption | null | undefined>(undefined)
   const [gigsterSort, setGigsterSort] = useState<'recommended' | 'rating' | 'completed'>('recommended')
   const [sortOpen, setSortOpen] = useState(false)
   const sortRef = useRef<HTMLDivElement>(null)
   const [inviteTargetGigster, setInviteTargetGigster] = useState<NearbyGigsterDTO | null>(null)
   const [invitingGigId, setInvitingGigId] = useState<number | null>(null)
   const [appsByGig, setAppsByGig] = useState<Record<number, ApplicationDTO[]>>({})
-  const [confirmLocation, setConfirmLocation] = useState<LocationOption | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const { data: myJobsData } = useMyJobs()
   const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN') ?? [], [myJobsData])
   const refreshAll = useRefreshAll()
-  const { mutate } = useSWRConfig()
 
   // Explore always runs from the logged-in user's profile location so the feed
   // follows the user across profile/registration changes. While /users/me is in
@@ -62,6 +58,8 @@ export function ExplorePage() {
     }
     return LOCATIONS[0]
   }, [user, profileLoading])
+  const activeGigLocation = gigLocation === undefined ? userLocation : gigLocation
+  const activeGigsterLocation = gigsterLocation === undefined ? userLocation : gigsterLocation
 
   useEffect(() => {
     if (!sortOpen) return
@@ -76,12 +74,19 @@ export function ExplorePage() {
     q: deferredQuery,
     category,
     ...filters,
-    barangay: userLocation?.barangay,
-    city: userLocation?.city,
+    barangay: activeGigLocation?.barangay,
+    city: activeGigLocation?.city,
   })
 
   const { data: nearbyData } = useNearbyGigsters(
-    tab === 'gigsters' ? { category, barangay: userLocation?.barangay, city: userLocation?.city } : null,
+    tab === 'gigsters'
+      ? {
+          category,
+          barangay: activeGigsterLocation?.barangay,
+          city: activeGigsterLocation?.city,
+          anyLocation: gigsterLocation === null,
+        }
+      : null,
   )
   const gigsters = nearbyData?.gigsters ?? []
 
@@ -160,25 +165,6 @@ setAppsByGig(map)
     }
   }
 
-  async function handleConfirmLocation() {
-    if (!confirmLocation) return
-    setConfirmOpen(false)
-    setConfirmLocation(null)
-    try {
-      const updated = await api.users.updateMe({
-        barangay: confirmLocation.barangay,
-        city: confirmLocation.city,
-      })
-      // Update the live user profile state so the Explore pill and queries follow immediately.
-      mutate([ME_KEY, tokenStorage.get()], updated, { revalidate: false })
-      toast.success('Location updated')
-    } catch (e) {
-      toast.error('Could not update location', {
-        description: e instanceof Error ? e.message : 'Please try again.',
-      })
-    }
-  }
-
   return (
     <>
       <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border bg-background/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+1rem)] backdrop-blur">
@@ -228,10 +214,23 @@ setAppsByGig(map)
               filters={filters}
               onChange={setFilters}
               mode={tab}
-              location={userLocation}
+              location={tab === 'gigsters' ? activeGigsterLocation : activeGigLocation}
+              defaultLocation={userLocation}
+              isAnyLocation={tab === 'gigsters' ? gigsterLocation === null : gigLocation === null}
               onLocationChange={(loc) => {
-                setConfirmLocation(loc)
-                setConfirmOpen(true)
+                if (tab === 'gigsters') {
+                  if (loc && loc.barangay === userLocation?.barangay && loc.city === userLocation?.city) {
+                    setGigsterLocation(undefined)
+                  } else {
+                    setGigsterLocation(loc)
+                  }
+                  return
+                }
+                if (loc && loc.barangay === userLocation?.barangay && loc.city === userLocation?.city) {
+                  setGigLocation(undefined)
+                } else {
+                  setGigLocation(loc)
+                }
               }}
             />
           </div>
@@ -300,28 +299,31 @@ setAppsByGig(map)
         </section>
       ) : (
         <section aria-labelledby="gigsters-heading" className="flex flex-col gap-3 px-4 pt-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="gigsters-heading" className="text-base font-extrabold whitespace-nowrap shrink-0">
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <h2 id="gigsters-heading" className="min-w-0 flex-1 truncate text-base font-extrabold">
               {filteredGigsters.length === 1
                 ? '1 gigster nearby'
                 : `${filteredGigsters.length} gigsters nearby`}
             </h2>
-          </div>
-          <div className="mt-2 flex items-center justify-end gap-2">
-            <div ref={sortRef} className="relative">
+            <div ref={sortRef} className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setSortOpen((o) => !o)}
-                className="flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+                className={cn(
+                  'flex h-10 max-w-[58vw] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border border-border bg-card px-3 text-xs font-medium text-foreground outline-none transition-colors hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30',
+                  sortOpen && 'border-primary/50 bg-primary/5 text-primary',
+                )}
                 aria-label="Sort gigsters"
                 aria-haspopup="listbox"
                 aria-expanded={sortOpen}
               >
-                {gigsterSort === 'recommended' ? 'Recommended' : gigsterSort === 'rating' ? 'Highest Rating' : 'Most Gigs Completed'}
-                <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 truncate">
+                  {gigsterSort === 'recommended' ? 'Recommended' : gigsterSort === 'rating' ? 'Highest Rating' : 'Most Gigs Completed'}
+                </span>
+                <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
               </button>
               {sortOpen ? (
-                <div className="absolute right-0 top-full mt-1.5 z-30 min-w-[190px] rounded-xl border border-border bg-card shadow-lg">
+                <div className="absolute right-0 top-full z-30 mt-1.5 min-w-[190px] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card p-1 shadow-lg">
                   {([
                     { value: 'recommended', label: 'Recommended' },
                     { value: 'rating', label: 'Highest Rating' },
@@ -339,8 +341,8 @@ setAppsByGig(map)
                           setSortOpen(false)
                         }}
                         className={cn(
-                          'flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium hover:bg-secondary',
-                          active && 'bg-orange-50 text-orange-600',
+                          'flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-medium transition-colors hover:bg-secondary',
+                          active && 'bg-primary/10 text-primary',
                         )}
                       >
                         <span>{opt.label}</span>
@@ -485,22 +487,6 @@ setAppsByGig(map)
         </div>
       )}
 
-      {confirmLocation && (
-        <ConfirmDialog
-          open={confirmOpen}
-          onOpenChange={(open) => {
-            setConfirmOpen(open)
-            if (!open) setConfirmLocation(null)
-          }}
-          title="Update your location?"
-          description={
-            `Changing your location to ${confirmLocation.barangay}, ${confirmLocation.city} will also update your Profile location.`
-          }
-          confirmLabel="Update location"
-          cancelLabel="Cancel"
-          onConfirm={handleConfirmLocation}
-        />
-      )}
     </>
   )
 }
