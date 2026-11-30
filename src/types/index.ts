@@ -258,6 +258,10 @@ export interface RegisterRequest {
   phoneNumber?: string
 }
 
+export interface ForgotPasswordRequest {
+  email: string
+}
+
 export interface AuthResponse {
   accessToken: string
   tokenType: 'Bearer'

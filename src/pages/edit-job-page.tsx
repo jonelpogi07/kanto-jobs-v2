@@ -16,13 +16,16 @@ import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { manilaDateTimeInputToApi, toManilaDateTimeInput } from '@/lib/date-time'
 import { prepareImageFile } from '@/lib/image'
+import { useAuth } from '@/lib/auth'
 import type { CompensationType, JobCategory, JobPostDTO, JobTiming, PaymentMethod } from '@/types'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 
 export function EditJobPage() {
   const { id } = useParams()
   const jobId = Number(id)
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
+  const { user, isLoading: authLoading } = useAuth()
 
   const [job, setJob] = useState<JobPostDTO | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -72,7 +75,9 @@ export function EditJobPage() {
       .finally(() => setIsLoading(false))
   }, [jobId, navigate])
 
-  if (isLoading) {
+  useDocumentTitle(job?.title ? `Edit: ${job.title}` : 'Edit Gig')
+
+  if (isLoading || authLoading) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
         <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
@@ -82,6 +87,19 @@ export function EditJobPage() {
   }
 
   if (!job) return null
+
+  // Ownership check: redirect non-owners to the gig detail page (in useEffect to avoid render-time navigation)
+  const isOwner = user?.id === job.poster.id
+
+  useEffect(() => {
+    if (!isLoading && !authLoading && job && !isOwner) {
+      navigate(`/jobs/${jobId}`, { replace: true })
+    }
+  }, [isLoading, authLoading, job, isOwner, jobId, navigate])
+
+  if (!isOwner) {
+    return null
+  }
 
   const amountNum = Number(amount)
   const errors = {

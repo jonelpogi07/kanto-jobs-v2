@@ -57,6 +57,7 @@ export function EditProfileDialog({
   const [rateType, setRateType] = useState<GigsterRateType>(user.rateType ?? 'both')
   const [isNegotiable, setIsNegotiable] = useState<boolean>(user.isNegotiable ?? false)
   const [saving, setSaving] = useState(false)
+  const [firstNameError, setFirstNameError] = useState<string | null>(null)
 
   const anytimeActive = availableDays.length >= WEEKDAYS.length
 
@@ -96,10 +97,16 @@ export function EditProfileDialog({
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
+    const trimmedFirstName = firstName.trim()
+    if (!trimmedFirstName) {
+      setFirstNameError('First name is required')
+      return
+    }
+    setFirstNameError(null)
     setSaving(true)
     try {
       await api.users.updateMe({
-        firstName: firstName.trim(),
+        firstName: trimmedFirstName,
         lastName: lastName.trim(),
         barangay: barangay.trim(),
         city: city.trim(),
@@ -166,11 +173,20 @@ export function EditProfileDialog({
               <Input
                 id="ep-firstName"
                 value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
+                onChange={(e) => {
+                  setFirstName(e.target.value)
+                  if (firstNameError) setFirstNameError(null)
+                }}
                 required
                 minLength={1}
                 className="w-full"
+                aria-invalid={Boolean(firstNameError)}
               />
+              {firstNameError && (
+                <p className="text-xs font-medium text-destructive" role="alert">
+                  {firstNameError}
+                </p>
+              )}
             </div>
             <div className="flex flex-col gap-1.5 min-w-0 w-full">
               <Label htmlFor="ep-lastName">Last name</Label>

@@ -22,23 +22,23 @@ import { useAuth } from '@/lib/auth'
 import { parseManilaDateTime } from '@/lib/date-time'
 import { api } from '@/services/api'
 import type { ApplicationDTO, ApplicationStatus, ChatThreadDTO, JobPostDTO } from '@/types'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 
 export function MyGigsPage() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = searchParams.get('tab') === 'applied' ? 'applied' : 'posted'
+  useDocumentTitle('My Gigs')
   return (
     <>
       <PageHeader
         title="My Gigs"
         action={
-          <button
-            type="button"
-            className="bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-full font-semibold text-sm flex items-center gap-1.5"
-            disabled
-          >
-            🪙 {user?.gigCoins ?? 0} GigCoins
-          </button>
+          user ? (
+            <span className="bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-full font-semibold text-sm flex items-center gap-1.5">
+              🪙 {user.gigCoins ?? 0} GigCoins
+            </span>
+          ) : null
         }
       />
       <RequireAuth title="Log in to see your gigs">
@@ -114,6 +114,47 @@ function PostedTab() {
     return <Empty title="No gigs posted yet" body="Need help with an errand or repair?" cta="Post a gig" to="/post-job" />
   }
   const filteredJobs = filter === 'ALL' ? jobs : jobs.filter((j) => j.status === filter)
+
+  if (filter !== 'ALL' && filteredJobs.length === 0) {
+    const statusMessages: Record<string, string> = {
+      OPEN: 'No open gigs',
+      IN_PROGRESS: 'No in-progress gigs',
+      COMPLETED: 'No completed gigs',
+      CANCELLED: 'No cancelled gigs',
+    }
+    return (
+      <div className="flex flex-col gap-5 px-4 pt-4 pb-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Filter by status</h2>
+          <Select
+            value={filter}
+            onValueChange={(v) => setFilter((v as 'ALL' | 'OPEN' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED') ?? 'ALL')}
+          >
+            <SelectTrigger className="w-[160px]">
+              <SelectValue placeholder="All" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All</SelectItem>
+              <SelectItem value="OPEN">Open</SelectItem>
+              <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
+              <SelectItem value="COMPLETED">Completed</SelectItem>
+              <SelectItem value="CANCELLED">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="mx-4 mt-4 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+          <p className="font-semibold">{statusMessages[filter]}</p>
+          <p className="text-sm text-muted-foreground">
+            {filter === 'OPEN' && 'Your open gigs will appear here.'}
+            {filter === 'IN_PROGRESS' && 'Gigs you\'re currently working on will appear here.'}
+            {filter === 'COMPLETED' && 'Your completed gigs will appear here.'}
+            {filter === 'CANCELLED' && 'Cancelled gigs will appear here.'}
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   const groups = [
     { label: 'Open', items: filteredJobs.filter((j) => j.status === 'OPEN') },
     { label: 'In Progress', items: filteredJobs.filter((j) => j.status === 'IN_PROGRESS') },
@@ -285,7 +326,9 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
             <Loading />
           ) : !applications.length ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              No pitches yet. Urgent gigs usually get pitches within the hour.
+              {job.status === 'CANCELLED'
+                ? 'No pitches received — this gig has been cancelled.'
+                : 'No pitches yet. Urgent gigs usually get pitches within the hour.'}
             </p>
           ) : visibleApps.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">

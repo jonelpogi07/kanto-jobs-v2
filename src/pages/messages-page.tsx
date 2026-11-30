@@ -9,8 +9,10 @@ import { cn } from '@/lib/utils'
 import { useSWRConfig } from 'swr'
 import { useCallback } from 'react'
 import type { ChatThreadDTO } from '@/types'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 
 export function MessagesPage() {
+  useDocumentTitle('Inbox')
   return (
     <>
       <PageHeader title="Inbox" subtitle="Chat with clients and jobseekers" />
@@ -50,7 +52,7 @@ function ThreadList() {
         <MessageCircle className="size-8 text-muted-foreground" aria-hidden="true" />
         <p className="font-semibold">No conversations yet</p>
         <p className="text-sm text-muted-foreground">
-          Message a client after sending a pitch, or reply to jobseekers who apply to your gigs.
+          Messaging unlocks once a client screens or accepts your pitch.
         </p>
         <Link to="/explore" className="mt-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">
           Explore gigs

@@ -11,6 +11,7 @@ import { MyGigsPage } from '@/pages/my-gigs-page'
 import { PostJobPage } from '@/pages/post-job-page'
 import { EditJobPage } from '@/pages/edit-job-page'
 import { ProfilePage } from '@/pages/profile-page'
+import { NotFound } from '@/pages/not-found-page'
 
 const router = createBrowserRouter([
   {
@@ -76,7 +77,7 @@ const router = createBrowserRouter([
           </RequireAuth>
         ),
       },
-      { path: '*', element: <Navigate to="/explore" replace /> },
+      { path: '*', element: <NotFound /> },
     ],
   },
 ])

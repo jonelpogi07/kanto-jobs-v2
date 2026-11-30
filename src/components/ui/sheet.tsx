@@ -66,11 +66,11 @@ function SheetContent({
                 variant="ghost"
                 className="absolute top-3.5 right-3.5 rounded-full bg-background/80 backdrop-blur"
                 size="icon-sm"
+                aria-label="Close"
               />
             }
           >
-            <XIcon
-            />
+            <XIcon />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}

@@ -112,6 +112,7 @@ const springBootApi: KantoApi = {
   auth: {
     login: (req) => data(http.post<AuthResponse>('/auth/login', mapLoginRequest(req))).then(mapAuthResponse),
     register: (req) => data(http.post<AuthResponse>('/auth/register', mapRegisterRequest(req))).then(mapAuthResponse),
+    forgotPassword: (req) => data(http.post<void>('/auth/forgot-password', req)),
   },
   users: {
     me: () => data(http.get<UserDTO>('/users/me')).then(mapUserDTO),

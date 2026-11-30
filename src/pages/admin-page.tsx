@@ -7,6 +7,7 @@ import { AdminDisputesTab } from '@/components/admin/AdminDisputesTab'
 import { AdminGigsTab, type AdminGigsFilterState } from '@/components/admin/AdminGigsTab'
 import { AdminUsersTab, type AdminUsersFilterState } from '@/components/admin/AdminUsersTab'
 import type { AdminGigsShortcut, AdminUsersShortcut, ApplicationStatus, ReportStatus } from '@/types'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 
 export function AdminPage() {
   const [activeTab, setActiveTab] = useState('overview')
@@ -25,6 +26,7 @@ export function AdminPage() {
   })
   const [applicationsStatus, setApplicationsStatus] = useState<'ALL' | ApplicationStatus>('ALL')
   const [disputesStatus, setDisputesStatus] = useState<'ALL' | ReportStatus>('ALL')
+  useDocumentTitle('Admin')
 
   function showUsers(shortcut: AdminUsersShortcut) {
     setUsersFilters({

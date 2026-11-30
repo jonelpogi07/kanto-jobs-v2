@@ -12,11 +12,13 @@ import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll } from '@/hoo
 import { formatPay, formatSchedule, CATEGORY_LABELS } from '@/lib/format'
 import { cn, initials } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
+import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
 import { LOCATIONS } from '@/lib/locations'
 import type { JobCategory, ApplicationDTO, NearbyGigsterDTO, LocationOption } from '@/types'
 import { UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { RatingInline } from '@/components/rating'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 
 
 export function ExplorePage() {
@@ -25,7 +27,7 @@ export function ExplorePage() {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const [category, setCategory] = useState<JobCategory | undefined>()
-  const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [] })
+  const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
   const [gigLocation, setGigLocation] = useState<LocationOption | null | undefined>(undefined)
   const [gigsterLocation, setGigsterLocation] = useState<LocationOption | null | undefined>(undefined)
   const [gigsterSort, setGigsterSort] = useState<'recommended' | 'rating' | 'completed'>('recommended')
@@ -38,6 +40,8 @@ export function ExplorePage() {
   const { data: myJobsData } = useMyJobs()
   const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN') ?? [], [myJobsData])
   const refreshAll = useRefreshAll()
+
+  useDocumentTitle('Explore')
 
   // Explore always runs from the logged-in user's profile location so the feed
   // follows the user across profile/registration changes. While /users/me is in
@@ -260,9 +264,9 @@ setAppsByGig(map)
             <h2 id="feed-heading" className="text-base font-extrabold whitespace-nowrap shrink-0">
               {isLoading
                 ? 'Finding gigs...'
-                : data?.totalElements === 1
+                : jobs.length === 1
                   ? '1 gig nearby'
-                  : `${data?.totalElements ?? 0} gigs nearby`}
+                  : `${jobs.length} gigs nearby`}
             </h2>
             {urgentCount > 0 ? (
               <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
@@ -388,13 +392,22 @@ setAppsByGig(map)
                       <span key={s} className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{CATEGORY_LABELS[s as JobCategory] ?? s}</span>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    className="mt-3 w-full rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
-                    onClick={() => setInviteTargetGigster(g)}
-                  >
-                    Invite to Gig
-                  </button>
+                  {user ? (
+                    <button
+                      type="button"
+                      className="mt-3 w-full rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
+                      onClick={() => setInviteTargetGigster(g)}
+                    >
+                      Invite to Gig
+                    </button>
+                  ) : (
+                    <Link
+                      to={loginHref('/explore')}
+                      className="mt-3 w-full flex items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
+                    >
+                      Log in to Invite
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

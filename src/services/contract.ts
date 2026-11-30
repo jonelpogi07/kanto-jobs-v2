@@ -19,6 +19,7 @@ import type {
   CreateChatReportRequest,
   CreateJobPostRequest,
   CreateReviewRequest,
+  ForgotPasswordRequest,
   JobPostDTO,
   JobSearchParams,
   LoginRequest,
@@ -46,6 +47,8 @@ export interface KantoApi {
     login(req: LoginRequest): Promise<AuthResponse>
     /** POST /auth/register */
     register(req: RegisterRequest): Promise<AuthResponse>
+    /** POST /auth/forgot-password */
+    forgotPassword(req: ForgotPasswordRequest): Promise<void>
   }
   users: {
     /** GET /users/me */

@@ -32,8 +32,10 @@ import { api } from '@/services/api'
 import { tokenStorage } from '@/services/token'
 import { uploadProfileImage } from '@/lib/upload'
 import type { UserDTO } from '@/types'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 
 export function ProfilePage() {
+  useDocumentTitle('Profile')
   return (
     <>
       <PageHeader title="Profile" />
@@ -183,7 +185,7 @@ function ProfileContent() {
         onOpenChange={setConfirmLogout}
         intent="destructive"
         title="Log out of KantoJobs?"
-        description="You can sign back in anytime with your phone number."
+        description="You can sign back in anytime with your email and password."
         confirmLabel="Log out"
         cancelLabel="Stay signed in"
         onConfirm={() => {

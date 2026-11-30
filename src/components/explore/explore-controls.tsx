@@ -209,6 +209,8 @@ export function FilterButton({
                 </div>
                 <Slider
                   aria-labelledby="pay-label"
+                  aria-label="Minimum pay filter"
+                  aria-valuetext={minPay > 0 ? `${formatPeso(minPay)}` : 'Any amount'}
                   min={0}
                   max={PAY_MAX}
                   step={50}
@@ -313,28 +315,35 @@ export function FilterButton({
                       )
                     })}
                   </div>
-                  <div className="flex items-center justify-between gap-3 cursor-pointer select-none" role="switch" aria-checked={isNegotiable} onClick={() => setIsNegotiable((prev) => !prev)}>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium text-foreground">Negotiable rate</span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">Show only gigs open to counter-offers</span>
-                      </div>
-                      <span
-                        className={cn(
-                          'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 transition-colors',
-                          isNegotiable
-                            ? 'bg-orange-500 border-orange-500'
-                            : 'bg-slate-200 border-slate-200 dark:bg-slate-700 dark:border-slate-700',
-                        )}
-                        aria-hidden="true"
-                      >
-                        <span
+<div className="flex items-center justify-between gap-3 cursor-pointer select-none" role="switch" aria-checked={isNegotiable} onClick={() => setIsNegotiable((prev) => !prev)}>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium text-foreground">Negotiable rate</span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">Show only gigs open to counter-offers</span>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={isNegotiable}
+                          aria-label="Negotiable rate filter"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setIsNegotiable((prev) => !prev)
+                          }}
                           className={cn(
-                            'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                            isNegotiable ? 'translate-x-5' : 'translate-x-0',
+                            'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
+                            isNegotiable
+                              ? 'bg-orange-500 border-orange-500'
+                              : 'bg-slate-200 border-slate-200 dark:bg-slate-700 dark:border-slate-700',
                           )}
-                        />
-                      </span>
-                    </div>
+                        >
+                          <span
+                            className={cn(
+                              'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                              isNegotiable ? 'translate-x-5' : 'translate-x-0',
+                            )}
+                          />
+                        </button>
+                      </div>
                  </div>
               </>
             ) : null}
@@ -436,6 +445,14 @@ export function FilterButton({
                   setSelectedRateTypes([])
                   setIsNegotiable(false)
                   setSelectedLocation(locationValue(defaultLocation !== undefined ? defaultLocation : location))
+                  onChange({
+                    minPay: undefined,
+                    availableDays: [],
+                    rateType: [],
+                    timing: [],
+                    compensationTypes: undefined,
+                    isNegotiable: undefined,
+                  })
                 }}
               >
                 Reset

@@ -15,7 +15,7 @@ import { LOCATIONS } from '@/lib/locations'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
-import { manilaDateTimeInputToApi } from '@/lib/date-time'
+import { manilaDateTimeInputToApi, getManilaDateTimeParts } from '@/lib/date-time'
 import { prepareImageFile } from '@/lib/image'
 import type { CompensationType, JobCategory, JobTiming, PaymentMethod } from '@/types'
 import {
@@ -26,22 +26,23 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
+import { useDocumentTitle } from '@/hooks/use-document-title'
+import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 
 export function PostJobPage() {
   const { user } = useAuth()
+  useDocumentTitle('Post a Gig')
   return (
     <>
       <PageHeader
         title="Post a gig"
         subtitle="Takes about 60 seconds"
         action={
-          <button
-            type="button"
-            className="bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-full font-semibold text-sm flex items-center gap-1.5"
-            disabled
-          >
-            🪙 {user?.gigCoins ?? 0} GigCoins
-          </button>
+          user ? (
+            <span className="bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-full font-semibold text-sm flex items-center gap-1.5">
+              🪙 {user.gigCoins ?? 0} GigCoins
+            </span>
+          ) : null
         }
       />
       <RequireAuth title="Log in to post a gig">
@@ -85,7 +86,6 @@ function PostJobForm() {
   const categoryRef = useRef<HTMLFieldSetElement>(null)
   const amountRef = useRef<HTMLInputElement>(null)
   const paymentRef = useRef<HTMLFieldSetElement>(null)
-  const scheduleRef = useRef<HTMLInputElement>(null)
 
   const [confirmationStep, setConfirmationStep] = useState<ConfirmationStep>('idle')
   const [nearbyGigstersCount, setNearbyGigstersCount] = useState(0)
@@ -108,12 +108,20 @@ function PostJobForm() {
   } | null>(null)
 
   const amountNum = amount.trim() === '' ? NaN : Number(amount)
+
+  // Get current Manila time for min date validation (datetime-local format: YYYY-MM-DDTHH:MM)
+  const nowManila = new Date()
+  const manilaParts = getManilaDateTimeParts(nowManila)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const minDateTimeLocal = `${manilaParts.year}-${pad(manilaParts.month)}-${pad(manilaParts.day)}T${pad(manilaParts.hour)}:${pad(manilaParts.minute)}`
+
   const errors = {
     title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
     category: !category ? 'Pick a category.' : null,
     amount: Number.isNaN(amountNum) || amountNum < 20 ? 'Enter an amount of at least ₱20.' : null,
     payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
     schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
+    pastDate: timing === 'SCHEDULED' && scheduledAt && scheduledAt < minDateTimeLocal ? 'Cannot schedule a gig in the past.' : null,
   }
   const hasErrors = Object.values(errors).some(Boolean)
   const userGigCoins = user?.gigCoins ?? 0
@@ -191,21 +199,24 @@ function PostJobForm() {
     }
   }, [])
 
-  const handleConfirmPost = useCallback(async () => {
+const handleConfirmPost = useCallback(async () => {
     if (!pendingJobData) return
     setConfirmationStep('publishing')
-try {
-       const job = await api.jobs.create(pendingJobData)
-       toast.success('Gig posted', { description: 'Nearby part-timers have been notified.' })
-       await refreshAll()
-       navigate(`/jobs/${job.id}`)
-     } catch (err) {
-       toast.error('Could not post gig', {
-         description: err instanceof Error ? err.message : 'Please review your details and try again.',
-       })
-       setConfirmationStep('confirm')
-     }
-  }, [pendingJobData, refreshAll, navigate])
+    try {
+      const job = await api.jobs.create(pendingJobData)
+      const nearbyMessage = nearbyGigstersCount > 0
+        ? 'Nearby part-timers have been notified.'
+        : 'Your gig is live on Explore for part-timers to discover.'
+      toast.success('Gig posted', { description: nearbyMessage })
+      await refreshAll()
+      navigate(`/jobs/${job.id}`)
+    } catch (err) {
+      toast.error('Could not post gig', {
+        description: err instanceof Error ? err.message : 'Please review your details and try again.',
+      })
+      setConfirmationStep('confirm')
+    }
+  }, [pendingJobData, refreshAll, navigate, nearbyGigstersCount])
 
   const handleCancelConfirmation = useCallback(() => {
     setConfirmationStep('idle')
@@ -223,7 +234,6 @@ try {
         { key: 'category', ref: categoryRef as React.RefObject<HTMLElement | HTMLInputElement | HTMLSelectElement | HTMLFieldSetElement> },
         { key: 'amount', ref: amountRef as React.RefObject<HTMLElement | HTMLInputElement | HTMLSelectElement | HTMLFieldSetElement> },
         { key: 'payment', ref: paymentRef as React.RefObject<HTMLElement | HTMLInputElement | HTMLSelectElement | HTMLFieldSetElement> },
-        { key: 'schedule', ref: scheduleRef as React.RefObject<HTMLElement | HTMLInputElement | HTMLSelectElement | HTMLFieldSetElement> },
       ]
       for (const field of errorFields) {
         if (errors[field.key] && field.ref?.current) {
@@ -438,23 +448,16 @@ try {
             ))}
           </div>
           {timing === 'SCHEDULED' ? (
-            <>
-              <Label htmlFor="scheduledAt" className="sr-only">
-                Date and time
-              </Label>
-              <Input
-                ref={scheduleRef}
-                id="scheduledAt"
-                type="datetime-local"
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-                className="h-11 bg-card"
-                aria-invalid={showErrors && Boolean(errors.schedule)}
-                disabled={isFormDisabled}
-              />
-              {err('schedule')}
-            </>
+            <ScheduledDateTime
+              value={scheduledAt}
+              onChange={setScheduledAt}
+              disabled={isFormDisabled}
+              aria-invalid={showErrors && (Boolean(errors.schedule) || Boolean(errors.pastDate))}
+              error={showErrors ? (errors.schedule || errors.pastDate) : undefined}
+            />
           ) : null}
+          {err('schedule')}
+          {err('pastDate')}
           <Label htmlFor="duration" className="mt-2">
             Estimated duration (optional)
           </Label>

@@ -31,6 +31,7 @@ import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPay, formatSchedule, t
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { JobStatus } from '@/types'
+import { useJobDocumentTitle } from '@/hooks/use-document-title'
 
 export function JobDetailsPage() {
   const { id } = useParams()
@@ -44,6 +45,8 @@ export function JobDetailsPage() {
   const [pitchOpen, setPitchOpen] = useState(false)
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [responding, setResponding] = useState<'accept' | 'decline' | null>(null)
+
+  useJobDocumentTitle(job?.title ?? null, isLoading)
 
   async function respondToInvitation(applicationId: number, accept: boolean) {
     if (isAdmin) {
@@ -93,12 +96,14 @@ export function JobDetailsPage() {
   }
 
   const isOwner = user?.id === job.poster.id
-  const myApplication = isAdmin ? undefined : myApps?.content.find((a) => a.jobId === job.id)
+  const myApplication = isAdmin ? undefined : myApps?.content.find(
+    (a) => a.jobId === job.id && a.status !== 'CANCELLED'
+  )
 
   return (
     <>
       <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-2 backdrop-blur">
-        <Button variant="ghost" size="icon-lg" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/explore'))}>
+        <Button variant="ghost" size="icon-lg" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/explore'))} aria-label="Back">
           <ArrowLeft aria-hidden="true" />
           <span className="sr-only">Back</span>
         </Button>

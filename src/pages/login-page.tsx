@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { LOCATIONS } from '@/lib/locations'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 
 type Mode = 'login' | 'register'
 
@@ -21,6 +22,7 @@ export function LoginPage() {
   const redirect = params.get('redirect') || '/explore'
 
   const [mode, setMode] = useState<Mode>('login')
+  useDocumentTitle(mode === 'login' ? 'Log In' : 'Sign Up')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -30,8 +32,23 @@ export function LoginPage() {
   const [regLocationKey, setRegLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [submitting, setSubmitting] = useState<'form' | null>(null)
+  const [submitting, setSubmitting] = useState<'form' | 'forgot' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [showForgotModal, setShowForgotModal] = useState(false)
+
+  function sanitizePhoneNumber(value: string): string {
+    const cleaned = value.replace(/[^\d+]/g, '')
+    if (cleaned.startsWith('+63')) {
+      return cleaned.slice(0, 13)
+    }
+    return cleaned.slice(0, 11)
+  }
+
+  function handlePhoneChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const sanitized = sanitizePhoneNumber(e.target.value)
+    setPhoneNumber(sanitized)
+  }
 
   async function finish(promise: Promise<Awaited<ReturnType<typeof api.auth.login>>>) {
     setError(null)
@@ -49,7 +66,7 @@ export function LoginPage() {
     }
   }
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     if (mode === 'register') {
@@ -71,6 +88,34 @@ export function LoginPage() {
         ? api.auth.login({ email, password })
         : api.auth.register({ email, password, firstName, lastName, phoneNumber, barangay: regBarangay, city: regCity }),
     )
+  }
+
+  async function onForgotSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail)) {
+      setError('Please enter a valid email address.')
+      return
+    }
+    setSubmitting('forgot')
+    try {
+      await api.auth.forgotPassword({ email: forgotEmail })
+      toast.success('Password reset email sent', {
+        description: 'Check your inbox for instructions to reset your password.',
+      })
+      setShowForgotModal(false)
+      setForgotEmail('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send reset email. Please try again.')
+    } finally {
+      setSubmitting(null)
+    }
+  }
+
+  function openForgotModal() {
+    setForgotEmail(email)
+    setShowForgotModal(true)
+    setError(null)
   }
 
   return (
@@ -129,7 +174,7 @@ export function LoginPage() {
                 required
                 minLength={1}
                 className="h-11 bg-card"
-                placeholder="Jonel"
+                placeholder="e.g. Juan"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -142,34 +187,36 @@ export function LoginPage() {
                 required
                 minLength={1}
                 className="h-11 bg-card"
-                placeholder="Maniego"
+                placeholder="e.g. Dela Cruz"
               />
             </div>
              <div className="flex flex-col gap-1.5">
-               <Label htmlFor="phoneNumber">Phone number</Label>
-               <Input
-                 id="phoneNumber"
-                 type="tel"
-                 autoComplete="tel"
-                 value={phoneNumber}
-                 onChange={(e) => setPhoneNumber(e.target.value)}
-                 required
-                 className="h-11 bg-card"
-                 placeholder="09XX XXX XXXX"
-               />
-             </div>
-             <div className="flex flex-col gap-1.5">
-               <Label htmlFor="reg-location">Barangay / City</Label>
-               <LocationSelect
-                 id="reg-location"
-                 value={regLocationKey}
-                 onValueChange={setRegLocationKey}
-                 required
-                 ariaLabel="Barangay / City"
-                 className="h-11"
-               />
-             </div>
-           </>
+                <Label htmlFor="phoneNumber">Phone number</Label>
+                <Input
+                  id="phoneNumber"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={phoneNumber}
+                  onChange={handlePhoneChange}
+                  required
+                  maxLength={13}
+                  className="h-11 bg-card"
+                  placeholder="09XX XXX XXXX"
+                />
+              </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="reg-location">Barangay / City</Label>
+              <LocationSelect
+                id="reg-location"
+                value={regLocationKey}
+                onValueChange={setRegLocationKey}
+                required
+                ariaLabel="Barangay / City"
+                className="h-11"
+              />
+            </div>
+          </>
         ) : null}
 
         <div className="flex flex-col gap-1.5">
@@ -208,6 +255,15 @@ export function LoginPage() {
               {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
           </div>
+          {mode === 'login' && (
+            <button
+              type="button"
+              onClick={openForgotModal}
+              className="text-sm font-medium text-primary hover:underline underline-offset-2 self-end"
+            >
+              Forgot password?
+            </button>
+          )}
         </div>
 
         {mode === 'register' ? (
@@ -249,6 +305,43 @@ export function LoginPage() {
           {mode === 'login' ? 'Log in' : 'Create account'}
         </Button>
       </form>
+
+      {showForgotModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="forgot-title">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl">
+            <h2 id="forgot-title" className="text-lg font-bold">Reset your password</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Enter your email and we'll send you a link to reset your password.</p>
+            <form onSubmit={onForgotSubmit} className="mt-4 flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="forgotEmail">Email</Label>
+                <Input
+                  id="forgotEmail"
+                  type="email"
+                  autoComplete="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  required
+                  className="h-11 bg-card"
+                  placeholder="you@email.com"
+                />
+              </div>
+              {error ? (
+                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
+                  {error}
+                </p>
+              ) : null}
+              <div className="flex gap-2">
+                <Button type="submit" className="flex-1" disabled={submitting === 'forgot'}>
+                  {submitting === 'forgot' ? <Loader2 className="animate-spin" aria-hidden="true" /> : 'Send reset link'}
+                </Button>
+                <Button type="button" variant="outline" className="flex-1" onClick={() => { setShowForgotModal(false); setError(null); }}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
