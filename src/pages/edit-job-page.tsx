@@ -211,7 +211,10 @@ export function EditJobPage() {
 
   return (
     <>
-      <PageHeader title="Edit gig" subtitle="Changes are saved to your posted gig" />
+      <PageHeader
+        title="Edit gig"
+        action={<span className="text-xs text-muted-foreground hidden sm:inline">Changes are saved to your posted gig</span>}
+      />
       <RequireAuth title="Log in to edit this gig">
         <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-6 px-4 pt-4 pb-6">
           <div className="flex flex-col gap-1.5">

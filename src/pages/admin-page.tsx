@@ -63,11 +63,13 @@ export function AdminPage() {
     <>
       <PageHeader
         title="Admin"
-        subtitle="Manage users, gigs & disputes"
+        action={
+          <span className="text-xs text-muted-foreground hidden sm:inline">Manage users, gigs & disputes</span>
+        }
       />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-0">
-        <div className="overflow-x-auto no-scrollbar px-4 pt-3">
-          <TabsList className="flex h-11 w-max min-w-full justify-start gap-1">
+        <div className="overflow-x-auto no-scrollbar px-4 pt-1.5">
+          <TabsList className="flex h-10 w-max min-w-full justify-start gap-1">
             <TabsTrigger value="overview" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
               Overview
             </TabsTrigger>

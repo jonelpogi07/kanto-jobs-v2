@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-const MAX_NOTE_LENGTH = 300
+const MAX_NOTE_LENGTH = 500
 
 export function ReportNoShowModal({
   open,

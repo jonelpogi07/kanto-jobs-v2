@@ -15,7 +15,12 @@ export function MessagesPage() {
   useDocumentTitle('Inbox')
   return (
     <>
-      <PageHeader title="Inbox" subtitle="Chat with clients and jobseekers" />
+      <PageHeader
+        title="Inbox"
+        action={
+          <span className="text-xs text-muted-foreground hidden sm:inline">Chat with clients and jobseekers</span>
+        }
+      />
       <RequireAuth title="Log in to see your messages">
         <ThreadList />
       </RequireAuth>

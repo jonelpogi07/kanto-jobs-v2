@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
-import { Loader2, Search, X } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -233,31 +234,17 @@ export function AdminDisputesTab({
     <div className="flex flex-col gap-3">
       <div className="flex h-28 shrink-0 flex-col justify-center gap-2 px-4">
         <div className="relative min-w-0">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <input
-            type="text"
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
             value={q}
             onChange={(event) => {
               setQ(event.currentTarget.value)
               setPage(0)
             }}
+            placeholder="Search IDs, names, or reason"
+            className="h-11 min-w-0 pl-8"
             aria-label="Search disputes"
-            placeholder="Search gig/user IDs, names, data farming, or reason..."
-            className="h-11 w-full min-w-0 rounded-2xl border border-border bg-background pl-10 pr-10 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20"
           />
-          {q ? (
-            <button
-              type="button"
-              onClick={() => {
-                setQ('')
-                setPage(0)
-              }}
-              aria-label="Clear dispute search"
-              className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          ) : null}
         </div>
         <div className="flex min-w-0 items-center gap-2.5">
           <GenerateReportButton className="min-w-0 flex-1" onGenerate={exportReport} />
@@ -637,7 +624,7 @@ return (
                 <Textarea
                   id="resolve-note"
                   value={note}
-                  onChange={(e) => setNote(e.target.value.slice(0, MAX_INTERNAL_NOTE_LENGTH))}
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setNote(e.target.value.slice(0, MAX_INTERNAL_NOTE_LENGTH))}
                   maxLength={MAX_INTERNAL_NOTE_LENGTH}
                   placeholder="Add an internal note about this decision"
                   className="h-20 resize-none field-sizing-fixed"

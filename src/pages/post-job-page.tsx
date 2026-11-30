@@ -36,13 +36,15 @@ export function PostJobPage() {
     <>
       <PageHeader
         title="Post a gig"
-        subtitle="Takes about 60 seconds"
         action={
-          user ? (
-            <span className="bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-full font-semibold text-sm flex items-center gap-1.5">
-              🪙 {user.gigCoins ?? 0} GigCoins
-            </span>
-          ) : null
+          <>
+            <span className="text-xs text-muted-foreground hidden sm:inline mr-2">Takes about 60 seconds</span>
+            {user ? (
+              <span className="bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-full font-semibold text-sm flex items-center gap-1.5">
+                🪙 {user.gigCoins ?? 0} GigCoins
+              </span>
+            ) : null}
+          </>
         }
       />
       <RequireAuth title="Log in to post a gig">

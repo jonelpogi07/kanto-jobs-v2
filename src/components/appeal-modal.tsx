@@ -129,7 +129,7 @@ export function AppealModal({
             placeholder="Explain why the report should be overturned..."
             value={reason}
             maxLength={MAX_APPEAL_REASON_LENGTH}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => setReason(e.target.value.slice(0, 500))}
             onInput={autoResize}
           />
           <div className="mt-1 text-right text-xs">

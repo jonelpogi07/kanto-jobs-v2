@@ -137,8 +137,8 @@ export function AdminOverviewTab({
   }
 
   return (
-    <div className="flex flex-col gap-6 px-4 pb-6">
-      <div className="flex h-28 shrink-0 w-full min-w-0 items-center gap-2.5">
+    <div className="flex flex-col gap-3 px-4 pb-4">
+      <div className="flex shrink-0 w-full min-w-0 items-center gap-2 pt-3">
         <GenerateReportButton
           className="min-w-0 flex-1"
           onGenerate={() => exportAdminOverviewReport(dateRange, timeRange)}
@@ -150,8 +150,8 @@ export function AdminOverviewTab({
           onApply={applyDraftFilters}
           applyLabel={draftTimeRange.preset === 'CUSTOM_TIME' ? 'Save Filter' : 'Apply'}
         >
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground">Date range</span>
               <AdminDateRangeFilter value={draftDateRange} onChange={setDraftDateRange} />
             </div>
