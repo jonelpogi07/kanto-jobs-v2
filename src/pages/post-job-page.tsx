@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import {
@@ -91,6 +91,7 @@ export function PostJobModalContent() {
   const [images, setImages] = useState<string[]>([])
   const [isNegotiable, setIsNegotiable] = useState(false)
   const imagesScrollRef = useRef<HTMLDivElement>(null)
+  const scrollContainerRef = useRef<HTMLFormElement | null>(null)
   const [showErrors, setShowErrors] = useState(false)
 
   const titleRef = useRef<HTMLInputElement | null>(null)
@@ -138,6 +139,12 @@ export function PostJobModalContent() {
   const hasInsufficientCoins = userGigCoins < 1
 
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep)
+
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0
+    }
+  }, [currentStep])
 
   function togglePayment(m: PaymentMethod) {
     setPaymentMethods((prev) => (prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]))
@@ -363,10 +370,10 @@ export function PostJobModalContent() {
     ) : null
 
   return (
-    <div className="flex flex-col max-h-[84dvh] max-h-[84vh]">
+    <div className="flex flex-col min-h-0 flex-1">
       <ProgressStepper currentStep={currentStep} />
 
-      <form onSubmit={onSubmit} noValidate className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+      <form id="post-gig-form" ref={scrollContainerRef} onSubmit={onSubmit} noValidate className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
         {currentStep === 'details' && (
           <StepDetails
             title={title}
@@ -434,14 +441,13 @@ export function PostJobModalContent() {
             isNegotiable={isNegotiable}
             userGigCoins={userGigCoins}
             hasInsufficientCoins={hasInsufficientCoins}
-            isFormDisabled={isFormDisabled}
           />
         )}
       </form>
 
       <div className="shrink-0 border-t border-border px-4 py-3 bg-background/95 backdrop-blur">
         {currentStep !== 'review' ? (
-          <div className="flex gap-3">
+          <div className="flex items-center justify-center gap-3">
             {currentStepIndex > 0 && (
               <Button
                 type="button"
@@ -464,7 +470,29 @@ export function PostJobModalContent() {
               <ChevronLeft className="size-3.5 ml-1.5 -rotate-180" aria-hidden="true" />
             </Button>
           </div>
-        ) : null}
+        ) : (
+          <div className="flex items-center justify-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={goToPrevStep}
+              disabled={isFormDisabled}
+              className="flex-1"
+            >
+              <ChevronLeft className="size-3.5 mr-1.5" aria-hidden="true" />
+              Back
+            </Button>
+            <Button
+              type="submit"
+              form="post-gig-form"
+              className="flex-1"
+              disabled={isFormDisabled || hasInsufficientCoins}
+            >
+              <Rocket aria-hidden="true" />
+              Publish gig
+            </Button>
+          </div>
+        )}
       </div>
 
       <Dialog open={confirmationStep !== 'idle'} onOpenChange={(open) => !open && handleCancelConfirmation()}>
@@ -972,7 +1000,6 @@ function StepReview({
   isNegotiable,
   userGigCoins,
   hasInsufficientCoins,
-  isFormDisabled,
 }: {
   title: string
   category: JobCategory
@@ -989,7 +1016,6 @@ function StepReview({
   isNegotiable: boolean
   userGigCoins: number
   hasInsufficientCoins: boolean
-  isFormDisabled: boolean
 }) {
   const loc = LOCATIONS.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? LOCATIONS[0]
   const compensationLabel = compensationType === 'HOURLY' ? `${formatPeso(amount)}/hr` : formatPeso(amount)
@@ -1088,12 +1114,8 @@ function StepReview({
           </p>
         )}
       </div>
-
-      <Button type="submit" className="h-12 text-base font-bold" disabled={isFormDisabled || hasInsufficientCoins}>
-        <Rocket aria-hidden="true" />
-        Publish gig
-      </Button>
     </div>
+
   )
 }
 

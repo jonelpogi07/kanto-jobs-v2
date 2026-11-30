@@ -71,7 +71,7 @@ function PostJobModal() {
       isOpen={isOpen}
       onClose={close}
       title="Post a gig"
-      className="max-h-[90vh]"
+      className="h-[86dvh] max-h-[86dvh]"
     >
       <PostJobModalContent />
     </BottomSheetModal>
