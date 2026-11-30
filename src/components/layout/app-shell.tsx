@@ -1,10 +1,11 @@
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Briefcase, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useChatThreads } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
+import { loginHref } from '@/components/require-auth'
 import { PostJobModalProvider, usePostJobModal } from '@/context/PostJobModalContext'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { PostJobModalContent } from '@/pages/post-job-page'
@@ -79,10 +80,20 @@ function PostJobModal() {
 }
 
 function BottomNav() {
-  const { user } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   const { data: threads } = useChatThreads({ refreshInterval: 30_000 })
   const { open: openPostJobModal } = usePostJobModal()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   const isAdmin = user?.role === 'ADMIN'
+
+  const handleOpenPostJob = () => {
+    if (!isAuthenticated) {
+      navigate(loginHref(pathname))
+      return
+    }
+    openPostJobModal()
+  }
   const items = isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS
   const unread = (threads ?? [])
     .filter(
@@ -153,7 +164,7 @@ function BottomNav() {
             {isCenter ? (
               <button
                 type="button"
-                onClick={openPostJobModal}
+                onClick={handleOpenPostJob}
                 className="flex flex-col items-center justify-end gap-1.5 text-[11px] font-semibold text-primary transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/50 -mt-6"
               >
                 <span

@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { Loader2, Plus, RefreshCw, Rocket, Trash2 } from 'lucide-react'
+import { Loader2, Plus, RefreshCw, Check, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -77,6 +77,12 @@ export function EditJobPage() {
 
   useDocumentTitle(job?.title ? `Edit: ${job.title}` : 'Edit Gig')
 
+  useEffect(() => {
+    if (!isLoading && !authLoading && job && user?.id !== job.poster.id) {
+      navigate(`/jobs/${jobId}`, { replace: true })
+    }
+  }, [isLoading, authLoading, job, user, jobId, navigate])
+
   if (isLoading || authLoading) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
@@ -87,19 +93,6 @@ export function EditJobPage() {
   }
 
   if (!job) return null
-
-  // Ownership check: redirect non-owners to the gig detail page (in useEffect to avoid render-time navigation)
-  const isOwner = user?.id === job.poster.id
-
-  useEffect(() => {
-    if (!isLoading && !authLoading && job && !isOwner) {
-      navigate(`/jobs/${jobId}`, { replace: true })
-    }
-  }, [isLoading, authLoading, job, isOwner, jobId, navigate])
-
-  if (!isOwner) {
-    return null
-  }
 
   const amountNum = Number(amount)
   const errors = {
@@ -458,7 +451,7 @@ export function EditJobPage() {
               Cancel
             </Button>
             <Button type="submit" className="h-12 text-base font-bold flex-1" disabled={submitting}>
-              {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Rocket aria-hidden="true" />}
+              {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
               Save changes
             </Button>
           </div>

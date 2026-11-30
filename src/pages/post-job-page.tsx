@@ -5,7 +5,6 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Rocket,
   Search,
   AlertCircle,
   CheckCircle2,
@@ -26,6 +25,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { LocationSelect } from '@/components/ui/location-select'
 import { useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
+import { RequireAuth } from '@/components/require-auth'
 import { LOCATIONS } from '@/lib/locations'
 import {
   CATEGORIES,
@@ -244,6 +244,31 @@ export function PostJobModalContent() {
     setNearbyGigstersCount(0)
     setSearchError(null)
   }, [])
+  const handlePublishGig = useCallback(() => {
+    if (hasErrors) {
+      setShowErrors(true)
+      return
+    }
+    const loc = LOCATIONS.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? LOCATIONS[0]
+    const jobData = {
+      title: title.trim(),
+      category: category!,
+      description: description.trim(),
+      compensationType,
+      amount: amountNum,
+      paymentMethods,
+      barangay: loc.barangay,
+      city: loc.city,
+      landmark: landmark.trim(),
+      timing,
+      scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
+      estimatedDuration: duration.trim() || null,
+      images,
+      isNegotiable,
+    }
+    setPendingJobData(jobData)
+    void handleSearchNearbyGigsters(jobData)
+  }, [hasErrors, locationKey, title, category, description, compensationType, amountNum, paymentMethods, timing, scheduledAt, duration, images, isNegotiable, handleSearchNearbyGigsters])
 
   function validateCurrentStep(): boolean {
     if (currentStep === 'details') {
@@ -370,7 +395,8 @@ export function PostJobModalContent() {
     ) : null
 
   return (
-    <div className="flex flex-col min-h-0 flex-1">
+    <RequireAuth title="Log in to post a gig">
+      <div className="flex flex-col min-h-0 flex-1">
       <ProgressStepper currentStep={currentStep} />
 
       <form id="post-gig-form" ref={scrollContainerRef} onSubmit={onSubmit} noValidate className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
@@ -462,7 +488,10 @@ export function PostJobModalContent() {
             )}
             <Button
               type="button"
-              onClick={goToNextStep}
+              onClick={() => {
+                goToNextStep()
+                if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0
+              }}
               disabled={!canContinue}
               className="flex-1"
             >
@@ -483,12 +512,12 @@ export function PostJobModalContent() {
               Back
             </Button>
             <Button
-              type="submit"
-              form="post-gig-form"
+              type="button"
+              onClick={handlePublishGig}
               className="flex-1"
               disabled={isFormDisabled || hasInsufficientCoins}
             >
-              <Rocket aria-hidden="true" />
+              <Check aria-hidden="true" />
               Publish gig
             </Button>
           </div>
@@ -589,7 +618,8 @@ export function PostJobModalContent() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </RequireAuth>
   )
 }
 

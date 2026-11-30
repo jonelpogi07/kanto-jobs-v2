@@ -27,8 +27,7 @@ export function BottomSheetModal({ isOpen, onClose, children, title, className }
             className
           )}
         >
-          <div className="flex items-center justify-center gap-2 px-4 py-3 border-b border-border shrink-0">
-            <div className="h-1 w-10 rounded-full bg-border" aria-hidden="true" />
+          <div className="relative flex items-center justify-center gap-2 px-4 py-3 border-b border-border shrink-0">
             {title && (
               <h2 id="bottom-sheet-title" className="text-lg font-bold text-foreground">
                 {title}
@@ -38,7 +37,7 @@ export function BottomSheetModal({ isOpen, onClose, children, title, className }
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="ml-auto text-muted-foreground hover:text-foreground"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               aria-label="Close"
             >
               <X className="size-5" aria-hidden="true" />
