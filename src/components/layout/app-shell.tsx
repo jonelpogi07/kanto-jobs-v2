@@ -5,12 +5,16 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { useChatThreads } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
+import { PostJobModalProvider, usePostJobModal } from '@/context/PostJobModalContext'
+import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
+import { PostJobModalContent } from '@/pages/post-job-page'
 
 interface NavItem {
   to: string
   label: string
   icon: React.ElementType
   isCenter?: boolean
+  onClick?: () => void
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -29,6 +33,14 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
 ]
 
 export function AppShell() {
+  return (
+    <PostJobModalProvider>
+      <AppShellInner />
+    </PostJobModalProvider>
+  )
+}
+
+function AppShellInner() {
   const { pathname } = useLocation()
   const isAdminRoute = pathname.startsWith('/admin')
 
@@ -45,14 +57,31 @@ export function AppShell() {
         </main>
         <InstallPwaPrompt />
         <BottomNav />
+        <PostJobModal />
       </div>
     </div>
+  )
+}
+
+function PostJobModal() {
+  const { isOpen, close } = usePostJobModal()
+
+  return (
+    <BottomSheetModal
+      isOpen={isOpen}
+      onClose={close}
+      title="Post a gig"
+      className="max-h-[90vh]"
+    >
+      <PostJobModalContent />
+    </BottomSheetModal>
   )
 }
 
 function BottomNav() {
   const { user } = useAuth()
   const { data: threads } = useChatThreads({ refreshInterval: 30_000 })
+  const { open: openPostJobModal } = usePostJobModal()
   const isAdmin = user?.role === 'ADMIN'
   const items = isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS
   const unread = (threads ?? [])
@@ -65,7 +94,6 @@ function BottomNav() {
     .reduce((total, thread) => total + thread.unreadCount, 0)
 
   if (isAdmin) {
-    // Admin nav: 3 items (Inbox, Profile, Admin) - no center button
     return (
       <nav
         aria-label="Primary"
@@ -104,15 +132,14 @@ function BottomNav() {
     )
   }
 
-  // Regular user nav: 5 items with center Post Gig button
   const centerItem = items.find((item) => item.isCenter)!
   const regularItems = items.filter((item) => !item.isCenter)
   const orderedItems: NavItem[] = [
-    regularItems[0], // Explore
-    regularItems[1], // My Gigs
-    centerItem,      // Post Gig (center)
-    regularItems[2], // Inbox
-    regularItems[3], // Profile
+    regularItems[0],
+    regularItems[1],
+    centerItem,
+    regularItems[2],
+    regularItems[3],
   ]
 
   return (
@@ -123,53 +150,51 @@ function BottomNav() {
       <ul className="grid grid-cols-5 items-end">
         {orderedItems.map(({ to, label, icon: Icon, isCenter }) => (
           <li key={to} className={isCenter ? 'col-start-3 flex flex-col items-center' : ''}>
-            <NavLink
-              to={to}
-              className={({ isActive }) =>
-                cn(
-                  isCenter
-                    ? 'flex flex-col items-center justify-end gap-1.5 text-[11px] font-semibold text-primary transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/50 -mt-6'
-                    : 'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground transition-colors outline-none focus-visible:bg-secondary',
-                  isActive && 'text-primary',
-                  isCenter && isActive && 'scale-105',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isCenter ? (
-                    <>
-                      <span
-                        className={cn(
-                          'relative z-10 flex shrink-0 h-13 w-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-white dark:ring-slate-900 transition-all duration-200',
-                          isActive && 'scale-105 shadow-lg',
-                        )}
-                      >
-                        <Icon className="size-7 stroke-2" aria-hidden="true" />
-                      </span>
-                      <span className="text-primary">{label}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span
-                        className={cn(
-                          'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                          isActive && 'bg-primary-soft',
-                        )}
-                      >
-                        <Icon className="size-5" aria-hidden="true" strokeWidth={isActive ? 2.4 : 2} />
-                        {to === '/messages' && unread > 0 ? (
-                          <span className="absolute -top-1.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground ring-2 ring-card">
-                            {unread > 9 ? '9+' : unread}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className={isActive ? 'text-primary' : ''}>{label}</span>
-                    </>
+            {isCenter ? (
+              <button
+                type="button"
+                onClick={openPostJobModal}
+                className="flex flex-col items-center justify-end gap-1.5 text-[11px] font-semibold text-primary transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/50 -mt-6"
+              >
+                <span
+                  className={cn(
+                    'relative z-10 flex shrink-0 h-13 w-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-white dark:ring-slate-900 transition-all duration-200',
                   )}
-                </>
-              )}
-            </NavLink>
+                >
+                  <Icon className="size-7 stroke-2" aria-hidden="true" />
+                </span>
+                <span className="text-primary">{label}</span>
+              </button>
+            ) : (
+              <NavLink
+                to={to}
+                className={({ isActive }) =>
+                  cn(
+                    'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground transition-colors outline-none focus-visible:bg-secondary',
+                    isActive && 'text-primary',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={cn(
+                        'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+                        isActive && 'bg-primary-soft',
+                      )}
+                    >
+                      <Icon className="size-5" aria-hidden="true" strokeWidth={isActive ? 2.4 : 2} />
+                      {to === '/messages' && unread > 0 ? (
+                        <span className="absolute -top-1.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground ring-2 ring-card">
+                          {unread > 9 ? '9+' : unread}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className={isActive ? 'text-primary' : ''}>{label}</span>
+                  </>
+                )}
+              </NavLink>
+            )}
           </li>
         ))}
       </ul>
@@ -188,4 +213,3 @@ export function PageHeader({ title, action, className }: { title: string; action
     </header>
   )
 }
-
