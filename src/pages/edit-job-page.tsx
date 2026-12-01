@@ -459,8 +459,8 @@ export function EditJobPage() {
             <Button type="button" variant="outline" onClick={() => navigate(`/jobs/${jobId}`)} className="h-12 text-base font-bold flex-1">
               Cancel
             </Button>
-            <Button type="submit" className="h-12 text-base font-bold flex-1" disabled={submitting}>
-              {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+            <Button type="submit" className="h-12 text-base font-bold flex-1" disabled={submitting || isUploading}>
+              {submitting || isUploading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
               Save changes
             </Button>
           </div>

@@ -40,8 +40,8 @@ export function AppealModal({
   // Keep a ref in sync with evidence preview URLs (no state updates, no loop)
   useEffect(() => {
     previewUrlsRef.current = evidence
-      .filter((e): e is { previewUrl: string } => Boolean(e.previewUrl))
       .map((e) => e.previewUrl)
+      .filter((u): u is string => Boolean(u))
   }, [evidence])
 
   // Reset form state only when the modal opens (false -> true transition).

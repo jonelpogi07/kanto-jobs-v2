@@ -276,7 +276,7 @@ export function PostJobModalContent() {
       timing,
       scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
       estimatedDuration: duration.trim() || null,
-      images: images.map((img) => img.url),
+      images,
       isNegotiable,
     }
     setPendingJobData(jobData)
@@ -377,7 +377,7 @@ export function PostJobModalContent() {
       timing,
       scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
       estimatedDuration: duration.trim() || null,
-      images: images.map((img) => img.url),
+      images,
       isNegotiable,
     }
     setPendingJobData(jobData)
