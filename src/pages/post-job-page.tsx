@@ -38,7 +38,7 @@ import {
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { manilaDateTimeInputToApi, getManilaDateTimeParts } from '@/lib/date-time'
-import { prepareImageFile } from '@/lib/image'
+import { uploadGigImage } from '@/lib/upload'
 import type { CompensationType, JobCategory, JobTiming, PaymentMethod } from '@/types'
 import {
   Dialog,
@@ -68,6 +68,8 @@ type ErrorKey = typeof errorKeys[number]
 
 type ConfirmationStep = 'idle' | 'searching' | 'confirm' | 'publishing'
 
+type GigImage = { id: string; url: string; file?: File }
+
 export function PostJobModalContent() {
   const { close: closeModal } = usePostJobModal()
   const navigate = useNavigate()
@@ -88,8 +90,9 @@ export function PostJobModalContent() {
   const [timing, setTiming] = useState<JobTiming>('URGENT')
   const [scheduledAt, setScheduledAt] = useState('')
   const [duration, setDuration] = useState('')
-  const [images, setImages] = useState<string[]>([])
+  const [images, setImages] = useState<GigImage[]>([])
   const [isNegotiable, setIsNegotiable] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
   const imagesScrollRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLFormElement | null>(null)
   const [showErrors, setShowErrors] = useState(false)
@@ -115,7 +118,7 @@ export function PostJobModalContent() {
     timing: JobTiming
     scheduledAt: string | null
     estimatedDuration: string | null
-    images: string[]
+    images: GigImage[]
     isNegotiable: boolean
   } | null>(null)
 
@@ -146,6 +149,14 @@ export function PostJobModalContent() {
     }
   }, [currentStep])
 
+  useEffect(() => {
+    return () => {
+      images.forEach((img) => {
+        if (img.file) URL.revokeObjectURL(img.url)
+      })
+    }
+  }, [images])
+
   function togglePayment(m: PaymentMethod) {
     setPaymentMethods((prev) => (prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]))
   }
@@ -166,38 +177,33 @@ export function PostJobModalContent() {
       toast.error(`Only ${MAX_IMAGES} photos allowed. Extra files were skipped.`)
     }
     const selected = files.slice(0, remaining)
-    const results = await Promise.all(
-      selected.map(async (file) => {
-        try {
-          return await prepareImageFile(file)
-        } catch (err) {
-          toast.error(err instanceof Error ? err.message : 'Failed to process image')
-          return null
-        }
-      }),
-    )
-    const dataUrls = results.filter((d): d is string => Boolean(d))
-    if (dataUrls.length === 0) return
-    setImages((prev) => {
-      const seen = new Set(prev)
-      const next = [...prev]
-      for (const d of dataUrls) {
-        if (!seen.has(d)) {
-          seen.add(d)
-          next.push(d)
-        }
-      }
-      return next
-    })
+    const next = [...images]
+    for (const file of selected) {
+      const objectUrl = URL.createObjectURL(file)
+      next.push({ id: crypto.randomUUID(), url: objectUrl, file })
+    }
+    setImages(next)
   }
 
   function removeImage(index: number) {
     const container = imagesScrollRef.current
     const scrollLeft = container?.scrollLeft ?? 0
+    const removed = images[index]
+    if (removed?.file) {
+      URL.revokeObjectURL(removed.url)
+    }
     setImages((prev) => prev.filter((_, i) => i !== index))
     requestAnimationFrame(() => {
       if (container) container.scrollLeft = scrollLeft
     })
+  }
+
+  async function resolveImageUrls(): Promise<string[]> {
+    const existing = images.filter((img) => !img.file).map((img) => img.url)
+    const toUpload = images.filter((img): img is GigImage & { file: File } => Boolean(img.file))
+    if (toUpload.length === 0) return existing
+    const uploaded = await Promise.all(toUpload.map((img) => uploadGigImage(img.file)))
+    return [...existing, ...uploaded]
   }
 
   const handleSearchNearbyGigsters = useCallback(async (jobData: typeof pendingJobData) => {
@@ -221,8 +227,10 @@ export function PostJobModalContent() {
   const handleConfirmPost = useCallback(async () => {
     if (!pendingJobData) return
     setConfirmationStep('publishing')
+    setIsUploading(true)
     try {
-      const job = await api.jobs.create(pendingJobData)
+      const imageUrls = await resolveImageUrls()
+      const job = await api.jobs.create({ ...pendingJobData, images: imageUrls })
       const nearbyMessage = nearbyGigstersCount > 0
         ? 'Nearby part-timers have been notified.'
         : 'Your gig is live on Explore for part-timers to discover.'
@@ -235,15 +243,20 @@ export function PostJobModalContent() {
         description: err instanceof Error ? err.message : 'Please review your details and try again.',
       })
       setConfirmationStep('confirm')
+    } finally {
+      setIsUploading(false)
     }
-  }, [pendingJobData, refreshAll, navigate, nearbyGigstersCount, closeModal])
+  }, [pendingJobData, refreshAll, navigate, nearbyGigstersCount, closeModal, resolveImageUrls])
 
   const handleCancelConfirmation = useCallback(() => {
+    images.forEach((img) => {
+      if (img.file) URL.revokeObjectURL(img.url)
+    })
     setConfirmationStep('idle')
     setPendingJobData(null)
     setNearbyGigstersCount(0)
     setSearchError(null)
-  }, [])
+  }, [images])
   const handlePublishGig = useCallback(() => {
     if (hasErrors) {
       setShowErrors(true)
@@ -263,7 +276,7 @@ export function PostJobModalContent() {
       timing,
       scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
       estimatedDuration: duration.trim() || null,
-      images,
+      images: images.map((img) => img.url),
       isNegotiable,
     }
     setPendingJobData(jobData)
@@ -364,7 +377,7 @@ export function PostJobModalContent() {
       timing,
       scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
       estimatedDuration: duration.trim() || null,
-      images,
+      images: images.map((img) => img.url),
       isNegotiable,
     }
     setPendingJobData(jobData)
@@ -384,7 +397,7 @@ export function PostJobModalContent() {
     return true
   }
 
-  const isFormDisabled = confirmationStep !== 'idle'
+  const isFormDisabled = confirmationStep !== 'idle' || isUploading
   const canContinue = !isFormDisabled && isStepValid(currentStep)
 
   const err = (key: ErrorKey) =>
@@ -582,7 +595,7 @@ export function PostJobModalContent() {
                   Publishing your gig
                 </DialogTitle>
                 <DialogDescription>
-                  Creating your gig and notifying nearby gigsters...
+                  Uploading photos and creating your gig...
                 </DialogDescription>
               </>
             )}
@@ -593,6 +606,7 @@ export function PostJobModalContent() {
               <Button
                 variant="outline"
                 onClick={handleCancelConfirmation}
+                disabled={isUploading}
                 className="flex-1 whitespace-nowrap"
               >
                 <X className="size-3.5 mr-1.5" aria-hidden="true" />
@@ -600,7 +614,7 @@ export function PostJobModalContent() {
               </Button>
               <Button
                 onClick={handleConfirmPost}
-                disabled={hasInsufficientCoins}
+                disabled={hasInsufficientCoins || isUploading}
                 className="flex-1 whitespace-nowrap"
               >
                 {hasInsufficientCoins ? (
@@ -694,7 +708,7 @@ function StepDetails({
   setCategory: (v: JobCategory) => void
   description: string
   setDescription: (v: string) => void
-  images: string[]
+  images: GigImage[]
   onPickImages: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>
   removeImage: (index: number) => void
   imagesScrollRef: React.RefObject<HTMLDivElement | null>
@@ -761,10 +775,10 @@ function StepDetails({
           Up to {MAX_IMAGES} photos. These help nearby helpers see what the gig involves.
         </p>
         <div ref={imagesScrollRef} className="grid grid-cols-2 gap-3 w-full" role="region" aria-label="Gig photos">
-          {images.map((src, i) => (
+          {images.map((img, i) => (
             <div key={i} className="relative group aspect-square w-full rounded-xl overflow-hidden border border-border bg-secondary">
               <img
-                src={src}
+                src={img.url}
                 alt={`Gig photo ${i + 1}`}
                 className="object-cover w-full h-full"
               />
@@ -1042,7 +1056,7 @@ function StepReview({
   timing: JobTiming
   scheduledAt: string
   duration: string
-  images: string[]
+  images: GigImage[]
   isNegotiable: boolean
   userGigCoins: number
   hasInsufficientCoins: boolean

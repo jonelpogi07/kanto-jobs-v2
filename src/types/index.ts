@@ -60,7 +60,7 @@ export interface AppealEvidence {
   name: string
   type: string
   size: number
-  dataUrl: string
+  url: string
 }
 
 export interface AppealDTO {

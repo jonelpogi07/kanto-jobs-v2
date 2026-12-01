@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { api } from '@/services/api'
 import type { AppealEvidence } from '@/types'
 import { cn } from '@/lib/utils'
+import { uploadAppealEvidence } from '@/lib/upload'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const MAX_APPEAL_REASON_LENGTH = 500
@@ -14,6 +15,8 @@ const ACCEPTED_EVIDENCE_TYPES = 'image/*,.pdf'
 function isImage(type: string) {
   return type.startsWith('image/')
 }
+
+type AppealEvidenceWithFile = AppealEvidence & { file?: File; previewUrl?: string }
 
 export function AppealModal({
   open,
@@ -27,15 +30,34 @@ export function AppealModal({
   onSuccess?: () => void
 }) {
   const [reason, setReason] = useState('')
-  const [evidence, setEvidence] = useState<AppealEvidence[]>([])
+  const [evidence, setEvidence] = useState<AppealEvidenceWithFile[]>([])
   const [submitting, setSubmitting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const wasOpenRef = useRef(false)
+  const previewUrlsRef = useRef<string[]>([])
 
+  // Keep a ref in sync with evidence preview URLs (no state updates, no loop)
   useEffect(() => {
-    if (open) {
+    previewUrlsRef.current = evidence
+      .filter((e): e is { previewUrl: string } => Boolean(e.previewUrl))
+      .map((e) => e.previewUrl)
+  }, [evidence])
+
+  // Reset form state only when the modal opens (false -> true transition).
+  // Revoke all object URLs when the modal closes or the component unmounts.
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      wasOpenRef.current = true
       setReason('')
       setEvidence([])
+    }
+    if (!open) {
+      wasOpenRef.current = false
+    }
+    return () => {
+      previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
+      previewUrlsRef.current = []
     }
   }, [open])
 
@@ -66,36 +88,45 @@ export function AppealModal({
         evidence.some((e) => e.name === file.name && e.size === file.size) ||
         added.some((e) => e.name === file.name && e.size === file.size)
       if (duplicate) continue
-      const item: AppealEvidence = {
+      const item: AppealEvidenceWithFile = {
         id: crypto.randomUUID(),
         name: file.name,
         type: file.type,
         size: file.size,
-        dataUrl: '',
+        url: '',
+        file,
+        previewUrl: URL.createObjectURL(file),
       }
       added.push(item)
-      const reader = new FileReader()
-      reader.onerror = () => toast.error(`Could not read "${file.name}".`)
-      reader.onload = () => {
-        setEvidence((list) =>
-          list.map((e) => (e.id === item.id ? { ...e, dataUrl: (reader.result as string) } : e)),
-        )
-      }
-      reader.readAsDataURL(file)
+      setEvidence((list) => [...list, item])
     }
-    setEvidence((list) => [...list, ...added])
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   function removeEvidence(id: string) {
-    setEvidence((list) => list.filter((e) => e.id !== id))
+    setEvidence((list) => {
+      const removed = list.find((e) => e.id === id)
+      if (removed?.previewUrl) URL.revokeObjectURL(removed.previewUrl)
+      return list.filter((e) => e.id !== id)
+    })
   }
 
   async function submit() {
     if (reason.trim() === '' || submitting) return
     setSubmitting(true)
     try {
-      await api.appeals.submit(reportId, { reason, evidence })
+      const toUpload = evidence.filter((e): e is AppealEvidenceWithFile & { file: File } => Boolean(e.file))
+      const uploaded = await Promise.all(
+        toUpload.map((e) =>
+          uploadAppealEvidence(e.file).then((url) => ({ ...e, url }))
+        )
+      )
+      const finalEvidence: AppealEvidence[] = evidence.map((e) => {
+        const u = uploaded.find((u) => u.id === e.id)
+        if (u) return { id: e.id, name: e.name, type: e.type, size: e.size, url: u.url }
+        return { id: e.id, name: e.name, type: e.type, size: e.size, url: e.url }
+      })
+      await api.appeals.submit(reportId, { reason, evidence: finalEvidence })
       toast.success('Appeal submitted', { description: 'Your appeal is now under review.' })
       onOpenChange(false)
       onSuccess?.()
@@ -174,8 +205,8 @@ export function AppealModal({
               {evidence.map((file) => (
                 <div key={file.id} className="flex w-full max-w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl border p-2">
                   <div className="shrink-0 rounded-lg border overflow-hidden" style={{ width: 32, height: 32 }}>
-                    {isImage(file.type) && file.dataUrl ? (
-                      <img src={file.dataUrl} alt={file.name} className="h-full w-full object-cover" />
+                    {isImage(file.type) && (file.previewUrl || file.url) ? (
+                      <img src={file.previewUrl || file.url} alt={file.name} className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-secondary text-muted-foreground text-[10px]">
                         PDF

@@ -68,11 +68,11 @@ function normalizeReportSearch(value: string): string {
 
 function isEvidenceImage(file: AppealEvidence): boolean {
   const type = file.type || ''
-  const dataUrl = file.dataUrl || ''
+  const url = file.url || ''
   const name = file.name || ''
 
   if (type.toLowerCase().startsWith('image/')) return true
-  if (dataUrl.toLowerCase().startsWith('data:image/')) return true
+  if (url.toLowerCase().startsWith('data:image/')) return true
 
   const lowerName = name.toLowerCase()
   return (
@@ -91,13 +91,13 @@ function EvidenceList({ evidences, onPreview }: { evidences: AppealEvidence[]; o
     <div className="min-w-0 space-y-2">
       {evidences.map((file, index) => {
         const isImg = isEvidenceImage(file)
-        const hasPreview = Boolean(file.dataUrl)
+        const hasPreview = Boolean(file.url)
         const content = (
           <>
             <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-200 bg-white/70 text-[10px] font-semibold text-amber-700 dark:border-amber-800/50 dark:bg-slate-950/50 dark:text-amber-200">
               {isImg && hasPreview ? (
                 <img
-                  src={file.dataUrl}
+                  src={file.url}
                   alt={file.name}
                   className="h-full w-full object-cover"
                   loading="lazy"
@@ -115,7 +115,7 @@ function EvidenceList({ evidences, onPreview }: { evidences: AppealEvidence[]; o
         return hasPreview ? (
           <a
             key={file.id}
-            href={file.dataUrl}
+            href={file.url}
             target="_blank"
             rel="noopener noreferrer"
             className={cn(baseClass, 'transition hover:border-amber-300 hover:bg-white/80 dark:hover:border-amber-700/60 dark:hover:bg-slate-950/60')}
@@ -460,7 +460,7 @@ function ResolveReportDialog({
   const previewItems: LightboxItem[] = useMemo(
     () =>
       previewEvidences.map((e) => ({
-        src: e.dataUrl,
+        src: e.url,
         name: e.name,
         isImage: isEvidenceImage(e),
       })),

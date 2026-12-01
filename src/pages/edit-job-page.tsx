@@ -15,10 +15,12 @@ import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, 
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { manilaDateTimeInputToApi, toManilaDateTimeInput } from '@/lib/date-time'
-import { prepareImageFile } from '@/lib/image'
+import { uploadGigImage } from '@/lib/upload'
 import { useAuth } from '@/lib/auth'
 import type { CompensationType, JobCategory, JobPostDTO, JobTiming, PaymentMethod } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+
+type GigImage = { id: string; url: string; file?: File }
 
 export function EditJobPage() {
   const { id } = useParams()
@@ -42,8 +44,9 @@ export function EditJobPage() {
   const [timing, setTiming] = useState<JobTiming>('URGENT')
   const [scheduledAt, setScheduledAt] = useState('')
   const [duration, setDuration] = useState('')
-  const [images, setImages] = useState<string[]>([])
+  const [images, setImages] = useState<GigImage[]>([])
   const [isNegotiable, setIsNegotiable] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
   const imagesScrollRef = useRef<HTMLDivElement>(null)
   const [showErrors, setShowErrors] = useState(false)
 
@@ -69,13 +72,21 @@ export function EditJobPage() {
         setScheduledAt(toManilaDateTimeInput(j.scheduledAt))
         setDuration(j.estimatedDuration ?? '')
         setIsNegotiable(j.isNegotiable ?? false)
-        setImages(j.images ?? [])
+        setImages((j.images ?? []).map((url, i) => ({ id: `existing-${i}`, url })))
       })
       .catch(() => toast.error('Could not load gig'))
       .finally(() => setIsLoading(false))
   }, [jobId, navigate])
 
   useDocumentTitle(job?.title ? `Edit: ${job.title}` : 'Edit Gig')
+
+  useEffect(() => {
+    return () => {
+      images.forEach((img) => {
+        if (img.file) URL.revokeObjectURL(img.url)
+      })
+    }
+  }, [images])
 
   useEffect(() => {
     if (!isLoading && !authLoading && job && user?.id !== job.poster.id) {
@@ -124,38 +135,33 @@ export function EditJobPage() {
       toast.error(`Only ${MAX_IMAGES} photos allowed. Extra files were skipped.`)
     }
     const selected = files.slice(0, remaining)
-    const results = await Promise.all(
-      selected.map(async (file) => {
-        try {
-          return await prepareImageFile(file)
-        } catch (err) {
-          toast.error(err instanceof Error ? err.message : 'Failed to process image')
-          return null
-        }
-      }),
-    )
-    const dataUrls = results.filter((d): d is string => Boolean(d))
-    if (dataUrls.length === 0) return
-    setImages((prev) => {
-      const seen = new Set(prev)
-      const next = [...prev]
-      for (const d of dataUrls) {
-        if (!seen.has(d)) {
-          seen.add(d)
-          next.push(d)
-        }
-      }
-      return next
-    })
+    const next = [...images]
+    for (const file of selected) {
+      const objectUrl = URL.createObjectURL(file)
+      next.push({ id: crypto.randomUUID(), url: objectUrl, file })
+    }
+    setImages(next)
   }
 
   function removeImage(index: number) {
     const container = imagesScrollRef.current
     const scrollLeft = container?.scrollLeft ?? 0
+    const removed = images[index]
+    if (removed?.file) {
+      URL.revokeObjectURL(removed.url)
+    }
     setImages((prev) => prev.filter((_, i) => i !== index))
     requestAnimationFrame(() => {
       if (container) container.scrollLeft = scrollLeft
     })
+  }
+
+  async function resolveEditImageUrls(): Promise<string[]> {
+    const existing = images.filter((img) => !img.file).map((img) => img.url)
+    const toUpload = images.filter((img): img is GigImage & { file: File } => Boolean(img.file))
+    if (toUpload.length === 0) return existing
+    const uploaded = await Promise.all(toUpload.map((img) => uploadGigImage(img.file)))
+    return [...existing, ...uploaded]
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -166,7 +172,9 @@ export function EditJobPage() {
     }
     const loc = LOCATIONS.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? LOCATIONS[0]
     setSubmitting(true)
+    setIsUploading(true)
     try {
+      const imageUrls = await resolveEditImageUrls()
       await api.jobs.update(jobId, {
         title: title.trim(),
         category: category!,
@@ -180,7 +188,7 @@ export function EditJobPage() {
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
-        images,
+        images: imageUrls,
         isNegotiable,
       })
       toast.success('Gig updated')
@@ -192,6 +200,7 @@ export function EditJobPage() {
       })
     } finally {
       setSubmitting(false)
+      setIsUploading(false)
     }
   }
 
@@ -398,10 +407,10 @@ export function EditJobPage() {
               Up to {MAX_IMAGES} photos. Remove photos you no longer need or add new ones.
             </p>
             <div ref={imagesScrollRef} className="grid grid-cols-2 gap-3 w-full" role="region" aria-label="Gig photos">
-              {images.map((src, i) => (
+              {images.map((img, i) => (
                 <div key={i} className="relative group aspect-square w-full rounded-xl overflow-hidden border border-border bg-secondary">
                   <img
-                    src={src}
+                    src={img.url}
                     alt={`Gig photo ${i + 1}`}
                     className="object-cover w-full h-full"
                   />
