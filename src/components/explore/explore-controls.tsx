@@ -61,7 +61,6 @@ export function FilterButton({
   onChange,
   mode = 'gigs',
   location,
-  defaultLocation,
   onLocationChange,
   isAnyLocation = false,
 }: {
@@ -69,13 +68,12 @@ export function FilterButton({
   onChange: (f: FeedFilters) => void
   mode?: 'gigs' | 'gigsters' | 'catalog'
   location?: LocationOption | null
-  defaultLocation?: LocationOption | null
   onLocationChange?: (loc: LocationOption | null) => void
   isAnyLocation?: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const locationValue = (loc: LocationOption | null | undefined) => (loc ? `${loc.barangay}|${loc.city}` : '')
-  const [selectedLocation, setSelectedLocation] = useState<string>(locationValue(location))
+  const locationValue = (loc: LocationOption | null) => (loc ? `${loc.barangay}|${loc.city}` : '')
+  const [selectedLocation, setSelectedLocation] = useState<string>(locationValue(location ?? null))
   const [minPay, setMinPay] = useState(filters.minPay ?? 0)
   const [selectedDays, setSelectedDays] = useState<string[]>(filters.availableDays ?? [])
   const [selectedSchedule, setSelectedSchedule] = useState<JobTiming[]>(filters.timing ?? [])
@@ -87,7 +85,7 @@ export function FilterButton({
   const rateTypeAnyActive = selectedRateTypes.length === 0 || selectedRateTypes.length >= 2
   const activeCount =
     Number(mode === 'gigs' && filters.minPay != null) +
-    Number(isAnyLocation || locationValue(location) !== locationValue(defaultLocation)) +
+    Number(location !== null) +
     Number(mode === 'gigsters' && selectedDays.length > 0) +
     Number(mode === 'gigsters' && filters.rateType.length > 0) +
     Number(mode === 'gigs' && (filters.timing?.length ?? 0) > 0) +
@@ -125,7 +123,7 @@ export function FilterButton({
     setSelectedCompensationTypes(filters.compensationTypes ?? [])
     setSelectedRateTypes(filters.rateType ?? [])
     setIsNegotiable(filters.isNegotiable ?? false)
-    setSelectedLocation(isAnyLocation ? '' : locationValue(location))
+    setSelectedLocation(isAnyLocation ? '' : locationValue(location ?? null))
     setOpen(true)
   }
 
@@ -139,7 +137,7 @@ export function FilterButton({
       isNegotiable: mode === 'gigs' && isNegotiable ? true : undefined,
     })
     setOpen(false)
-    const appliedLocation = isAnyLocation ? '' : locationValue(location)
+    const appliedLocation = isAnyLocation ? '' : locationValue(location ?? null)
     if (onLocationChange && selectedLocation !== appliedLocation) {
       if (selectedLocation === '') {
         onLocationChange(null)
@@ -446,7 +444,7 @@ export function FilterButton({
                   setSelectedCompensationTypes([])
                   setSelectedRateTypes([])
                   setIsNegotiable(false)
-                  setSelectedLocation(locationValue(defaultLocation !== undefined ? defaultLocation : location))
+                  setSelectedLocation('')
                   onChange({
                     minPay: undefined,
                     availableDays: [],
@@ -455,6 +453,7 @@ export function FilterButton({
                     compensationTypes: undefined,
                     isNegotiable: undefined,
                   })
+                  if (onLocationChange) onLocationChange(null)
                 }}
               >
                 Reset

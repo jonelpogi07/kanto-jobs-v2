@@ -14,7 +14,6 @@ import { cn, initials } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
-import { LOCATIONS } from '@/lib/locations'
 import type { JobCategory, ApplicationDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory } from '@/types'
 import { UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { RatingInline } from '@/components/rating'
@@ -63,7 +62,7 @@ function CatalogCategoryPills<Category extends string>({
 }
 
 export function ExplorePage() {
-  const { user, isLoading: profileLoading } = useAuth()
+  const { user } = useAuth()
   const [tab, setTab] = useState<ExploreTab>('gigs')
   const [queries, setQueries] = useState<Record<ExploreTab, string>>({
     gigs: '',
@@ -77,10 +76,10 @@ export function ExplorePage() {
   const [merchantCategory, setMerchantCategory] = useState<MerchantCategory | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
   const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
-  const [gigLocation, setGigLocation] = useState<LocationOption | null | undefined>(undefined)
-  const [gigsterLocation, setGigsterLocation] = useState<LocationOption | null | undefined>(undefined)
-  const [merchantLocation, setMerchantLocation] = useState<LocationOption | null | undefined>(undefined)
-  const [serviceLocation, setServiceLocation] = useState<LocationOption | null | undefined>(undefined)
+  const [gigLocation, setGigLocation] = useState<LocationOption | null>(null)
+  const [gigsterLocation, setGigsterLocation] = useState<LocationOption | null>(null)
+  const [merchantLocation, setMerchantLocation] = useState<LocationOption | null>(null)
+  const [serviceLocation, setServiceLocation] = useState<LocationOption | null>(null)
   const [gigsterSort, setGigsterSort] = useState<'recommended' | 'rating' | 'completed'>('recommended')
   const [sortOpen, setSortOpen] = useState(false)
   const sortRef = useRef<HTMLDivElement>(null)
@@ -94,29 +93,11 @@ export function ExplorePage() {
 
   useDocumentTitle('Explore')
 
-  // Explore always runs from the logged-in user's profile location so the feed
-  // follows the user across profile/registration changes. While /users/me is in
-  // flight we return null instead of guessing LOCATIONS[0] ("Anupul") so there
-  // is no flash of the wrong location on page refresh. Guests fall back to
-  // LOCATIONS[0] once the profile is known to be absent.
-  const userLocation: LocationOption | null = useMemo(() => {
-    if (profileLoading) return null
-    if (user?.barangay && user?.city) {
-      const match = LOCATIONS.find((o) => o.barangay === user.barangay && o.city === user.city)
-      if (match) return match
-      // Live profile values take precedence; derive a clean municipality for the pill.
-      return {
-        barangay: user.barangay,
-        municipality: user.city.split(',')[0]?.trim() ?? user.city,
-        city: user.city,
-      }
-    }
-    return LOCATIONS[0]
-  }, [user, profileLoading])
-  const activeGigLocation = gigLocation === undefined ? userLocation : gigLocation
-  const activeGigsterLocation = gigsterLocation === undefined ? userLocation : gigsterLocation
-  const activeMerchantLocation = merchantLocation === undefined ? userLocation : merchantLocation
-  const activeServiceLocation = serviceLocation === undefined ? userLocation : serviceLocation
+  // Active location for each tab — null means "Any location" (no filter)
+  const activeGigLocation = gigLocation
+  const activeGigsterLocation = gigsterLocation
+  const activeMerchantLocation = merchantLocation
+  const activeServiceLocation = serviceLocation
 
   useEffect(() => {
     if (!sortOpen) return
@@ -141,7 +122,7 @@ export function ExplorePage() {
           category,
           barangay: activeGigsterLocation?.barangay,
           city: activeGigsterLocation?.city,
-          anyLocation: gigsterLocation === null,
+          anyLocation: activeGigsterLocation === null,
         }
       : null,
   )
@@ -289,46 +270,36 @@ setAppsByGig(map)
             />
           </label>
           <div className="shrink-0">
-            <FilterButton
-              filters={filters}
-              onChange={setFilters}
-              mode={tab === 'merchant' || tab === 'services' ? 'catalog' : tab}
-              location={
-                tab === 'gigsters' ? activeGigsterLocation :
-                tab === 'merchant' ? activeMerchantLocation :
-                tab === 'services' ? activeServiceLocation : activeGigLocation
-              }
-              defaultLocation={userLocation}
-              isAnyLocation={
-                tab === 'gigsters' ? gigsterLocation === null :
-                tab === 'merchant' ? merchantLocation === null :
-                tab === 'services' ? serviceLocation === null : gigLocation === null
-              }
-              onLocationChange={(loc) => {
-                if (tab === 'gigsters') {
-                  if (loc && loc.barangay === userLocation?.barangay && loc.city === userLocation?.city) {
-                    setGigsterLocation(undefined)
-                  } else {
+              <FilterButton
+                filters={filters}
+                onChange={setFilters}
+                mode={tab === 'merchant' || tab === 'services' ? 'catalog' : tab}
+                location={
+                  tab === 'gigsters' ? activeGigsterLocation :
+                  tab === 'merchant' ? activeMerchantLocation :
+                  tab === 'services' ? activeServiceLocation : activeGigLocation
+                }
+                isAnyLocation={
+                  tab === 'gigsters' ? activeGigsterLocation === null :
+                  tab === 'merchant' ? activeMerchantLocation === null :
+                  tab === 'services' ? activeServiceLocation === null : activeGigLocation === null
+                }
+                onLocationChange={(loc) => {
+                  if (tab === 'gigsters') {
                     setGigsterLocation(loc)
+                    return
                   }
-                  return
-                }
-                if (tab === 'merchant' || tab === 'services') {
-                  const setLocation = tab === 'merchant' ? setMerchantLocation : setServiceLocation
-                  if (loc && loc.barangay === userLocation?.barangay && loc.city === userLocation?.city) {
-                    setLocation(undefined)
-                  } else {
-                    setLocation(loc)
+                  if (tab === 'merchant') {
+                    setMerchantLocation(loc)
+                    return
                   }
-                  return
-                }
-                if (loc && loc.barangay === userLocation?.barangay && loc.city === userLocation?.city) {
-                  setGigLocation(undefined)
-                } else {
+                  if (tab === 'services') {
+                    setServiceLocation(loc)
+                    return
+                  }
                   setGigLocation(loc)
-                }
-              }}
-            />
+                }}
+              />
           </div>
         </div>
         {tab === 'gigs' || tab === 'gigsters' ? (

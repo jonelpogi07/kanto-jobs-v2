@@ -29,6 +29,7 @@ import { Stars } from '@/components/rating'
 import { RequireAuth } from '@/components/require-auth'
 import { useAccent } from '@/context/AccentContext'
 import { UserAvatar } from '@/components/user-avatar'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { useMyMerchant, useMyServiceProvider, useUserReviews } from '@/hooks/use-api'
 import { ME_KEY, useAuth } from '@/lib/auth'
 import { timeAgo, WEEKDAYS, CATEGORY_LABELS, formatMemberSince, RATE_TYPE_VIEW_LABELS, formatLocation } from '@/lib/format'
@@ -153,8 +154,6 @@ function ProfileContent() {
         </Button>
         </section>
 
-        <AccentColorSection accent={accent} setAccent={setAccent} presets={presets} />
-
         <Stats user={user} />
 
       <section aria-labelledby="skills-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
@@ -174,27 +173,31 @@ function ProfileContent() {
 
       <WorkPreferences user={user} />
 
-      <section aria-labelledby="catalog-profiles-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-        <h2 id="catalog-profiles-heading" className="text-sm font-bold">Merchant & service profiles</h2>
-        <Link to="/merchant-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
-          <Store className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{merchant ? 'Manage merchant storefront' : 'Become a merchant'}</span>
-            <span className="block truncate text-xs text-muted-foreground">{merchant?.name ?? 'Set up a store and add products to the catalog.'}</span>
-          </span>
-        </Link>
-        <Link to="/service-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
-          <Wrench className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{serviceProvider ? 'Manage service profile' : 'Offer home services'}</span>
-            <span className="block truncate text-xs text-muted-foreground">{serviceProvider?.name ?? 'Create a professional profile and service packages.'}</span>
-          </span>
-        </Link>
-      </section>
+      {user?.role !== 'ADMIN' && (
+        <section aria-labelledby="catalog-profiles-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+          <h2 id="catalog-profiles-heading" className="text-sm font-bold">Merchant & service profiles</h2>
+          <Link to="/merchant-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+            <Store className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{merchant ? 'Manage merchant storefront' : 'Become a merchant'}</span>
+              <span className="block truncate text-xs text-muted-foreground">{merchant?.name ?? 'Set up a store and add products to the catalog.'}</span>
+            </span>
+          </Link>
+          <Link to="/service-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+            <Wrench className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{serviceProvider ? 'Manage service profile' : 'Offer home services'}</span>
+              <span className="block truncate text-xs text-muted-foreground">{serviceProvider?.name ?? 'Create a professional profile and service packages.'}</span>
+            </span>
+          </Link>
+        </section>
+      )}
 
       <ContactCard user={user} />
 
       <Reviews user={user} />
+
+      <AppAppearanceSection accent={accent} setAccent={setAccent} presets={presets} />
 
       <Button
         variant="ghost"
@@ -405,50 +408,82 @@ function AccentColorSection({
   setAccent: ReturnType<typeof useAccent>['setAccent']
   presets: ReturnType<typeof useAccent>['presets']
 }) {
+  const selectedPreset = presets.find((p) => p.id === accent)
+  const selectedLabel = selectedPreset?.label ?? ''
+
   return (
-    <section aria-labelledby="accent-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between">
-        <h2 id="accent-heading" className="text-sm font-bold">
-          Accent Color
-        </h2>
-        <p className="text-[11px] text-muted-foreground">
-          Applied across Kanto-Jobs instantly
-        </p>
-      </div>
-      <p className="text-[11px] text-muted-foreground">
-        Choose your brand accent. Default Orange plus pastel options.
-      </p>
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-2">
+      <h3 id="accent-heading" className="text-sm font-bold flex items-center gap-2">
+        Accent Color
+        {selectedLabel && (
+          <span className="text-sm font-normal text-muted-foreground" aria-hidden="true">
+            · {selectedLabel}
+          </span>
+        )}
+      </h3>
+      <div
+        className="grid grid-cols-6 gap-2"
+        role="radiogroup"
+        aria-labelledby="accent-heading"
+      >
         {presets.map((p) => {
           const active = accent === p.id
+          // Use dark ink for pastel swatches, white for orange
+          const checkmarkColor = p.id === 'orange' ? '#ffffff' : '#0f172a'
           return (
             <button
               key={p.id}
               type="button"
               role="radio"
               aria-checked={active}
+              aria-label={p.label}
               onClick={() => setAccent(p.id)}
               className={cn(
-                'flex shrink-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors hover:bg-muted',
+                'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all',
                 active
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-ink)] shadow-sm'
-                  : 'border-border bg-background text-foreground',
+                  ? 'ring-2 ring-[var(--accent-primary)] ring-offset-2 ring-offset-background'
+                  : 'hover:ring-2 hover:ring-[var(--accent-primary)]',
               )}
+              style={{ backgroundColor: p.swatch }}
             >
-              <span
-                className="size-7.5 shrink-0 rounded-full border border-border/60"
-                style={{ backgroundColor: p.swatch }}
-                title={p.label}
-              />
-              <span className="truncate">{p.label}</span>
-              {active ? (
-                <span className="shrink-0 flex size-5 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-foreground)]">
-                  <Check className="size-3.5" aria-hidden="true" />
+              {active && (
+                <span className="flex size-full items-center justify-center">
+                  <Check className="size-5 drop-shadow-sm" aria-hidden="true" style={{ color: checkmarkColor }} />
                 </span>
-              ) : null}
+              )}
             </button>
           )
         })}
+      </div>
+    </div>
+  )
+}
+
+function AppAppearanceSection({
+  accent,
+  setAccent,
+  presets,
+}: {
+  accent: ReturnType<typeof useAccent>['accent']
+  setAccent: ReturnType<typeof useAccent>['setAccent']
+  presets: ReturnType<typeof useAccent>['presets']
+}) {
+  return (
+    <section aria-labelledby="appearance-heading" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
+      <h2 id="appearance-heading" className="text-sm font-bold">
+        App Appearance
+      </h2>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">Theme</p>
+            <p className="text-xs text-muted-foreground">Choose light, dark, or follow system</p>
+          </div>
+          <ThemeToggle variant="segmented" />
+        </div>
+        <div className="border-t border-border pt-3">
+          <AccentColorSection accent={accent} setAccent={setAccent} presets={presets} />
+        </div>
       </div>
     </section>
   )

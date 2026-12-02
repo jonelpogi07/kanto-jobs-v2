@@ -42,7 +42,7 @@ export function ThemeToggle({ variant = 'segmented', className }: { variant?: 's
   }
 
   return (
-    <div className={cn('inline-flex size-11 shrink-0 rounded-full border border-input bg-input/30 p-0.5', className)}>
+    <div className={cn('inline-flex items-center rounded-full bg-muted p-1 shrink-0', className)}>
       {MODES.map((t) => {
         const Icon = MODE_ICONS[t]
         const isActive = theme === t
@@ -51,16 +51,16 @@ export function ThemeToggle({ variant = 'segmented', className }: { variant?: 's
             key={t}
             type="button"
             variant="outline"
-            size="icon-xs"
+            size="icon-sm"
             aria-pressed={isActive}
             aria-label={MODE_LABELS[t]}
             onClick={toggleTheme}
             className={cn(
-              'size-5 rounded-md p-0 text-muted-foreground transition-colors hover:bg-muted',
-              isActive && 'bg-primary text-primary-foreground shadow-sm',
+              'flex h-8 w-8 items-center justify-center rounded-full p-0 text-muted-foreground transition-colors hover:bg-muted/50',
+              isActive && 'bg-background text-primary shadow-sm',
             )}
           >
-            <Icon className="size-3.5" aria-hidden="true" />
+            <Icon className="size-4" aria-hidden="true" />
             <span className="sr-only">{MODE_LABELS[t]}</span>
           </Button>
         )
