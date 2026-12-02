@@ -203,6 +203,13 @@ setAppsByGig(map)
       return scoreB - scoreA
     }), [gigsters, category, needle, gigsterSort, GLOBAL_MEAN_RATING])
 
+  const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = [
+    { id: 'gigs', label: 'Gigs', Icon: Briefcase },
+    { id: 'gigsters', label: 'Gigsters', Icon: Users },
+    ...(systemSettings?.merchantsEnabled !== false ? [{ id: 'merchant', label: 'Merchant', Icon: Store }] : []),
+    ...(systemSettings?.servicesEnabled !== false ? [{ id: 'services', label: 'Services', Icon: Wrench }] : []),
+  ]
+
   async function handleInvite(gigId: number) {
     if (!inviteTargetGigster) return
     setInvitingGigId(gigId)
@@ -326,12 +333,7 @@ setAppsByGig(map)
           />
         )}
         <div className="flex rounded-full bg-muted p-1">
-          {([
-            { id: 'gigs', label: 'Gigs', Icon: Briefcase },
-            { id: 'gigsters', label: 'Gigsters', Icon: Users },
-            ...(systemSettings?.merchantsEnabled !== false ? [{ id: 'merchant' as const, label: 'Merchant', Icon: Store }] : []),
-            ...(systemSettings?.servicesEnabled !== false ? [{ id: 'services' as const, label: 'Services', Icon: Wrench }] : []),
-          ]).map(({ id, label, Icon }) => (
+          {exploreTabs.map(({ id, label, Icon }) => (
             <button
               key={id}
               type="button"
