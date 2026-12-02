@@ -34,7 +34,9 @@ export function JobCard({ job }: { job: JobPostDTO }) {
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-muted-foreground">{CATEGORY_LABELS[job.category]}</p>
+            <p className="text-xs font-medium text-muted-foreground">
+              {job.sourceType === 'MERCHANT' ? 'Merchant order' : job.sourceType === 'SERVICE' ? 'Service booking' : CATEGORY_LABELS[job.category]}
+            </p>
             <h3 className="mt-0.5 line-clamp-2 text-pretty text-base leading-snug font-bold break-words text-foreground [overflow-wrap:anywhere] group-hover:text-[var(--accent-ink)]">
               {job.title}
             </h3>

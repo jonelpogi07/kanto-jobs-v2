@@ -15,7 +15,7 @@ import { RequireAuth } from '@/components/require-auth'
 import { ReportNoShowModal } from '@/components/report-no-show-modal'
 import { ReviewDialog } from '@/components/review-dialog'
 import { UserAvatar } from '@/components/user-avatar'
-import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY } from '@/hooks/use-api'
+import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY, useMyServiceProvider } from '@/hooks/use-api'
 import { APPLICATION_STATUS_LABELS, formatPay, formatSchedule, timeAgo, CATEGORY_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
@@ -26,8 +26,10 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 
 export function MyGigsPage() {
   const { user } = useAuth()
+  const { data: serviceProvider } = useMyServiceProvider()
   const [searchParams, setSearchParams] = useSearchParams()
-  const tab = searchParams.get('tab') === 'applied' ? 'applied' : 'posted'
+  const requestedTab = searchParams.get('tab')
+  const tab = requestedTab === 'applied' ? 'applied' : requestedTab === 'direct' && serviceProvider ? 'direct' : 'posted'
   useDocumentTitle('My Gigs')
   return (
     <>
@@ -48,13 +50,18 @@ export function MyGigsPage() {
           className="gap-0"
         >
           <div className="px-4 pt-3">
-            <TabsList className="grid h-11 w-full grid-cols-2">
+            <TabsList className={`grid h-11 w-full ${serviceProvider ? 'grid-cols-3' : 'grid-cols-2'}`}>
               <TabsTrigger value="posted" className="text-sm font-semibold">
                 Posted by Me
               </TabsTrigger>
               <TabsTrigger value="applied" className="text-sm font-semibold">
                 Applied by Me
               </TabsTrigger>
+              {serviceProvider ? (
+                <TabsTrigger value="direct" className="text-sm font-semibold">
+                  Direct Requests
+                </TabsTrigger>
+              ) : null}
             </TabsList>
           </div>
           <TabsContent value="posted">
@@ -63,6 +70,11 @@ export function MyGigsPage() {
           <TabsContent value="applied">
             <AppliedTab />
           </TabsContent>
+          {serviceProvider ? (
+            <TabsContent value="direct">
+              <DirectRequestsTab providerId={serviceProvider.id} />
+            </TabsContent>
+          ) : null}
         </Tabs>
       </RequireAuth>
     </>
@@ -713,7 +725,9 @@ function AppliedTab() {
   const [cancellingId, setCancellingId] = useState<number | null>(null)
   const [responding, setResponding] = useState<{ id: number; accept: boolean } | null>(null)
   const [filter, setFilter] = useState<'ALL' | ApplicationStatus>('ALL')
-  const apps = data?.content ?? []
+  const apps = (data?.content ?? []).filter((application) =>
+    application.job?.visibility !== 'DIRECT' || application.job?.sourceType !== 'SERVICE',
+  )
   const filteredApps =
     filter === 'ALL'
       ? apps
@@ -948,5 +962,87 @@ function AppliedTab() {
         onConfirm={cancel}
       />
     </div>
+  )
+}
+
+function DirectRequestsTab({ providerId }: { providerId: number }) {
+  const { data, isLoading, error } = useMyApplications()
+  const refreshAll = useRefreshAll()
+  const [responding, setResponding] = useState<{ id: number; accept: boolean } | null>(null)
+  const requests = (data?.content ?? []).filter((application) =>
+    application.job?.sourceType === 'SERVICE'
+    && application.job.visibility === 'DIRECT'
+    && application.job.targetProviderId === providerId,
+  )
+
+  async function respond(application: ApplicationDTO, accept: boolean) {
+    setResponding({ id: application.id, accept })
+    try {
+      await api.applications.respondToInvitation(application.id, accept)
+      toast.success(accept ? 'Service request accepted' : 'Service request declined')
+      await refreshAll()
+    } catch (error) {
+      toast.error(accept ? 'Could not accept request' : 'Could not decline request', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    } finally {
+      setResponding(null)
+    }
+  }
+
+  if (isLoading) return <Loading />
+  if (error) {
+    return <p role="alert" className="m-4 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error.message}</p>
+  }
+  if (requests.length === 0) {
+    return <Empty title="No direct requests yet" body="Clients who book your service packages will appear here." cta="Explore services" to="/explore" />
+  }
+
+  return (
+    <ul className="flex flex-col gap-3 px-4 pt-4 pb-6">
+      {requests.map((application) => {
+        const job = application.job
+        if (!job) return null
+        return (
+          <li key={application.id}>
+            <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <Link to={`/jobs/${job.id}`} className="font-bold hover:text-[var(--accent-ink)]">{job.title}</Link>
+                  <p className="mt-1 text-xs text-muted-foreground">{job.barangay}, {job.city}</p>
+                </div>
+                <ApplicationStatusBadge status={application.status} />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">Service rate</span>
+                <strong>{formatPay(job.serviceFee ?? job.amount, job.compensationType)}</strong>
+              </div>
+              {job.orderItems?.length ? (
+                <ul className="rounded-xl bg-secondary p-3 text-xs">
+                  {job.orderItems.map((item) => <li key={item.productId}>{item.productName} · ₱{item.unitPrice.toFixed(2)}</li>)}
+                </ul>
+              ) : null}
+              {application.status === 'INVITED' ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="destructive" onClick={() => void respond(application, false)} disabled={responding?.id === application.id}>
+                    {responding?.id === application.id && !responding.accept ? <Loader2 className="animate-spin" aria-hidden="true" /> : <X aria-hidden="true" />}
+                    Decline
+                  </Button>
+                  <Button onClick={() => void respond(application, true)} disabled={responding?.id === application.id}>
+                    {responding?.id === application.id && responding.accept ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
+                    Accept
+                  </Button>
+                </div>
+              ) : null}
+              {application.status === 'ACCEPTED' || application.status === 'SCREENING' ? (
+                <Link to={`/messages/${application.id}`} className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}>
+                  <MessageCircle aria-hidden="true" /> Message client
+                </Link>
+              ) : null}
+            </article>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

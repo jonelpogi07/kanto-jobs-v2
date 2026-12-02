@@ -25,7 +25,7 @@ import { PitchSheet } from '@/components/pitch-sheet'
 import { RatingInline } from '@/components/rating'
 import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
-import { useJob, useMyApplications, useRefreshAll } from '@/hooks/use-api'
+import { useJob, useMyApplications, useRefreshAll, useServiceProvider } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -40,6 +40,7 @@ export function JobDetailsPage() {
   const { user } = useAuth()
   const { data: job, isLoading, error } = useJob(jobId)
   const { data: myApps } = useMyApplications()
+  const { data: targetProvider } = useServiceProvider(job?.targetProviderId ?? null)
   const refreshAll = useRefreshAll()
   const isAdmin = user?.role === 'ADMIN'
   const [pitchOpen, setPitchOpen] = useState(false)
@@ -96,6 +97,7 @@ export function JobDetailsPage() {
   }
 
   const isOwner = user?.id === job.poster.id
+  const isDirectService = job.sourceType === 'SERVICE' && job.visibility === 'DIRECT'
   const myApplication = isAdmin ? undefined : myApps?.content.find(
     (a) => a.jobId === job.id && a.status !== 'CANCELLED'
   )
@@ -126,7 +128,7 @@ export function JobDetailsPage() {
           <div className="flex items-end justify-between gap-3 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
             <div>
               <p className="text-xs font-semibold text-[var(--accent-ink)] dark:text-[var(--accent-ink)]">
-                {COMPENSATION_TYPE_LABELS[job.compensationType]}
+                {job.sourceType === 'MERCHANT' ? 'Runner fee offered' : isDirectService ? 'Service rate' : COMPENSATION_TYPE_LABELS[job.compensationType]}
               </p>
               <p className="text-3xl font-extrabold text-[var(--accent-ink)]">{formatPay(job.amount, job.compensationType)}</p>
               {job.isNegotiable && <NegotiableBadge className="mt-2" />}
@@ -141,6 +143,46 @@ export function JobDetailsPage() {
             </div>
           </div>
         </div>
+
+        {isDirectService ? (
+          <p className="w-fit rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold text-[var(--accent-ink)]">
+            Private booking for {targetProvider?.name ?? 'the selected service provider'}
+          </p>
+        ) : null}
+
+        {job.sourceType === 'MERCHANT' ? (
+          <section aria-labelledby="order-items-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+            <h2 id="order-items-heading" className="text-sm font-bold">Order items</h2>
+            <ul className="space-y-2 text-sm">
+              {(job.orderItems ?? []).map((item) => (
+                <li key={item.productId} className="flex items-start justify-between gap-3">
+                  <span>{item.quantity} × {item.productName}{item.notes ? <span className="block text-xs text-muted-foreground">{item.notes}</span> : null}</span>
+                  <span className="shrink-0 font-semibold">₱{(item.quantity * item.unitPrice).toFixed(2)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="space-y-1 border-t border-border pt-2 text-sm">
+              <p className="flex justify-between"><span>Estimated item cost</span><strong>₱{(job.itemSubtotal ?? 0).toFixed(2)}</strong></p>
+              <p className="flex justify-between"><span>Runner fee offered</span><strong>₱{(job.serviceFee ?? job.amount).toFixed(2)}</strong></p>
+            </div>
+          </section>
+        ) : null}
+
+        {isDirectService ? (
+          <section aria-labelledby="service-packages-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+            <h2 id="service-packages-heading" className="text-sm font-bold">Selected service packages</h2>
+            <ul className="space-y-2 text-sm">
+              {(job.orderItems ?? []).map((item) => (
+                <li key={item.productId} className="flex justify-between gap-3">
+                  <span>{item.productName}</span><strong className="shrink-0">₱{item.unitPrice.toFixed(2)}</strong>
+                </li>
+              ))}
+            </ul>
+            <p className="flex justify-between border-t border-border pt-2 text-sm font-bold">
+              <span>Total service rate</span><span>₱{(job.serviceFee ?? job.amount).toFixed(2)}</span>
+            </p>
+          </section>
+        ) : null}
 
         <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4">
           <InfoRow icon={CalendarDays} label="Schedule" value={formatSchedule(job)} />

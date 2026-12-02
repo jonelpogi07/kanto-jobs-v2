@@ -72,6 +72,16 @@ function overviewSummaryRows(
     { label: 'Gigs — In progress', value: overview.inProgressGigs, numFmt: '#,##0' },
     { label: 'Gigs — Completed', value: overview.completedGigs, numFmt: '#,##0' },
     { label: 'Gigs — Cancelled', value: overview.cancelledGigs, numFmt: '#,##0' },
+    { label: 'Gigs — Merchant orders', value: overview.merchantGigs, numFmt: '#,##0' },
+    { label: 'Gigs — Service bookings', value: overview.serviceGigs, numFmt: '#,##0' },
+    { label: 'Merchants — Total', value: overview.totalMerchants, numFmt: '#,##0' },
+    { label: 'Merchants — Active', value: overview.activeMerchants, numFmt: '#,##0' },
+    { label: 'Merchants — Open', value: overview.openMerchants, numFmt: '#,##0' },
+    { label: 'Merchants — Pending review', value: overview.pendingMerchants, numFmt: '#,##0' },
+    { label: 'Services — Total providers', value: overview.totalServiceProviders, numFmt: '#,##0' },
+    { label: 'Services — Active providers', value: overview.activeServiceProviders, numFmt: '#,##0' },
+    { label: 'Services — Verified providers', value: overview.verifiedServiceProviders, numFmt: '#,##0' },
+    { label: 'Services — Pending review', value: overview.pendingServiceProviders, numFmt: '#,##0' },
     { label: 'Gigs — Urgent today', value: overview.urgentGigsToday, numFmt: '#,##0' },
     { label: 'Applications — Total', value: overview.totalApplications, numFmt: '#,##0' },
   ]
@@ -99,6 +109,7 @@ function overviewFromRecords(
   gigs: AdminGigDTO[],
   applications: AdminApplicationDTO[],
   reports: AdminReportDTO[],
+  allTimeOverview: AdminOverviewDTO,
 ): AdminOverviewDTO {
   const applicationsByStatus: Partial<Record<ApplicationStatus, number>> = {}
   for (const application of applications) {
@@ -148,6 +159,16 @@ function overviewFromRecords(
     inProgressGigs: gigs.filter((gig) => gig.status === 'IN_PROGRESS').length,
     completedGigs: gigs.filter((gig) => gig.status === 'COMPLETED').length,
     cancelledGigs: gigs.filter((gig) => gig.status === 'CANCELLED').length,
+    merchantGigs: gigs.filter((gig) => gig.sourceType === 'MERCHANT').length,
+    serviceGigs: gigs.filter((gig) => gig.sourceType === 'SERVICE').length,
+    totalMerchants: allTimeOverview.totalMerchants,
+    activeMerchants: allTimeOverview.activeMerchants,
+    openMerchants: allTimeOverview.openMerchants,
+    pendingMerchants: allTimeOverview.pendingMerchants,
+    totalServiceProviders: allTimeOverview.totalServiceProviders,
+    activeServiceProviders: allTimeOverview.activeServiceProviders,
+    verifiedServiceProviders: allTimeOverview.verifiedServiceProviders,
+    pendingServiceProviders: allTimeOverview.pendingServiceProviders,
     urgentGigsToday: gigs.filter((gig) => {
       const createdAt = parseManilaDateTime(gig.createdAt)
       return gig.status === 'OPEN'
@@ -279,7 +300,7 @@ export async function loadAdminOverviewReportData(
   const dateBounds = getAdminDateRangeBounds(dateRange)
   const allTime = dateRange.preset === 'ALL_TIME' && timeRange.preset === 'ALL_DAY'
   const [allTimeOverview, users, gigs, applications, reports] = await Promise.all([
-    allTime ? api.admin.overview() : Promise.resolve(null),
+    api.admin.overview(),
     loadAllPages((page, size) => api.admin.users({ ...dateBounds, page, size })),
     loadAllPages((page, size) => api.admin.gigs({ ...dateBounds, page, size })),
     loadAllPages((page, size) => api.admin.applications({ ...dateBounds, page, size })),
@@ -289,11 +310,12 @@ export async function loadAdminOverviewReportData(
   const filteredGigs = filterAdminRecordsByTime(gigs, timeRange, (gig) => gig.createdAt)
   const filteredApplications = filterAdminRecordsByTime(applications, timeRange, (application) => application.createdAt)
   const filteredReports = filterAdminRecordsByTime(reports, timeRange, (report) => report.reportedAt)
-  const scopedOverview = allTimeOverview ?? overviewFromRecords(
+  const scopedOverview = allTime ? allTimeOverview : overviewFromRecords(
     filteredUsers,
     filteredGigs,
     filteredApplications,
     filteredReports,
+    allTimeOverview,
   )
   return {
     overview: scopedOverview,

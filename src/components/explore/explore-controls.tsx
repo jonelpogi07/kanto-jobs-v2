@@ -67,7 +67,7 @@ export function FilterButton({
 }: {
   filters: FeedFilters
   onChange: (f: FeedFilters) => void
-  mode?: 'gigs' | 'gigsters'
+  mode?: 'gigs' | 'gigsters' | 'catalog'
   location?: LocationOption | null
   defaultLocation?: LocationOption | null
   onLocationChange?: (loc: LocationOption | null) => void
@@ -177,7 +177,9 @@ export function FilterButton({
             <SheetDescription>
               {mode === 'gigsters'
                 ? 'Narrow down gigsters by availability.'
-                : 'Narrow down gigs by pay and schedule.'}
+                : mode === 'catalog'
+                  ? 'Narrow down catalogs by location.'
+                  : 'Narrow down gigs by pay and schedule.'}
             </SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-7 px-4">
@@ -458,7 +460,7 @@ export function FilterButton({
                 Reset
               </Button>
               <Button className="h-11 font-bold" onClick={apply}>
-                {mode === 'gigsters' ? 'Show gigsters' : 'Show gigs'}
+                {mode === 'gigsters' ? 'Show gigsters' : mode === 'catalog' ? 'Show results' : 'Show gigs'}
               </Button>
             </div>
           </div>

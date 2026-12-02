@@ -31,6 +31,10 @@ export type ReportType = 'GIG_REPORT' | 'CHAT_REPORT'
 export type AppealStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
 export type Role = 'USER' | 'ADMIN'
+export type GigSourceType = 'STANDARD' | 'MERCHANT' | 'SERVICE'
+export type GigVisibility = 'PUBLIC' | 'DIRECT'
+export type MerchantCategory = 'FOOD' | 'DRINKS' | 'RETAIL' | 'BAKERY' | 'OTHER'
+export type ServiceCategory = 'PLUMBING' | 'AIRCON' | 'ELECTRICAL' | 'CLEANING' | 'CARPENTRY' | 'PAINTING' | 'APPLIANCE_REPAIR' | 'OTHER'
 
 export type ChatMessageType = 'text' | 'system' | 'report' | 'appeal'
 
@@ -148,6 +152,85 @@ export interface JobPostDTO {
   refundedAt?: string | null
   /** Whether the current viewer (poster) already submitted a no-show report for this gig. */
   reportedByMe?: boolean
+  sourceType?: GigSourceType
+  visibility?: GigVisibility
+  targetProviderId?: number | null
+  orderItems?: OrderItemDTO[]
+  itemSubtotal?: number
+  serviceFee?: number
+}
+
+export interface OrderItemDTO {
+  productId: number
+  productName: string
+  quantity: number
+  unitPrice: number
+  notes?: string | null
+}
+
+export interface MerchantProductDTO {
+  id: number
+  merchantId: number
+  name: string
+  description: string | null
+  image: string | null
+  price: number
+  inStock: boolean
+  sortOrder: number
+}
+
+export interface MerchantDTO {
+  id: number
+  ownerId: number
+  name: string
+  tagline: string | null
+  bannerImage: string | null
+  category: MerchantCategory
+  barangay: string
+  city: string
+  isOpen: boolean
+  isVerified: boolean
+  isActive: boolean
+  ratingAverage: number
+  ratingCount: number
+  prepTimeMin: number
+  prepTimeMax: number
+  createdAt: string
+  updatedAt: string
+  products: MerchantProductDTO[]
+}
+
+export interface ServicePackageDTO {
+  id: number
+  providerId: number
+  name: string
+  description: string | null
+  image: string | null
+  rate: number
+  estimatedDuration: string | null
+  isActive: boolean
+  sortOrder: number
+}
+
+export interface ServiceProviderDTO {
+  id: number
+  ownerId: number
+  name: string
+  bio: string | null
+  thumbnailImage: string | null
+  category: ServiceCategory
+  barangay: string
+  city: string
+  isAvailable: boolean
+  isVerified: boolean
+  isActive: boolean
+  ratingAverage: number
+  ratingCount: number
+  responseTimeEstimate: string | null
+  startingRate: number
+  createdAt: string
+  updatedAt: string
+  packages: ServicePackageDTO[]
 }
 
 export interface ApplicantDTO extends UserSummaryDTO {
@@ -306,6 +389,87 @@ export interface CreateJobPostRequest {
   isNegotiable?: boolean
 }
 
+export interface CatalogSearchParams {
+  q?: string
+  category?: MerchantCategory | ServiceCategory
+  barangay?: string
+  city?: string
+  isOpen?: boolean
+  isAvailable?: boolean
+  page?: number
+  size?: number
+}
+
+export interface MerchantProfileRequest {
+  name: string
+  tagline?: string | null
+  bannerImage?: string | null
+  category: MerchantCategory
+  barangay: string
+  city: string
+  isOpen?: boolean
+  prepTimeMin?: number
+  prepTimeMax?: number
+}
+
+export interface MerchantProductRequest {
+  name: string
+  description?: string | null
+  image?: string | null
+  price: number
+  inStock?: boolean
+  sortOrder?: number
+}
+
+export interface ServiceProviderProfileRequest {
+  name: string
+  bio?: string | null
+  thumbnailImage?: string | null
+  category: ServiceCategory
+  barangay: string
+  city: string
+  isAvailable?: boolean
+  responseTimeEstimate?: string | null
+  startingRate?: number
+}
+
+export interface ServicePackageRequest {
+  name: string
+  description?: string | null
+  image?: string | null
+  rate: number
+  estimatedDuration?: string | null
+  isActive?: boolean
+  sortOrder?: number
+}
+
+export interface CreateMerchantGigRequest {
+  merchantId: number
+  items: Array<{ productId: number; quantity: number; notes?: string }>
+  amount: number
+  paymentMethods: PaymentMethod[]
+  barangay: string
+  city: string
+  landmark?: string
+  timing: JobTiming
+  scheduledAt?: string | null
+  estimatedDuration?: string | null
+  isNegotiable?: boolean
+}
+
+export interface CreateServiceGigRequest {
+  providerId: number
+  packageIds: number[]
+  paymentMethods: PaymentMethod[]
+  barangay: string
+  city: string
+  landmark?: string
+  timing: JobTiming
+  scheduledAt?: string | null
+  estimatedDuration?: string | null
+  isNegotiable?: boolean
+}
+
 export interface UpdateJobPostRequest {
   title: string
   description: string
@@ -416,6 +580,16 @@ export interface AdminOverviewDTO {
   inProgressGigs: number
   completedGigs: number
   cancelledGigs: number
+  merchantGigs: number
+  serviceGigs: number
+  totalMerchants: number
+  activeMerchants: number
+  openMerchants: number
+  pendingMerchants: number
+  totalServiceProviders: number
+  activeServiceProviders: number
+  verifiedServiceProviders: number
+  pendingServiceProviders: number
   urgentGigsToday: number
   totalApplications: number
   applicationsByStatus: Partial<Record<ApplicationStatus, number>>
@@ -569,6 +743,46 @@ export interface AdminUserSearchParams {
   timeEndInclusive?: boolean
   page?: number
   size?: number
+}
+
+export interface AdminCatalogPartnerSearchParams {
+  q?: string
+  verified?: boolean
+  active?: boolean
+  page?: number
+  size?: number
+}
+
+export interface AdminCatalogItemDTO {
+  id: number
+  name: string
+  description: string | null
+  image: string | null
+  price: number
+  available: boolean
+  estimatedDuration?: string | null
+}
+
+export interface AdminCatalogPartnerDTO {
+  id: number
+  ownerId: number
+  ownerName: string
+  ownerEmail: string
+  name: string
+  category: string
+  barangay: string
+  city: string
+  isVerified: boolean
+  isActive: boolean
+  isAvailable: boolean
+  catalogItemCount: number
+  createdAt: string
+  catalogItems: AdminCatalogItemDTO[]
+}
+
+export interface UpdateAdminCatalogModerationRequest {
+  isVerified: boolean
+  isActive: boolean
 }
 
 export interface AdminReportSearchParams {

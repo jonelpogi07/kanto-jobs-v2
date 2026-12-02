@@ -2,7 +2,7 @@ import useSWR, { useSWRConfig, type Key } from 'swr'
 import { useCallback, useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
-import type { JobSearchParams, SearchNearbyGigstersRequest } from '@/types'
+import type { CatalogSearchParams, JobSearchParams, SearchNearbyGigstersRequest } from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
 
@@ -24,14 +24,43 @@ function useVisibilityRevalidate(key: Key) {
   }, [key, mutate])
 }
 
-export function useJobSearch(params: JobSearchParams) {
-  const jobParams: JobSearchParams = params
-  const full: JobSearchParams = { ...jobParams, size: 50 }
-  return useSWR(['/jobs', full], () => api.jobs.search(full), { keepPreviousData: true })
+export function useJobSearch(params: JobSearchParams | null) {
+  const full: JobSearchParams | null = params ? { ...params, size: 50 } : null
+  return useSWR(full ? ['/jobs', full] : null, () => api.jobs.search(full!), { keepPreviousData: true })
 }
 
 export function useJob(id: number) {
   return useSWR(Number.isFinite(id) ? ['/jobs/:id', id] : null, () => api.jobs.getById(id))
+}
+
+export function useMerchants(params: CatalogSearchParams | null) {
+  return useSWR(params ? ['/merchants', params] : null, () => api.merchants.search(params!), { keepPreviousData: true })
+}
+
+export function useMerchant(id: number) {
+  return useSWR(Number.isFinite(id) ? ['/merchants/:id', id] : null, () => api.merchants.getById(id))
+}
+
+export function useMyMerchant() {
+  const { isAuthenticated } = useAuth()
+  const key = isAuthenticated ? '/merchants/me' : null
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.merchants.mine())
+}
+
+export function useServiceProviders(params: CatalogSearchParams | null) {
+  return useSWR(params ? ['/service-providers', params] : null, () => api.serviceProviders.search(params!), { keepPreviousData: true })
+}
+
+export function useServiceProvider(id: number | null) {
+  return useSWR(id != null && Number.isFinite(id) ? ['/service-providers/:id', id] : null, () => api.serviceProviders.getById(id!))
+}
+
+export function useMyServiceProvider() {
+  const { isAuthenticated } = useAuth()
+  const key = isAuthenticated ? '/service-providers/me' : null
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.serviceProviders.mine())
 }
 
 /** Nearby gigsters discoverable from the caller's current location (backend-backed). */

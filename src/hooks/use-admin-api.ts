@@ -3,6 +3,7 @@ import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
 import type {
   AdminApplicationSearchParams,
+  AdminCatalogPartnerSearchParams,
   AdminGigSearchParams,
   AdminReportSearchParams,
   AdminUserSearchParams,
@@ -68,6 +69,37 @@ export function useAdminUsers(params: AdminUserSearchParams) {
     refreshInterval: adminRefreshInterval,
     revalidateOnFocus: true,
   })
+}
+
+export function useAdminCatalogPartners(
+  kind: 'merchants' | 'service-providers',
+  params: AdminCatalogPartnerSearchParams,
+) {
+  const enabled = useAdminEnabled()
+  const key = enabled ? [`/admin/${kind}`, params] : null
+  return useSWR(key, () => kind === 'merchants'
+    ? api.admin.merchants(params)
+    : api.admin.serviceProviders(params), {
+    keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useAdminCatalogPartner(
+  kind: 'merchants' | 'service-providers',
+  id: number | null,
+) {
+  const enabled = useAdminEnabled()
+  const key = enabled && id !== null ? `/admin/${kind}/${id}` : null
+  return useSWR(
+    key,
+    () => {
+      if (id === null) throw new Error('Cannot fetch catalog partner details without an ID')
+      return kind === 'merchants' ? api.admin.merchant(id) : api.admin.serviceProvider(id)
+    },
+    { revalidateOnFocus: true },
+  )
 }
 
 export function useAdminReports(params: AdminReportSearchParams) {

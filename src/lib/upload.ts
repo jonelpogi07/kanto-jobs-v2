@@ -34,6 +34,38 @@ export async function uploadGigImage(file: File): Promise<string> {
   return data.url;
 }
 
+async function uploadCatalogImage(file: File, folder: string): Promise<string> {
+  assertImageSize(file)
+  const formData = new FormData()
+  formData.append('file', file)
+  const res = await fetch(`${API_BASE_URL}/uploads/${folder}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${tokenStorage.get() ?? ''}`,
+    },
+    body: formData,
+  })
+  if (!res.ok) throw new Error('Upload failed')
+  const data = await res.json() as { url: string }
+  return data.url
+}
+
+export function uploadMerchantImage(file: File): Promise<string> {
+  return uploadCatalogImage(file, 'merchant')
+}
+
+export function uploadMerchantProductImage(file: File): Promise<string> {
+  return uploadCatalogImage(file, 'merchant-product')
+}
+
+export function uploadServiceProviderImage(file: File): Promise<string> {
+  return uploadCatalogImage(file, 'service-provider')
+}
+
+export function uploadServicePackageImage(file: File): Promise<string> {
+  return uploadCatalogImage(file, 'service-package')
+}
+
 export async function uploadAppealEvidence(file: File): Promise<string> {
   assertImageSize(file);
   const formData = new FormData();

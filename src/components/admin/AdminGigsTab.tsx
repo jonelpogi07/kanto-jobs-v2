@@ -216,6 +216,9 @@ export function AdminGigsTab({
       { header: 'Gig ID', key: 'id', width: 14, value: (gig) => gig.id },
       { header: 'Title', key: 'title', width: 34, value: (gig) => gig.title },
       { header: 'Description', key: 'description', width: 56, value: (gig) => gig.description },
+      { header: 'Source type', key: 'sourceType', width: 18, value: (gig) => gig.sourceType ?? 'STANDARD' },
+      { header: 'Visibility', key: 'visibility', width: 16, value: (gig) => gig.visibility ?? 'PUBLIC' },
+      { header: 'Target provider ID', key: 'targetProviderId', width: 20, value: (gig) => gig.targetProviderId ?? '' },
       { header: 'Status', key: 'status', width: 18, value: (gig) => JOB_STATUS_LABELS[gig.status] },
       { header: 'Schedule', key: 'timing', width: 20, value: (gig) => TIMING_LABELS[gig.timing] },
       { header: 'Scheduled at', key: 'scheduledAt', width: 24, numFmt: 'mmm d, yyyy h:mm AM/PM', value: (gig) => excelDate(gig.scheduledAt) },
@@ -372,6 +375,11 @@ export function AdminGigsTab({
                     </div>
                     <div className="space-y-1.5 text-xs">
                       <p className="truncate font-medium">{gig.posterName ?? 'Unknown poster'}</p>
+                      <p className="text-[10px] font-semibold text-muted-foreground">
+                        {(gig.sourceType ?? 'STANDARD') === 'MERCHANT' ? 'Merchant order' : (gig.sourceType ?? 'STANDARD') === 'SERVICE' ? 'Service booking' : 'Standard gig'}
+                        {' · '}
+                        {(gig.visibility ?? 'PUBLIC') === 'DIRECT' ? `Direct · Provider #${gig.targetProviderId ?? '—'}` : 'Public'}
+                      </p>
                       <p className="flex min-w-0 items-center gap-1 text-muted-foreground">
                         <MapPin className="size-3 shrink-0" aria-hidden="true" />
                         <span className="min-w-0 break-words">{gig.barangay}{gig.city ? `, ${gig.city}` : ''}</span>
@@ -430,6 +438,11 @@ export function AdminGigsTab({
                       <td className="px-3 py-2">
                         <p className="font-semibold leading-snug">{gig.title}</p>
                         <p className="text-xs text-muted-foreground">{gig.posterName ?? 'Unknown'}</p>
+                        <p className="text-[10px] font-semibold text-muted-foreground">
+                          {(gig.sourceType ?? 'STANDARD') === 'MERCHANT' ? 'Merchant order' : (gig.sourceType ?? 'STANDARD') === 'SERVICE' ? 'Service booking' : 'Standard gig'}
+                          {' · '}
+                          {(gig.visibility ?? 'PUBLIC') === 'DIRECT' ? `Direct · Provider #${gig.targetProviderId ?? '—'}` : 'Public'}
+                        </p>
                         <GigSchedule gig={gig} />
                         <button
                           type="button"
@@ -570,6 +583,11 @@ export function AdminGigsTab({
               </section>
               <section className="space-y-1.5 rounded-2xl border border-border bg-card p-4">
                 <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Work details</h3>
+                <p className="text-xs font-semibold text-[var(--accent-ink)]">
+                  {(detailGig.sourceType ?? 'STANDARD') === 'MERCHANT' ? 'Merchant order' : (detailGig.sourceType ?? 'STANDARD') === 'SERVICE' ? 'Service booking' : 'Standard gig'}
+                  {' · '}
+                  {(detailGig.visibility ?? 'PUBLIC') === 'DIRECT' ? `Direct to provider #${detailGig.targetProviderId ?? '—'}` : 'Public'}
+                </p>
                 <p className="text-sm">{CATEGORY_LABELS[detailGig.category] ?? detailGig.category}</p>
                 <p className="text-xs text-muted-foreground">
                   Duration: {detailGig.estimatedDuration || 'Not specified'}
@@ -581,6 +599,26 @@ export function AdminGigsTab({
                   Negotiable: {detailGig.isNegotiable ? 'Yes' : 'No'}
                 </p>
               </section>
+              {(detailGig.orderItems?.length ?? 0) > 0 ? (
+                <section className="space-y-2 rounded-2xl border border-border bg-card p-4 sm:col-span-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    {detailGig.sourceType === 'SERVICE' ? 'Selected service packages' : 'Catalog order items'}
+                  </h3>
+                  <ul className="space-y-1 text-sm">
+                    {detailGig.orderItems?.map((item) => (
+                      <li key={item.productId} className="flex justify-between gap-2">
+                        <span>{item.quantity} × {item.productName}{item.notes ? ` — ${item.notes}` : ''}</span>
+                        <span className="shrink-0">₱{(item.quantity * item.unitPrice).toFixed(2)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {detailGig.sourceType === 'MERCHANT' ? (
+                    <p className="border-t border-border pt-2 text-xs">
+                      Estimated item subtotal ₱{(detailGig.itemSubtotal ?? 0).toFixed(2)} · runner fee offered ₱{(detailGig.serviceFee ?? detailGig.amount).toFixed(2)}
+                    </p>
+                  ) : null}
+                </section>
+              ) : null}
               <section className="space-y-1.5 rounded-2xl border border-border bg-card p-4">
                 <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Applicants</h3>
                 <p className="text-lg font-extrabold tabular-nums">{detailGig.applicantCount ?? 0}</p>

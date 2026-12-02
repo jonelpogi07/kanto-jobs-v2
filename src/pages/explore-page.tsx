@@ -1,35 +1,86 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { Search, SearchX, X, MapPin, ChevronDown } from 'lucide-react'
+import { Search, SearchX, X, MapPin, ChevronDown, Briefcase, Users, Store, Wrench } from 'lucide-react'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
 import { buttonVariants } from '@/components/ui/button'
-import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll } from '@/hooks/use-api'
-import { formatPay, formatSchedule, CATEGORY_LABELS } from '@/lib/format'
+import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useMerchants, useServiceProviders } from '@/hooks/use-api'
+import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { cn, initials } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
 import { LOCATIONS } from '@/lib/locations'
-import type { JobCategory, ApplicationDTO, NearbyGigsterDTO, LocationOption } from '@/types'
+import type { JobCategory, ApplicationDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory } from '@/types'
 import { UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { RatingInline } from '@/components/rating'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { MerchantCard } from '@/components/merchant/merchant-card'
+import { MerchantCardSkeleton } from '@/components/merchant/merchant-card-skeleton'
+import { ServiceCard } from '@/components/service/service-card'
+import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
 
+type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
+
+function CatalogCategoryPills<Category extends string>({
+  value,
+  categories,
+  labels,
+  onChange,
+}: {
+  value: Category | undefined
+  categories: readonly Category[]
+  labels: Record<Category, string>
+  onChange: (value: Category | undefined) => void
+}) {
+  return (
+    <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4" role="group" aria-label="Categories">
+      {[undefined, ...categories].map((category) => {
+        const label = category === undefined ? 'All' : labels[category]
+        return (
+          <button
+            key={category ?? 'all'}
+            type="button"
+            aria-pressed={value === category}
+            onClick={() => onChange(category)}
+            className={cn(
+              'h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus:outline-none',
+              value === category
+                ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+                : 'border-border bg-card text-foreground hover:border-foreground/30',
+            )}
+          >
+            {label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 export function ExplorePage() {
   const { user, isLoading: profileLoading } = useAuth()
-  const [tab, setTab] = useState<'gigs' | 'gigsters'>('gigs')
-  const [query, setQuery] = useState('')
+  const [tab, setTab] = useState<ExploreTab>('gigs')
+  const [queries, setQueries] = useState<Record<ExploreTab, string>>({
+    gigs: '',
+    gigsters: '',
+    merchant: '',
+    services: '',
+  })
+  const query = queries[tab]
   const deferredQuery = useDeferredValue(query)
   const [category, setCategory] = useState<JobCategory | undefined>()
+  const [merchantCategory, setMerchantCategory] = useState<MerchantCategory | undefined>()
+  const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
   const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
   const [gigLocation, setGigLocation] = useState<LocationOption | null | undefined>(undefined)
   const [gigsterLocation, setGigsterLocation] = useState<LocationOption | null | undefined>(undefined)
+  const [merchantLocation, setMerchantLocation] = useState<LocationOption | null | undefined>(undefined)
+  const [serviceLocation, setServiceLocation] = useState<LocationOption | null | undefined>(undefined)
   const [gigsterSort, setGigsterSort] = useState<'recommended' | 'rating' | 'completed'>('recommended')
   const [sortOpen, setSortOpen] = useState(false)
   const sortRef = useRef<HTMLDivElement>(null)
@@ -64,6 +115,8 @@ export function ExplorePage() {
   }, [user, profileLoading])
   const activeGigLocation = gigLocation === undefined ? userLocation : gigLocation
   const activeGigsterLocation = gigsterLocation === undefined ? userLocation : gigsterLocation
+  const activeMerchantLocation = merchantLocation === undefined ? userLocation : merchantLocation
+  const activeServiceLocation = serviceLocation === undefined ? userLocation : serviceLocation
 
   useEffect(() => {
     if (!sortOpen) return
@@ -74,13 +127,13 @@ export function ExplorePage() {
     return () => document.removeEventListener('mousedown', onDown)
   }, [sortOpen])
 
-  const { data, isLoading, error } = useJobSearch({
+  const { data, isLoading, error } = useJobSearch(tab === 'gigs' ? {
     q: deferredQuery,
     category,
     ...filters,
     barangay: activeGigLocation?.barangay,
     city: activeGigLocation?.city,
-  })
+  } : null)
 
   const { data: nearbyData } = useNearbyGigsters(
     tab === 'gigsters'
@@ -92,7 +145,25 @@ export function ExplorePage() {
         }
       : null,
   )
+  const { data: merchantData, isLoading: merchantsLoading, error: merchantsError } = useMerchants(
+    tab === 'merchant' ? {
+      q: deferredQuery,
+      category: merchantCategory,
+      barangay: activeMerchantLocation?.barangay,
+      city: activeMerchantLocation?.city,
+    } : null,
+  )
+  const { data: serviceData, isLoading: servicesLoading, error: servicesError } = useServiceProviders(
+    tab === 'services' ? {
+      q: deferredQuery,
+      category: serviceCategory,
+      barangay: activeServiceLocation?.barangay,
+      city: activeServiceLocation?.city,
+    } : null,
+  )
   const gigsters = nearbyData?.gigsters ?? []
+  const merchants = merchantData?.content ?? []
+  const providers = serviceData?.content ?? []
 
   useEffect(() => {
     if (!inviteTargetGigster) {
@@ -208,8 +279,12 @@ setAppsByGig(map)
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search delivery, linis, tutor..."
+              onChange={(e) => setQueries((current) => ({ ...current, [tab]: e.target.value }))}
+              placeholder={
+                tab === 'gigs' ? 'Search delivery, linis, tutor...' :
+                tab === 'gigsters' ? 'Search gigsters...' :
+                tab === 'merchant' ? 'Search stores and products...' : 'Search service providers...'
+              }
               className="h-11 w-full rounded-xl border border-border bg-card pr-3 pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </label>
@@ -217,16 +292,33 @@ setAppsByGig(map)
             <FilterButton
               filters={filters}
               onChange={setFilters}
-              mode={tab}
-              location={tab === 'gigsters' ? activeGigsterLocation : activeGigLocation}
+              mode={tab === 'merchant' || tab === 'services' ? 'catalog' : tab}
+              location={
+                tab === 'gigsters' ? activeGigsterLocation :
+                tab === 'merchant' ? activeMerchantLocation :
+                tab === 'services' ? activeServiceLocation : activeGigLocation
+              }
               defaultLocation={userLocation}
-              isAnyLocation={tab === 'gigsters' ? gigsterLocation === null : gigLocation === null}
+              isAnyLocation={
+                tab === 'gigsters' ? gigsterLocation === null :
+                tab === 'merchant' ? merchantLocation === null :
+                tab === 'services' ? serviceLocation === null : gigLocation === null
+              }
               onLocationChange={(loc) => {
                 if (tab === 'gigsters') {
                   if (loc && loc.barangay === userLocation?.barangay && loc.city === userLocation?.city) {
                     setGigsterLocation(undefined)
                   } else {
                     setGigsterLocation(loc)
+                  }
+                  return
+                }
+                if (tab === 'merchant' || tab === 'services') {
+                  const setLocation = tab === 'merchant' ? setMerchantLocation : setServiceLocation
+                  if (loc && loc.barangay === userLocation?.barangay && loc.city === userLocation?.city) {
+                    setLocation(undefined)
+                  } else {
+                    setLocation(loc)
                   }
                   return
                 }
@@ -239,22 +331,41 @@ setAppsByGig(map)
             />
           </div>
         </div>
-        <CategoryPills value={category} onChange={setCategory} />
+        {tab === 'gigs' || tab === 'gigsters' ? (
+          <CategoryPills value={category} onChange={setCategory} />
+        ) : tab === 'merchant' ? (
+          <CatalogCategoryPills
+            value={merchantCategory}
+            labels={MERCHANT_CATEGORY_LABELS}
+            categories={MERCHANT_CATEGORIES}
+            onChange={setMerchantCategory}
+          />
+        ) : (
+          <CatalogCategoryPills
+            value={serviceCategory}
+            labels={SERVICE_CATEGORY_LABELS}
+            categories={SERVICE_CATEGORIES}
+            onChange={setServiceCategory}
+          />
+        )}
         <div className="flex rounded-full bg-muted p-1">
-          <button
-            type="button"
-            onClick={() => setTab('gigs')}
-            className={`flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${tab === 'gigs' ? 'bg-background shadow' : 'text-muted-foreground'}`}
-          >
-            Find Gigs
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('gigsters')}
-            className={`flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${tab === 'gigsters' ? 'bg-background shadow' : 'text-muted-foreground'}`}
-          >
-            Find Gigsters
-          </button>
+          {([
+            { id: 'gigs', label: 'Gigs', Icon: Briefcase },
+            { id: 'gigsters', label: 'Gigsters', Icon: Users },
+            { id: 'merchant', label: 'Merchant', Icon: Store },
+            { id: 'services', label: 'Services', Icon: Wrench },
+          ] as const).map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-1.5 text-[10px] font-bold transition sm:text-xs ${tab === id ? 'bg-background shadow' : 'text-muted-foreground'}`}
+              aria-pressed={tab === id}
+            >
+              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
+            </button>
+          ))}
         </div>
       </header>
 
@@ -301,7 +412,7 @@ setAppsByGig(map)
             </ul>
           )}
         </section>
-      ) : (
+      ) : tab === 'gigsters' ? (
         <section aria-labelledby="gigsters-heading" className="flex flex-col gap-3 px-4 pt-4">
           <div className="flex min-w-0 items-center justify-between gap-3">
             <h2 id="gigsters-heading" className="min-w-0 flex-1 truncate text-base font-extrabold">
@@ -409,6 +520,63 @@ setAppsByGig(map)
                     </Link>
                   )}
                 </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : tab === 'merchant' ? (
+        <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">
+          <h2 id="merchant-heading" className="text-base font-extrabold">
+            {merchantsLoading ? 'Finding stores...' : `${merchants.length} stores nearby`}
+          </h2>
+          {merchantsError ? (
+            <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+              {merchantsError.message}
+            </p>
+          ) : merchantsLoading ? (
+            <>
+              <MerchantCardSkeleton />
+              <MerchantCardSkeleton />
+            </>
+          ) : merchants.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+              <Store className="size-8 text-muted-foreground" aria-hidden="true" />
+              <p className="font-semibold">No stores match yet</p>
+              <p className="text-sm text-muted-foreground">Try another category or location.</p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-3 pb-4">
+              {merchants.map((merchant) => (
+                <li key={merchant.id}><MerchantCard merchant={merchant} /></li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <section aria-labelledby="services-heading" className="flex flex-col gap-3 px-4 pt-4">
+          <h2 id="services-heading" className="text-base font-extrabold">
+            {servicesLoading ? 'Finding providers...' : `${providers.length} service providers nearby`}
+          </h2>
+          {servicesError ? (
+            <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+              {servicesError.message}
+            </p>
+          ) : servicesLoading ? (
+            <>
+              <ServiceCardSkeleton />
+              <ServiceCardSkeleton />
+              <ServiceCardSkeleton />
+            </>
+          ) : providers.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+              <Wrench className="size-8 text-muted-foreground" aria-hidden="true" />
+              <p className="font-semibold">No service providers match yet</p>
+              <p className="text-sm text-muted-foreground">Try another category or location.</p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-3 pb-4">
+              {providers.map((provider) => (
+                <li key={provider.id}><ServiceCard provider={provider} /></li>
               ))}
             </ul>
           )}

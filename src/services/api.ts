@@ -3,6 +3,8 @@ import type {
   AdjustGigCoinsRequest,
   AdminApplicationDTO,
   AdminApplicationSearchParams,
+  AdminCatalogPartnerDTO,
+  AdminCatalogPartnerSearchParams,
   AdminGigDTO,
   AdminGigSearchParams,
   AdminOverviewDTO,
@@ -16,14 +18,26 @@ import type {
   AuthResponse,
   ChatMessageDTO,
   ChatThreadDTO,
+  CatalogSearchParams,
+  CreateMerchantGigRequest,
+  CreateServiceGigRequest,
   JobPostDTO,
   LoginRequest,
+  MerchantDTO,
+  MerchantProductDTO,
+  MerchantProductRequest,
+  MerchantProfileRequest,
   Page,
   RegisterRequest,
   ReportDTO,
   ResolveReportRequest,
   ReviewDTO,
   SearchNearbyGigstersRequest,
+  ServicePackageDTO,
+  ServicePackageRequest,
+  ServiceProviderDTO,
+  ServiceProviderProfileRequest,
+  UpdateAdminCatalogModerationRequest,
   UserDTO,
 } from '@/types'
 import type { KantoApi } from './contract'
@@ -124,6 +138,10 @@ const springBootApi: KantoApi = {
     search: (params) => data(http.get<Page<JobPostDTO>>('/jobs', { params })),
     getById: (id) => data(http.get<JobPostDTO>(`/jobs/${id}`)),
     create: (req) => data(http.post<JobPostDTO>('/jobs', req)),
+    createFromMerchant: (req: CreateMerchantGigRequest) =>
+      data(http.post<JobPostDTO>('/jobs/from-merchant', req)),
+    createFromService: (req: CreateServiceGigRequest) =>
+      data(http.post<JobPostDTO>('/jobs/from-service', req)),
     update: (id, req) => data(http.put<JobPostDTO>(`/jobs/${id}`, req)),
     mine: (page = 0, size = 20) =>
       data(http.get<Page<JobPostDTO>>('/jobs/mine', { params: { page, size } })),
@@ -137,6 +155,39 @@ const springBootApi: KantoApi = {
     review: (jobId, req) => data(http.post<ReviewDTO>(`/jobs/${jobId}/reviews`, req)),
     searchNearbyGigsters: (req: SearchNearbyGigstersRequest) =>
       data(http.post<{ gigsters: import('@/types').NearbyGigsterDTO[]; count: number }>('/jobs/search-nearby-gigsters', req)),
+  },
+  merchants: {
+    search: (params: CatalogSearchParams) => data(http.get<Page<MerchantDTO>>('/merchants', { params })),
+    getById: (id: number) => data(http.get<MerchantDTO>(`/merchants/${id}`)),
+    mine: () => data(http.get<MerchantDTO | null>('/merchants/me')),
+    create: (req: MerchantProfileRequest) => data(http.post<MerchantDTO>('/merchants', req)),
+    update: (id: number, req: MerchantProfileRequest) => data(http.put<MerchantDTO>(`/merchants/${id}`, req)),
+    remove: (id: number) => data(http.delete<void>(`/merchants/${id}`)),
+    addProduct: (id: number, req: MerchantProductRequest) =>
+      data(http.post<MerchantProductDTO>(`/merchants/${id}/products`, req)),
+    updateProduct: (id: number, productId: number, req: MerchantProductRequest) =>
+      data(http.put<MerchantProductDTO>(`/merchants/${id}/products/${productId}`, req)),
+    removeProduct: (id: number, productId: number) =>
+      data(http.delete<void>(`/merchants/${id}/products/${productId}`)),
+    setProductStock: (id: number, productId: number, inStock: boolean) =>
+      data(http.put<MerchantProductDTO>(`/merchants/${id}/products/${productId}/stock`, { inStock })),
+  },
+  serviceProviders: {
+    search: (params: CatalogSearchParams) => data(http.get<Page<ServiceProviderDTO>>('/service-providers', { params })),
+    getById: (id: number) => data(http.get<ServiceProviderDTO>(`/service-providers/${id}`)),
+    mine: () => data(http.get<ServiceProviderDTO | null>('/service-providers/me')),
+    create: (req: ServiceProviderProfileRequest) => data(http.post<ServiceProviderDTO>('/service-providers', req)),
+    update: (id: number, req: ServiceProviderProfileRequest) =>
+      data(http.put<ServiceProviderDTO>(`/service-providers/${id}`, req)),
+    remove: (id: number) => data(http.delete<void>(`/service-providers/${id}`)),
+    addPackage: (id: number, req: ServicePackageRequest) =>
+      data(http.post<ServicePackageDTO>(`/service-providers/${id}/packages`, req)),
+    updatePackage: (id: number, packageId: number, req: ServicePackageRequest) =>
+      data(http.put<ServicePackageDTO>(`/service-providers/${id}/packages/${packageId}`, req)),
+    removePackage: (id: number, packageId: number) =>
+      data(http.delete<void>(`/service-providers/${id}/packages/${packageId}`)),
+    setPackageActive: (id: number, packageId: number, isActive: boolean) =>
+      data(http.put<ServicePackageDTO>(`/service-providers/${id}/packages/${packageId}/active`, { isActive })),
   },
   appeals: {
     submit: (reportId, req) => data(http.post<AppealDTO>(`/reports/${reportId}/appeal`, req)),
@@ -167,6 +218,16 @@ const springBootApi: KantoApi = {
     gig: (id: number) => data(http.get<AdminGigDTO>(`/admin/gigs/${id}`)),
     cancelGig: (id) => data(http.patch<AdminGigDTO>(`/admin/gigs/${id}/cancel`)),
     users: (params: AdminUserSearchParams) => data(http.get<Page<AdminUserDTO>>('/admin/users', { params })),
+    merchants: (params: AdminCatalogPartnerSearchParams) =>
+      data(http.get<Page<AdminCatalogPartnerDTO>>('/admin/merchants', { params })),
+    merchant: (id: number) => data(http.get<AdminCatalogPartnerDTO>(`/admin/merchants/${id}`)),
+    moderateMerchant: (id: number, req: UpdateAdminCatalogModerationRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/merchants/${id}/moderation`, req)),
+    serviceProviders: (params: AdminCatalogPartnerSearchParams) =>
+      data(http.get<Page<AdminCatalogPartnerDTO>>('/admin/service-providers', { params })),
+    serviceProvider: (id: number) => data(http.get<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}`)),
+    moderateServiceProvider: (id: number, req: UpdateAdminCatalogModerationRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}/moderation`, req)),
     setUserStatus: (id, enabled) =>
       data(http.patch<AdminUserDTO>(`/admin/users/${id}/status`, { enabled })),
     adjustGigCoins: (id, req: AdjustGigCoinsRequest) =>

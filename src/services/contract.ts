@@ -5,6 +5,8 @@ import type {
   AdjustGigCoinsRequest,
   AdminApplicationDTO,
   AdminApplicationSearchParams,
+  AdminCatalogPartnerDTO,
+  AdminCatalogPartnerSearchParams,
   AdminGigDTO,
   AdminGigSearchParams,
   AdminOverviewDTO,
@@ -18,6 +20,17 @@ import type {
   CreateApplicationRequest,
   CreateChatReportRequest,
   CreateJobPostRequest,
+  CreateMerchantGigRequest,
+  CreateServiceGigRequest,
+  MerchantDTO,
+  MerchantProductDTO,
+  MerchantProductRequest,
+  MerchantProfileRequest,
+  CatalogSearchParams,
+  ServiceProviderDTO,
+  ServiceProviderProfileRequest,
+  ServicePackageDTO,
+  ServicePackageRequest,
   CreateReviewRequest,
   ForgotPasswordRequest,
   JobPostDTO,
@@ -33,6 +46,7 @@ import type {
   SendMessageRequest,
   UpdateJobPostRequest,
   UpdateUserRequest,
+  UpdateAdminCatalogModerationRequest,
   UserDTO,
 } from '@/types'
 
@@ -65,6 +79,8 @@ export interface KantoApi {
     getById(id: number): Promise<JobPostDTO>
     /** POST /jobs */
     create(req: CreateJobPostRequest): Promise<JobPostDTO>
+    createFromMerchant(req: CreateMerchantGigRequest): Promise<JobPostDTO>
+    createFromService(req: CreateServiceGigRequest): Promise<JobPostDTO>
     /** PUT /jobs/{id}  (poster only) */
     update(id: number, req: UpdateJobPostRequest): Promise<JobPostDTO>
     /** GET /jobs/mine */
@@ -85,6 +101,30 @@ export interface KantoApi {
     reportNoShow(id: number): Promise<JobPostDTO>
     /** POST /jobs/search-nearby-gigsters */
     searchNearbyGigsters(req: SearchNearbyGigstersRequest): Promise<SearchNearbyGigstersResponse>
+  }
+  merchants: {
+    search(params: CatalogSearchParams): Promise<Page<MerchantDTO>>
+    getById(id: number): Promise<MerchantDTO>
+    mine(): Promise<MerchantDTO | null>
+    create(req: MerchantProfileRequest): Promise<MerchantDTO>
+    update(id: number, req: MerchantProfileRequest): Promise<MerchantDTO>
+    remove(id: number): Promise<void>
+    addProduct(id: number, req: MerchantProductRequest): Promise<MerchantProductDTO>
+    updateProduct(id: number, productId: number, req: MerchantProductRequest): Promise<MerchantProductDTO>
+    removeProduct(id: number, productId: number): Promise<void>
+    setProductStock(id: number, productId: number, inStock: boolean): Promise<MerchantProductDTO>
+  }
+  serviceProviders: {
+    search(params: CatalogSearchParams): Promise<Page<ServiceProviderDTO>>
+    getById(id: number): Promise<ServiceProviderDTO>
+    mine(): Promise<ServiceProviderDTO | null>
+    create(req: ServiceProviderProfileRequest): Promise<ServiceProviderDTO>
+    update(id: number, req: ServiceProviderProfileRequest): Promise<ServiceProviderDTO>
+    remove(id: number): Promise<void>
+    addPackage(id: number, req: ServicePackageRequest): Promise<ServicePackageDTO>
+    updatePackage(id: number, packageId: number, req: ServicePackageRequest): Promise<ServicePackageDTO>
+    removePackage(id: number, packageId: number): Promise<void>
+    setPackageActive(id: number, packageId: number, isActive: boolean): Promise<ServicePackageDTO>
   }
   /** POST /reports/{reportId}/appeal */
   appeals: {
@@ -131,6 +171,18 @@ export interface KantoApi {
     cancelGig(id: number): Promise<AdminGigDTO>
     /** GET /admin/users */
     users(params: AdminUserSearchParams): Promise<Page<AdminUserDTO>>
+    /** GET /admin/merchants */
+    merchants(params: AdminCatalogPartnerSearchParams): Promise<Page<AdminCatalogPartnerDTO>>
+    /** GET /admin/merchants/{id} */
+    merchant(id: number): Promise<AdminCatalogPartnerDTO>
+    /** PATCH /admin/merchants/{id}/moderation */
+    moderateMerchant(id: number, req: UpdateAdminCatalogModerationRequest): Promise<AdminCatalogPartnerDTO>
+    /** GET /admin/service-providers */
+    serviceProviders(params: AdminCatalogPartnerSearchParams): Promise<Page<AdminCatalogPartnerDTO>>
+    /** GET /admin/service-providers/{id} */
+    serviceProvider(id: number): Promise<AdminCatalogPartnerDTO>
+    /** PATCH /admin/service-providers/{id}/moderation */
+    moderateServiceProvider(id: number, req: UpdateAdminCatalogModerationRequest): Promise<AdminCatalogPartnerDTO>
     /** PATCH /admin/users/{id}/status */
     setUserStatus(id: number, enabled: boolean): Promise<AdminUserDTO>
     /** POST /admin/users/{id}/gigcoins */

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import {
   Calendar,
   Camera,
@@ -14,6 +15,8 @@ import {
   Send,
   ShieldAlert,
   Check,
+  Store,
+  Wrench,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSWRConfig } from 'swr'
@@ -26,7 +29,7 @@ import { Stars } from '@/components/rating'
 import { RequireAuth } from '@/components/require-auth'
 import { useAccent } from '@/context/AccentContext'
 import { UserAvatar } from '@/components/user-avatar'
-import { useUserReviews } from '@/hooks/use-api'
+import { useMyMerchant, useMyServiceProvider, useUserReviews } from '@/hooks/use-api'
 import { ME_KEY, useAuth } from '@/lib/auth'
 import { timeAgo, WEEKDAYS, CATEGORY_LABELS, formatMemberSince, RATE_TYPE_VIEW_LABELS, formatLocation } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -50,6 +53,8 @@ export function ProfilePage() {
 
 function ProfileContent() {
   const { user, signOut } = useAuth()
+  const { data: merchant } = useMyMerchant()
+  const { data: serviceProvider } = useMyServiceProvider()
   const { mutate } = useSWRConfig()
   const { accent, setAccent, presets } = useAccent()
   const [editing, setEditing] = useState(false)
@@ -168,6 +173,24 @@ function ProfileContent() {
       </section>
 
       <WorkPreferences user={user} />
+
+      <section aria-labelledby="catalog-profiles-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+        <h2 id="catalog-profiles-heading" className="text-sm font-bold">Merchant & service profiles</h2>
+        <Link to="/merchant-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+          <Store className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{merchant ? 'Manage merchant storefront' : 'Become a merchant'}</span>
+            <span className="block truncate text-xs text-muted-foreground">{merchant?.name ?? 'Set up a store and add products to the catalog.'}</span>
+          </span>
+        </Link>
+        <Link to="/service-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+          <Wrench className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{serviceProvider ? 'Manage service profile' : 'Offer home services'}</span>
+            <span className="block truncate text-xs text-muted-foreground">{serviceProvider?.name ?? 'Create a professional profile and service packages.'}</span>
+          </span>
+        </Link>
+      </section>
 
       <ContactCard user={user} />
 

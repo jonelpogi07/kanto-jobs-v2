@@ -6,10 +6,14 @@ import { ChatPage } from '@/pages/chat-page'
 import { ExplorePage } from '@/pages/explore-page'
 import { JobDetailsPage } from '@/pages/job-details-page'
 import { LoginPage } from '@/pages/login-page'
+import { MerchantDetailPage } from '@/pages/merchant-detail-page'
+import { MerchantDashboardPage } from '@/pages/merchant-dashboard-page'
 import { MessagesPage } from '@/pages/messages-page'
 import { MyGigsPage } from '@/pages/my-gigs-page'
 import { EditJobPage } from '@/pages/edit-job-page'
 import { ProfilePage } from '@/pages/profile-page'
+import { ServiceDetailPage } from '@/pages/service-detail-page'
+import { ServiceDashboardPage } from '@/pages/service-dashboard-page'
 import { NotFound } from '@/pages/not-found-page'
 
 const router = createBrowserRouter([
@@ -29,6 +33,28 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Navigate to="/explore" replace /> },
+      { path: '/merchants/:id', element: <MerchantDetailPage /> },
+      { path: '/services/:id', element: <ServiceDetailPage /> },
+      {
+        path: '/merchant-dashboard',
+        element: (
+          <RequireAuth title="Log in to manage your merchant profile">
+            <NonAdminOnly>
+              <MerchantDashboardPage />
+            </NonAdminOnly>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/service-dashboard',
+        element: (
+          <RequireAuth title="Log in to manage your service profile">
+            <NonAdminOnly>
+              <ServiceDashboardPage />
+            </NonAdminOnly>
+          </RequireAuth>
+        ),
+      },
       {
         path: '/explore',
         element: (

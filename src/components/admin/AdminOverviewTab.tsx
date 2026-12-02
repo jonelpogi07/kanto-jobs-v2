@@ -197,6 +197,32 @@ export function AdminOverviewTab({
           <ClickableStatCard label="Completed" value={data.completedGigs} tone="success" onClick={() => onSelectGigsFilter('COMPLETED')} />
           <ClickableStatCard label="Cancelled" value={data.cancelledGigs} onClick={() => onSelectGigsFilter('CANCELLED')} />
         </div>
+        <div className="grid grid-cols-2 gap-2">
+          <StatCard label="Merchant orders" value={data.merchantGigs} />
+          <StatCard label="Service bookings" value={data.serviceGigs} />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <SectionTitle>Partners &amp; Catalog</SectionTitle>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <StatCard label="Merchants" value={data.totalMerchants} tone="primary" />
+          <StatCard label="Active merchants" value={data.activeMerchants} tone="success" />
+          <StatCard label="Open stores" value={data.openMerchants} />
+          <StatCard
+            label="Merchants pending review"
+            value={data.pendingMerchants}
+            tone={data.pendingMerchants > 0 ? 'warning' : 'default'}
+          />
+          <StatCard label="Services" value={data.totalServiceProviders} tone="primary" />
+          <StatCard label="Active providers" value={data.activeServiceProviders} tone="success" />
+          <StatCard label="Verified providers" value={data.verifiedServiceProviders} />
+          <StatCard
+            label="Providers pending review"
+            value={data.pendingServiceProviders}
+            tone={data.pendingServiceProviders > 0 ? 'warning' : 'default'}
+          />
+        </div>
       </section>
 
       <section className="flex flex-col gap-2">

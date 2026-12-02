@@ -7,6 +7,8 @@ import type {
   JobTiming,
   PaymentMethod,
   GigsterRateType,
+  MerchantCategory,
+  ServiceCategory,
 } from '@/types'
 import {
   formatManilaDateTime,
@@ -25,6 +27,29 @@ export const CATEGORY_LABELS: Record<JobCategory, string> = {
 }
 
 export const CATEGORIES = Object.keys(CATEGORY_LABELS) as JobCategory[]
+
+export const MERCHANT_CATEGORY_LABELS: Record<MerchantCategory, string> = {
+  FOOD: 'Food',
+  DRINKS: 'Drinks',
+  RETAIL: 'Retail',
+  BAKERY: 'Bakery',
+  OTHER: 'Others',
+}
+
+export const MERCHANT_CATEGORIES = Object.keys(MERCHANT_CATEGORY_LABELS) as MerchantCategory[]
+
+export const SERVICE_CATEGORY_LABELS: Record<ServiceCategory, string> = {
+  PLUMBING: 'Plumbing',
+  AIRCON: 'Aircon',
+  ELECTRICAL: 'Electrical',
+  CLEANING: 'Cleaning',
+  CARPENTRY: 'Carpentry',
+  PAINTING: 'Painting',
+  APPLIANCE_REPAIR: 'Appliance Repair',
+  OTHER: 'Other',
+}
+
+export const SERVICE_CATEGORIES = Object.keys(SERVICE_CATEGORY_LABELS) as ServiceCategory[]
 
 /** Job-side compensation labels (UI copy for `CompensationType`). */
 export const COMPENSATION_TYPE_LABELS: Record<CompensationType, string> = {

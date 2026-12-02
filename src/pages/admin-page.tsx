@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PageHeader } from '@/components/layout/app-shell'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AdminOverviewTab } from '@/components/admin/AdminOverviewTab'
+import { AdminCatalogPartnersTab } from '@/components/admin/AdminCatalogPartnersTab'
 import { AdminApplicationsTab } from '@/components/admin/AdminApplicationsTab'
 import { AdminDisputesTab } from '@/components/admin/AdminDisputesTab'
 import { AdminGigsTab, type AdminGigsFilterState } from '@/components/admin/AdminGigsTab'
@@ -64,7 +65,7 @@ export function AdminPage() {
       <PageHeader
         title="Admin"
         action={
-          <span className="text-xs text-muted-foreground hidden sm:inline">Manage users, gigs & disputes</span>
+          <span className="text-xs text-muted-foreground hidden sm:inline">Manage users, gigs, partners & disputes</span>
         }
       />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-0">
@@ -84,6 +85,12 @@ export function AdminPage() {
             </TabsTrigger>
             <TabsTrigger value="users" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
               Users
+            </TabsTrigger>
+            <TabsTrigger value="merchants" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
+              Merchants
+            </TabsTrigger>
+            <TabsTrigger value="services" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
+              Services
             </TabsTrigger>
           </TabsList>
         </div>
@@ -106,6 +113,12 @@ export function AdminPage() {
         </TabsContent>
         <TabsContent value="users">
           <AdminUsersTab filters={usersFilters} onFiltersChange={setUsersFilters} />
+        </TabsContent>
+        <TabsContent value="merchants">
+          <AdminCatalogPartnersTab kind="merchants" />
+        </TabsContent>
+        <TabsContent value="services">
+          <AdminCatalogPartnersTab kind="service-providers" />
         </TabsContent>
       </Tabs>
     </>
