@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
 import type { JobTiming, PaymentMethod, ServiceProviderDTO } from '@/types'
+import { useSystemSettings } from '@/hooks/use-system-settings'
 
 export function BookServiceModal({
   open,
@@ -29,6 +30,8 @@ export function BookServiceModal({
   packageIds: number[]
 }) {
   const { user } = useAuth()
+  const { data: systemSettings } = useSystemSettings()
+  const catalogPostCost = systemSettings?.merchantServiceGigPostCost ?? 1
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
   const profileLocation = LOCATIONS.find((item) => item.barangay === user?.barangay && item.city === user?.city) ?? LOCATIONS[0]
@@ -133,12 +136,12 @@ export function BookServiceModal({
               </div>
               {paymentMethods.length === 0 ? <p className="text-xs text-destructive">Choose at least one payment method.</p> : null}
             </fieldset>
-            <p className="text-xs text-muted-foreground">This direct request is visible only to you, your selected service provider, and admins. Posting uses 1 GigCoin.</p>
+            <p className="text-xs text-muted-foreground">This direct request is visible only to you, your selected service provider, and admins. Posting uses {catalogPostCost} GigCoin{catalogPostCost !== 1 ? 's' : ''}.</p>
           </div>
           <div className="border-t border-border p-4">
-            <Button className="h-12 w-full font-bold" type="submit" disabled={submitting || paymentMethods.length === 0 || selected.length === 0 || user.gigCoins < 1}>
+            <Button className="h-12 w-full font-bold" type="submit" disabled={submitting || paymentMethods.length === 0 || selected.length === 0 || user.gigCoins < catalogPostCost}>
               {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-              {user.gigCoins < 1 ? 'Not enough GigCoins' : 'Send direct booking request'}
+              {user.gigCoins < catalogPostCost ? 'Not enough GigCoins' : 'Send direct booking request'}
             </Button>
           </div>
         </form>

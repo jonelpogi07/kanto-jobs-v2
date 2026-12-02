@@ -39,6 +39,9 @@ import type {
   ServiceProviderProfileRequest,
   UpdateAdminCatalogModerationRequest,
   UserDTO,
+  SystemSettingsDTO,
+  UpdateSystemSettingsRequest,
+  UpdateCompletionDeductionRequest,
 } from '@/types'
 import type { KantoApi } from './contract'
 import { ApiError, tokenStorage } from './token'
@@ -123,6 +126,9 @@ function mapRegisterRequest(req: RegisterRequest): {
 }
 
 const springBootApi: KantoApi = {
+  settings: {
+    get: () => data(http.get<SystemSettingsDTO>('/settings')),
+  },
   auth: {
     login: (req) => data(http.post<AuthResponse>('/auth/login', mapLoginRequest(req))).then(mapAuthResponse),
     register: (req) => data(http.post<AuthResponse>('/auth/register', mapRegisterRequest(req))).then(mapAuthResponse),
@@ -212,6 +218,13 @@ const springBootApi: KantoApi = {
   },
   admin: {
     overview: () => data(http.get<AdminOverviewDTO>('/admin/overview')),
+    getSettings: () => data(http.get<SystemSettingsDTO>('/admin/settings')),
+    updateSettings: (req: UpdateSystemSettingsRequest) =>
+      data(http.patch<SystemSettingsDTO>('/admin/settings', req)),
+    updateMerchantCompletionDeduction: (id: number, req: UpdateCompletionDeductionRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/merchants/${id}/completion-deduction`, req)),
+    updateServiceProviderCompletionDeduction: (id: number, req: UpdateCompletionDeductionRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}/completion-deduction`, req)),
     applications: (params: AdminApplicationSearchParams) =>
       data(http.get<Page<AdminApplicationDTO>>('/admin/applications', { params })),
     gigs: (params: AdminGigSearchParams) => data(http.get<Page<AdminGigDTO>>('/admin/gigs', { params })),

@@ -48,6 +48,9 @@ import type {
   UpdateUserRequest,
   UpdateAdminCatalogModerationRequest,
   UserDTO,
+  SystemSettingsDTO,
+  UpdateSystemSettingsRequest,
+  UpdateCompletionDeductionRequest,
 } from '@/types'
 
 /**
@@ -56,6 +59,9 @@ import type {
  * them is a one-line change in `api.ts`.
  */
 export interface KantoApi {
+  settings: {
+    get(): Promise<SystemSettingsDTO>
+  }
   auth: {
     /** POST /auth/login */
     login(req: LoginRequest): Promise<AuthResponse>
@@ -161,6 +167,10 @@ export interface KantoApi {
   admin: {
     /** GET /admin/overview */
     overview(): Promise<AdminOverviewDTO>
+    getSettings(): Promise<SystemSettingsDTO>
+    updateSettings(req: UpdateSystemSettingsRequest): Promise<SystemSettingsDTO>
+    updateMerchantCompletionDeduction(id: number, req: UpdateCompletionDeductionRequest): Promise<AdminCatalogPartnerDTO>
+    updateServiceProviderCompletionDeduction(id: number, req: UpdateCompletionDeductionRequest): Promise<AdminCatalogPartnerDTO>
     /** GET /admin/applications */
     applications(params: AdminApplicationSearchParams): Promise<Page<AdminApplicationDTO>>
     /** GET /admin/gigs */

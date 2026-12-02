@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { LocationSelect } from '@/components/ui/location-select'
 import { useRefreshAll } from '@/hooks/use-api'
+import { useSystemSettings } from '@/hooks/use-system-settings'
 import { useAuth } from '@/lib/auth'
 import { RequireAuth } from '@/components/require-auth'
 import { LOCATIONS } from '@/lib/locations'
@@ -75,6 +76,8 @@ export function PostJobModalContent() {
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
   const { user } = useAuth()
+  const { data: systemSettings } = useSystemSettings()
+  const standardPostCost = systemSettings?.standardGigPostCost ?? 1
 
   const [currentStep, setCurrentStep] = useState<StepId>('details')
   const [title, setTitle] = useState('')
@@ -139,7 +142,7 @@ export function PostJobModalContent() {
   }
   const hasErrors = Object.values(errors).some(Boolean)
   const userGigCoins = user?.gigCoins ?? 0
-  const hasInsufficientCoins = userGigCoins < 1
+  const hasInsufficientCoins = userGigCoins < standardPostCost
 
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep)
 
@@ -480,6 +483,7 @@ export function PostJobModalContent() {
             isNegotiable={isNegotiable}
             userGigCoins={userGigCoins}
             hasInsufficientCoins={hasInsufficientCoins}
+            postingCost={standardPostCost}
           />
         )}
       </form>
@@ -578,7 +582,7 @@ export function PostJobModalContent() {
                   <span className="flex items-center gap-2 p-3 rounded-xl bg-muted/50 border border-border">
                     <Coins className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
                     <span className="block">
-                      <span className="block font-medium">Do you want to publish your gig post? <strong>(1 GigCoin)</strong></span>
+                      <span className="block font-medium">Do you want to publish your gig post? <strong>({standardPostCost} GigCoin{standardPostCost !== 1 ? 's' : ''})</strong></span>
                       <span className="block text-xs text-muted-foreground">
                         Your balance: <strong>{userGigCoins} GigCoin{userGigCoins !== 1 ? 's' : ''}</strong>
                         {hasInsufficientCoins && <span className="text-destructive ml-2">(Insufficient balance)</span>}
@@ -1044,6 +1048,7 @@ function StepReview({
   isNegotiable,
   userGigCoins,
   hasInsufficientCoins,
+  postingCost,
 }: {
   title: string
   category: JobCategory
@@ -1060,6 +1065,7 @@ function StepReview({
   isNegotiable: boolean
   userGigCoins: number
   hasInsufficientCoins: boolean
+  postingCost: number
 }) {
   const loc = LOCATIONS.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? LOCATIONS[0]
   const compensationLabel = compensationType === 'HOURLY' ? `${formatPeso(amount)}/hr` : formatPeso(amount)
@@ -1138,23 +1144,23 @@ function StepReview({
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Posting fee</span>
-            <span className="font-medium text-foreground">1 GigCoin</span>
+            <span className="font-medium text-foreground">{postingCost} GigCoin{postingCost !== 1 ? 's' : ''}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Total</span>
-            <span className="font-semibold text-foreground">1 GigCoin</span>
+            <span className="font-semibold text-foreground">{postingCost} GigCoin{postingCost !== 1 ? 's' : ''}</span>
           </div>
           <div className="border-t border-border pt-2 flex justify-between">
             <span className="text-muted-foreground">Balance after posting</span>
             <span className="font-bold text-foreground">
-              {userGigCoins - 1} GigCoin{userGigCoins - 1 !== 1 ? 's' : ''}
+              {userGigCoins - postingCost} GigCoin{userGigCoins - postingCost !== 1 ? 's' : ''}
             </span>
           </div>
         </div>
         {hasInsufficientCoins && (
           <p className="text-sm text-destructive flex items-center gap-1.5">
             <AlertCircle className="size-4" aria-hidden="true" />
-            Insufficient GigCoins balance. You need at least 1 GigCoin to post.
+            Insufficient GigCoins balance. You need at least {postingCost} GigCoin{postingCost !== 1 ? 's' : ''} to post.
           </p>
         )}
       </div>

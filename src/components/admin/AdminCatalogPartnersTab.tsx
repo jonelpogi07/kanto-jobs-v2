@@ -4,6 +4,7 @@ import { useSWRConfig } from 'swr'
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAdminCatalogPartner, useAdminCatalogPartners } from '@/hooks/use-admin-api'
 import { MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORY_LABELS } from '@/lib/format'
@@ -45,6 +46,26 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
   useEffect(() => {
     setPage(0)
   }, [debouncedQuery, reviewFilter])
+
+  async function updateCompletionDeduction(partner: AdminCatalogPartnerDTO, value: number) {
+    const deduction = Math.max(0, Math.min(1000, value))
+    setBusyId(partner.id)
+    try {
+      if (kind === 'merchants') {
+        await api.admin.updateMerchantCompletionDeduction(partner.id, { completionGigCoinsDeduction: deduction })
+      } else {
+        await api.admin.updateServiceProviderCompletionDeduction(partner.id, { completionGigCoinsDeduction: deduction })
+      }
+      toast.success('Completion deduction updated')
+      await Promise.all([mutatePartners(), mutateDetails()])
+    } catch (cause) {
+      toast.error('Could not update completion deduction', {
+        description: cause instanceof Error ? cause.message : 'Please try again.',
+      })
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   async function updateModeration(partner: AdminCatalogPartnerDTO, update: Partial<UpdateAdminCatalogModerationRequest>) {
     setBusyId(partner.id)
@@ -194,6 +215,26 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
 
                 {expanded ? (
                   <section className="space-y-2 border-t border-border pt-3" aria-label={`${partner.name} catalog`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 p-3">
+                      <div>
+                        <Label className="text-xs">Completion Deduction (GigCoins)</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Balance: {(details?.gigCoinsBalance ?? partner.gigCoinsBalance ?? 0).toLocaleString()} GigCoins
+                        </p>
+                      </div>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="1000"
+                        className="w-24"
+                        value={details?.completionGigCoinsDeduction ?? partner.completionGigCoinsDeduction ?? 0}
+                        disabled={busyId === partner.id}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (Number.isFinite(value)) void updateCompletionDeduction(partner, value)
+                        }}
+                      />
+                    </div>
                     <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       {catalogLabel} ({details?.catalogItemCount ?? partner.catalogItemCount})
                     </h3>

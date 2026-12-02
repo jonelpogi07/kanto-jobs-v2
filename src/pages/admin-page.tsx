@@ -9,6 +9,7 @@ import { AdminGigsTab, type AdminGigsFilterState } from '@/components/admin/Admi
 import { AdminUsersTab, type AdminUsersFilterState } from '@/components/admin/AdminUsersTab'
 import type { AdminGigsShortcut, AdminUsersShortcut, ApplicationStatus, ReportStatus } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab'
 
 export function AdminPage() {
   const [activeTab, setActiveTab] = useState('overview')
@@ -92,6 +93,9 @@ export function AdminPage() {
             <TabsTrigger value="services" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
               Services
             </TabsTrigger>
+            <TabsTrigger value="settings" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
+              Settings
+            </TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="overview">
@@ -119,6 +123,9 @@ export function AdminPage() {
         </TabsContent>
         <TabsContent value="services">
           <AdminCatalogPartnersTab kind="service-providers" />
+        </TabsContent>
+        <TabsContent value="settings">
+          <AdminSettingsTab />
         </TabsContent>
       </Tabs>
     </>

@@ -22,6 +22,7 @@ import { MerchantCard } from '@/components/merchant/merchant-card'
 import { MerchantCardSkeleton } from '@/components/merchant/merchant-card-skeleton'
 import { ServiceCard } from '@/components/service/service-card'
 import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
+import { useSystemSettings } from '@/hooks/use-system-settings'
 
 type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
 
@@ -63,7 +64,12 @@ function CatalogCategoryPills<Category extends string>({
 
 export function ExplorePage() {
   const { user } = useAuth()
+  const { data: systemSettings } = useSystemSettings()
   const [tab, setTab] = useState<ExploreTab>('gigs')
+  useEffect(() => {
+    if (tab === 'merchant' && systemSettings?.merchantsEnabled === false) setTab('gigs')
+    if (tab === 'services' && systemSettings?.servicesEnabled === false) setTab('gigs')
+  }, [tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled])
   const [queries, setQueries] = useState<Record<ExploreTab, string>>({
     gigs: '',
     gigsters: '',
@@ -323,9 +329,9 @@ setAppsByGig(map)
           {([
             { id: 'gigs', label: 'Gigs', Icon: Briefcase },
             { id: 'gigsters', label: 'Gigsters', Icon: Users },
-            { id: 'merchant', label: 'Merchant', Icon: Store },
-            { id: 'services', label: 'Services', Icon: Wrench },
-          ] as const).map(({ id, label, Icon }) => (
+            ...(systemSettings?.merchantsEnabled !== false ? [{ id: 'merchant' as const, label: 'Merchant', Icon: Store }] : []),
+            ...(systemSettings?.servicesEnabled !== false ? [{ id: 'services' as const, label: 'Services', Icon: Wrench }] : []),
+          ]).map(({ id, label, Icon }) => (
             <button
               key={id}
               type="button"

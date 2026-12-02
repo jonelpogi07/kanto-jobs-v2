@@ -778,11 +778,35 @@ export interface AdminCatalogPartnerDTO {
   catalogItemCount: number
   createdAt: string
   catalogItems: AdminCatalogItemDTO[]
+  completionGigCoinsDeduction: number
+  gigCoinsBalance: number
 }
 
 export interface UpdateAdminCatalogModerationRequest {
   isVerified: boolean
   isActive: boolean
+}
+
+export interface SystemSettingsDTO {
+  newAccountFreeGigCoins: number
+  standardGigPostCost: number
+  merchantServiceGigPostCost: number
+  merchantsEnabled: boolean
+  servicesEnabled: boolean
+  updatedAt: string
+  updatedBy: string | null
+}
+
+export interface UpdateSystemSettingsRequest {
+  newAccountFreeGigCoins?: number
+  standardGigPostCost?: number
+  merchantServiceGigPostCost?: number
+  merchantsEnabled?: boolean
+  servicesEnabled?: boolean
+}
+
+export interface UpdateCompletionDeductionRequest {
+  completionGigCoinsDeduction: number
 }
 
 export interface AdminReportSearchParams {
