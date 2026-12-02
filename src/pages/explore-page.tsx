@@ -203,12 +203,12 @@ setAppsByGig(map)
       return scoreB - scoreA
     }), [gigsters, category, needle, gigsterSort, GLOBAL_MEAN_RATING])
 
-  const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = [
+  const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = ([
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },
     { id: 'gigsters', label: 'Gigsters', Icon: Users },
     { id: 'merchant', label: 'Merchant', Icon: Store },
     { id: 'services', label: 'Services', Icon: Wrench },
-  ].filter(({ id }) =>
+  ] satisfies { id: ExploreTab; label: string; Icon: typeof Briefcase }[]).filter(({ id }) =>
     (id !== 'merchant' || systemSettings?.merchantsEnabled !== false) &&
     (id !== 'services' || systemSettings?.servicesEnabled !== false),
   )
