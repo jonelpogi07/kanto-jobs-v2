@@ -77,7 +77,7 @@ export function JobDetailsPage() {
   if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
-        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
         <span className="sr-only">Loading gig</span>
       </div>
     )
@@ -102,18 +102,20 @@ export function JobDetailsPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-2 backdrop-blur">
-        <Button variant="ghost" size="icon-lg" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/explore'))} aria-label="Back">
-          <ArrowLeft aria-hidden="true" />
-          <span className="sr-only">Back</span>
-        </Button>
-        <span className="truncate text-sm font-semibold">{CATEGORY_LABELS[job.category]}</span>
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur">
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon-lg" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/explore'))} aria-label="Back">
+            <ArrowLeft aria-hidden="true" />
+            <span className="sr-only">Back</span>
+          </Button>
+          <span className="truncate text-sm font-semibold">{CATEGORY_LABELS[job.category]}</span>
+        </div>
         <div className="shrink-0">
           <ThemeToggle variant="icon" className="shrink-0" />
         </div>
       </header>
 
-      <article className="flex flex-col gap-5 px-4 pt-4 pb-28">
+      <article className="flex flex-col gap-6 px-4 pt-4 pb-28">
         <div className="flex flex-col gap-3 relative">
           <div className="flex flex-wrap items-center gap-2">
             <UrgencyBadge timing={job.timing} />
@@ -121,16 +123,16 @@ export function JobDetailsPage() {
             <span className="text-xs text-muted-foreground">{`Posted ${timeAgo(job.createdAt)}`}</span>
           </div>
           <h1 className="text-balance text-2xl leading-tight font-extrabold">{job.title}</h1>
-          <div className="flex items-end justify-between gap-3 rounded-2xl bg-success-soft p-4">
+          <div className="flex items-end justify-between gap-3 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
             <div>
-              <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+              <p className="text-xs font-semibold text-[var(--accent-ink)] dark:text-[var(--accent-ink)]">
                 {COMPENSATION_TYPE_LABELS[job.compensationType]}
               </p>
-              <p className="text-3xl font-extrabold text-success dark:text-emerald-400">{formatPay(job.amount, job.compensationType)}</p>
+              <p className="text-3xl font-extrabold text-[var(--accent-ink)]">{formatPay(job.amount, job.compensationType)}</p>
               {job.isNegotiable && <NegotiableBadge className="mt-2" />}
             </div>
             <div className="flex flex-col items-end gap-1">
-              <span className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">Paid via</span>
+              <span className="text-[11px] font-medium text-[var(--accent-ink)] dark:text-[var(--accent-ink)]">Paid via</span>
               <div className="flex gap-1">
                 {job.paymentMethods.map((m) => (
                   <PaymentPill key={m} method={m} />
@@ -139,23 +141,6 @@ export function JobDetailsPage() {
             </div>
           </div>
         </div>
-
-        {job.images.length > 0 && (
-          <section aria-labelledby="photos-heading" className="flex flex-col gap-3">
-            <h2 id="photos-heading" className="text-sm font-bold">Gig photos</h2>
-            <div className="grid grid-cols-2 gap-3 w-full" role="region" aria-label="Gig photos">
-              {job.images.map((src, i) => (
-                <img
-                  key={i}
-                  src={src}
-                  alt={`Gig photo ${i + 1}`}
-                  onClick={() => setLightbox(i)}
-                  className="cursor-pointer aspect-square w-full rounded-xl object-cover border border-border bg-secondary"
-                />
-              ))}
-            </div>
-          </section>
-        )}
 
         <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4">
           <InfoRow icon={CalendarDays} label="Schedule" value={formatSchedule(job)} />
@@ -175,6 +160,23 @@ export function JobDetailsPage() {
           </h2>
           <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">{job.description}</p>
         </section>
+
+        {job.images.length > 0 && (
+          <section aria-labelledby="photos-heading" className="flex flex-col gap-3">
+            <h2 id="photos-heading" className="text-sm font-bold">Gig photos</h2>
+            <div className="grid grid-cols-2 gap-3 w-full" role="region" aria-label="Gig photos">
+              {job.images.map((src, i) => (
+                <img
+                  key={i}
+                  src={src}
+                  alt={`Gig photo ${i + 1}`}
+                  onClick={() => setLightbox(i)}
+                  className="cursor-pointer aspect-square w-full rounded-xl object-cover border border-border bg-secondary"
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
         <section aria-labelledby="poster-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
           <h2 id="poster-heading" className="text-xs font-semibold text-muted-foreground">
@@ -355,7 +357,7 @@ function StickyAction({
 function InfoRow({ icon: Icon, label, value }: { icon: typeof MapPin; label: string; value: string }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-[var(--accent-ink)]">
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">

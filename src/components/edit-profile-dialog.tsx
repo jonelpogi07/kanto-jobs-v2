@@ -295,7 +295,7 @@ export function EditProfileDialog({
                   onClick={() => setSkills((current) => (
                     current.includes(c) || current.length >= CATEGORIES.length ? current : [...current, c]
                   ))}
-                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs font-medium text-muted-foreground hover:border-[var(--accent-ink)] hover:text-[var(--accent-ink)] disabled:opacity-50"
                 >
                   <Plus className="size-3" aria-hidden="true" />
                   {CATEGORY_LABELS[c]}
@@ -355,7 +355,7 @@ export function EditProfileDialog({
                 className={cn(
                   'shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                   anytimeActive
-                    ? 'border-orange-200 bg-orange-50 text-orange-600'
+                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                     : 'border-border bg-card text-muted-foreground hover:border-foreground/30',
                 )}
                 aria-pressed={anytimeActive}

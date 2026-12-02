@@ -30,7 +30,7 @@ type AdminOverviewTabProps = {
 const APPLICATION_STATUS_CARD_STYLES: Record<ApplicationStatus, string> = {
   INVITED: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/40 dark:bg-blue-900/20 dark:text-blue-300',
   PENDING: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-200',
-  SCREENING: 'border-primary/20 bg-primary-soft text-orange-800 dark:text-orange-300',
+  SCREENING: 'border-primary/20 bg-primary-soft text-[var(--accent-ink)]',
   ACCEPTED: 'border-success/20 bg-success-soft text-emerald-800 dark:text-emerald-300',
   REJECTED: 'border-red-200 bg-red-50 text-red-800 dark:border-red-800/40 dark:bg-red-900/20 dark:text-red-300',
   CANCELLED: 'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300',

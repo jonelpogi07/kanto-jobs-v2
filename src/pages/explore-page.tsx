@@ -269,7 +269,7 @@ setAppsByGig(map)
                   : `${jobs.length} gigs nearby`}
             </h2>
             {urgentCount > 0 ? (
-              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-[var(--accent-ink)]">
                 {`⚡ ${urgentCount} urgent today`}
               </span>
             ) : null}
@@ -315,7 +315,7 @@ setAppsByGig(map)
                 onClick={() => setSortOpen((o) => !o)}
                 className={cn(
                   'flex h-10 max-w-[58vw] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border border-border bg-card px-3 text-xs font-medium text-foreground outline-none transition-colors hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30',
-                  sortOpen && 'border-primary/50 bg-primary/5 text-primary',
+                  sortOpen && 'border-primary/50 bg-primary/5 text-[var(--accent-ink)]',
                 )}
                 aria-label="Sort gigsters"
                 aria-haspopup="listbox"
@@ -346,7 +346,7 @@ setAppsByGig(map)
                         }}
                         className={cn(
                           'flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-medium transition-colors hover:bg-secondary',
-                          active && 'bg-primary/10 text-primary',
+                          active && 'bg-primary/10 text-[var(--accent-ink)]',
                         )}
                       >
                         <span>{opt.label}</span>
@@ -369,7 +369,7 @@ setAppsByGig(map)
               {filteredGigsters.map((g) => (
                 <li key={g.id} className="rounded-2xl border border-border bg-card p-4">
                   <div className="flex items-start gap-3">
-                    <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary shrink-0">
+                    <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-[var(--accent-ink)] shrink-0">
                       {initials(g.fullName)}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -483,8 +483,8 @@ setAppsByGig(map)
                               <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">{badge}</span>
                             ) : null}
                             {invitingGigId === gig.id && (
-                              <span className="flex items-center gap-1.5 text-xs font-medium text-primary">
-                                <span className="size-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
+                              <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--accent-ink)]">
+                                <span className="size-3.5 animate-spin rounded-full border-2 border-[var(--accent-ink)] border-t-transparent" aria-hidden="true" />
                                 Inviting...
                               </span>
                             )}

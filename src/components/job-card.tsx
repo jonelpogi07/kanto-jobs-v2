@@ -35,7 +35,7 @@ export function JobCard({ job }: { job: JobPostDTO }) {
           )}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-muted-foreground">{CATEGORY_LABELS[job.category]}</p>
-            <h3 className="mt-0.5 line-clamp-2 text-pretty text-base leading-snug font-bold break-words text-foreground [overflow-wrap:anywhere] group-hover:text-primary">
+            <h3 className="mt-0.5 line-clamp-2 text-pretty text-base leading-snug font-bold break-words text-foreground [overflow-wrap:anywhere] group-hover:text-[var(--accent-ink)]">
               {job.title}
             </h3>
           </div>
@@ -50,7 +50,7 @@ export function JobCard({ job }: { job: JobPostDTO }) {
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <MapPin className="size-3.5 text-primary dark:text-orange-400" aria-hidden="true" />
+            <MapPin className="size-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
             {job.barangay}, {job.city.split(',')[0]}
           </span>
           <div className="flex gap-1">

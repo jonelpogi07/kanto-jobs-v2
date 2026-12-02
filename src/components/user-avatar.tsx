@@ -2,7 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cn, initials } from '@/lib/utils'
 
 const PALETTE = [
-  'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
+  'bg-[var(--accent-soft)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]',
   'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
   'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400',
   'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',

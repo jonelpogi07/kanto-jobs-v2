@@ -31,7 +31,7 @@ export function UrgencyBadge({ timing, className }: { timing: JobTiming; classNa
 }
 
 const PAYMENT_STYLES: Record<PaymentMethod, string> = {
-  CASH: 'border-success/30 bg-success-soft text-emerald-700 dark:text-emerald-300',
+  CASH: 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)] dark:border-[var(--accent-border)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]',
   GCASH: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-900/20 dark:text-blue-400',
   MAYA: 'border-emerald-200 bg-white text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-900/20 dark:text-emerald-400',
 }
@@ -47,7 +47,7 @@ export function VerifiedBadge({ compact = false }: { compact?: boolean }) {
     )
   }
   return (
-    <span className={cn(pill, 'bg-success-soft text-emerald-700 dark:text-emerald-300')}>
+    <span className={cn(pill, 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)] dark:border-[var(--accent-border)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]')}>
       <BadgeCheck className="size-3.5" aria-hidden="true" />
       Phone Verified
     </span>
@@ -55,9 +55,9 @@ export function VerifiedBadge({ compact = false }: { compact?: boolean }) {
 }
 
 const JOB_STATUS_STYLES: Record<JobStatus, string> = {
-  OPEN: 'bg-primary-soft text-orange-700 dark:text-orange-300',
+  OPEN: 'bg-primary-soft text-[var(--accent-ink)]',
   IN_PROGRESS: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
-  COMPLETED: 'bg-success-soft text-emerald-700 dark:text-emerald-300',
+  COMPLETED: 'bg-primary-soft text-[var(--accent-ink)]',
   CANCELLED: 'bg-secondary text-muted-foreground',
 }
 
@@ -66,7 +66,7 @@ export function JobStatusBadge({ status }: { status: JobStatus }) {
 }
 
 const APP_STATUS_STYLES: Record<ApplicationStatus, string> = {
-  INVITED: 'bg-primary-soft text-orange-700 dark:text-orange-300',
+  INVITED: 'bg-primary-soft text-[var(--accent-ink)]',
   PENDING: 'bg-secondary text-foreground',
   SCREENING: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
   ACCEPTED: 'bg-success text-white',
@@ -91,7 +91,7 @@ export function NegotiableBadge({ className }: { className?: string }) {
     <span
       className={cn(
         pill,
-        'border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/30 dark:bg-amber-900/10 dark:text-amber-300',
+        'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)] dark:border-[var(--accent-border)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]',
         className,
       )}
       aria-label="Negotiable rate"

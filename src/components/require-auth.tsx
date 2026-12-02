@@ -15,7 +15,7 @@ export function RequireAuth({ children, title }: { children: React.ReactNode; ti
   if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
-        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
         <span className="sr-only">Loading</span>
       </div>
     )
@@ -24,7 +24,7 @@ export function RequireAuth({ children, title }: { children: React.ReactNode; ti
   if (!isAuthenticated) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+        <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-[var(--accent-ink)]">
           <LockKeyhole className="size-6" aria-hidden="true" />
         </span>
         <div>
@@ -61,7 +61,7 @@ export function AdminOnly({ children }: { children: React.ReactNode }) {
   if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
-        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
         <span className="sr-only">Loading</span>
       </div>
     )
@@ -80,7 +80,7 @@ export function NonAdminOnly({ children }: { children: React.ReactNode }) {
   if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
-        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
         <span className="sr-only">Loading</span>
       </div>
     )

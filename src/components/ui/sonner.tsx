@@ -36,7 +36,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           closeButton: "size-7 rounded-full border border-border/80 bg-background/80 text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground",
           actionButton: "h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground",
           cancelButton: "h-8 rounded-lg bg-muted px-3 text-xs font-semibold text-foreground",
-          success: "!border-primary/30 !bg-primary-soft/40 !text-foreground [&>svg]:text-primary [&_[data-close-button]]:text-foreground [&_[data-close-button]]:border-border [&_[data-close-button]]:bg-background",
+          success: "!border-primary/30 !bg-primary-soft/40 !text-foreground [&>svg]:text-[var(--accent-ink)] [&_[data-close-button]]:text-foreground [&_[data-close-button]]:border-border [&_[data-close-button]]:bg-background",
           error: "!border-red-200/80",
           warning: "!border-amber-200/80",
           info: "!border-sky-200/80",

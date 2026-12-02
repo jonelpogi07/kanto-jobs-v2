@@ -60,7 +60,7 @@ export function AdminFiltersSheet({
         aria-expanded={open}
         className={cn(
           'relative flex h-11 shrink-0 items-center justify-center rounded-2xl border bg-card text-foreground outline-none transition-colors hover:bg-primary/5 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30',
-          activeCount > 0 ? 'border-primary/50 text-primary' : 'border-border',
+          activeCount > 0 ? 'border-[var(--accent-ink)] text-[var(--accent-ink)]' : 'border-border',
           labeledTrigger ? 'w-full justify-start gap-2 px-3' : 'w-11',
         )}
       >
@@ -68,7 +68,7 @@ export function AdminFiltersSheet({
         {labeledTrigger ? <span className="text-sm font-semibold">Filters</span> : null}
         {activeCount > 0 ? (
           labeledTrigger ? (
-            <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+            <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-[var(--accent-ink)]">
               {activeCount} active
             </span>
           ) : (

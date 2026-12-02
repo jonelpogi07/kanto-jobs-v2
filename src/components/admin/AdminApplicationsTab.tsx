@@ -22,7 +22,7 @@ const formatApplicationTimestamp = (value: string | null | undefined) =>
   formatManilaDateTime(value, { dateStyle: 'medium', timeStyle: 'short' })
 
 const APPLICATION_BADGE_STYLES: Record<ApplicationStatus, string> = {
-  INVITED: 'bg-primary-soft text-orange-700 dark:text-orange-300',
+  INVITED: 'bg-primary-soft text-[var(--accent-ink)]',
   PENDING: 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300',
   SCREENING: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
   ACCEPTED: 'bg-success-soft text-emerald-700 dark:text-emerald-300',

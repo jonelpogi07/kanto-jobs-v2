@@ -71,13 +71,13 @@ export function ReportNoShowModal({
                 onClick={() => setReason(r)}
                 className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                   selected
-                    ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-300'
-                    : 'border-border bg-card text-foreground hover:border-orange-300'
+                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]'
+                    : 'border-border bg-card text-foreground hover:border-[var(--accent-primary)]'
                 }`}
               >
                 <span>{r}</span>
                 {selected ? (
-                  <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-bold text-white">Selected</span>
+                  <span className="rounded-full bg-[var(--accent-primary)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-foreground)]">Selected</span>
                 ) : null}
               </button>
             )

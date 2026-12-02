@@ -72,7 +72,7 @@ export function MyGigsPage() {
 function Loading() {
   return (
     <div className="flex justify-center py-12" role="status">
-      <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+      <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
       <span className="sr-only">Loading</span>
     </div>
   )
@@ -276,13 +276,13 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
           </p>
         )}
         <div className="flex items-center gap-2">
-          <Link to={`/jobs/${job.id}`} className="font-bold leading-snug hover:text-primary">
+          <Link to={`/jobs/${job.id}`} className="font-bold leading-snug hover:text-[var(--accent-ink)]">
             {job.title}
           </Link>
           {job.status === 'OPEN' && (
             <Link
               to={`/jobs/${job.id}/edit`}
-              className="text-xs font-medium text-muted-foreground hover:text-primary underline underline-offset-4"
+              className="text-xs font-medium text-muted-foreground hover:text-[var(--accent-ink)] underline underline-offset-4"
               aria-label={`Edit ${job.title}`}
             >
               Edit
@@ -808,7 +808,7 @@ function AppliedTab() {
               {app.job ? (
                 <>
                    <div className="flex items-center gap-2">
-                      <Link to={`/jobs/${app.job.id}`} className="font-bold leading-snug hover:text-primary">
+                      <Link to={`/jobs/${app.job.id}`} className="font-bold leading-snug hover:text-[var(--accent-ink)]">
                         {app.job.title}
                       </Link>
                     </div>

@@ -159,7 +159,7 @@ function ChatConversation() {
   if (threadsLoading && !threads) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
-        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
         <span className="sr-only">Loading conversation</span>
       </div>
     )
@@ -169,7 +169,7 @@ function ChatConversation() {
     if (checking || threadExists === null) {
       return (
         <div className="flex flex-1 items-center justify-center" role="status">
-          <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+          <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
           <span className="sr-only">Loading conversation</span>
         </div>
       )
@@ -182,7 +182,7 @@ function ChatConversation() {
             <p className="text-sm text-muted-foreground">{lookupError}</p>
             <div className="flex gap-2">
               <Button onClick={retry}>Retry</Button>
-              <Link to="/messages" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+              <Link to="/messages" className="text-sm font-semibold text-[var(--accent-ink)] underline-offset-4 hover:underline">
                 Back to inbox
               </Link>
             </div>
@@ -191,7 +191,7 @@ function ChatConversation() {
           <>
             <p className="text-lg font-bold">Conversation not found</p>
             <p className="text-sm text-muted-foreground">It may have been removed or is no longer available.</p>
-            <Link to="/messages" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            <Link to="/messages" className="text-sm font-semibold text-[var(--accent-ink)] underline-offset-4 hover:underline">
               Back to inbox
             </Link>
           </>
@@ -253,41 +253,45 @@ function ChatConversation() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="z-10 flex shrink-0 flex-col border-b border-border bg-background">
-        <header className="flex h-16 shrink-0 items-center gap-2 px-2">
-          <Button variant="ghost" size="icon-lg" onClick={() => navigate('/messages')}>
-            <ArrowLeft aria-hidden="true" />
-            <span className="sr-only">Back to inbox</span>
-          </Button>
-          {isSystemThread ? (
-            <span className="flex size-9 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-              <AlertCircle className="size-5" aria-hidden="true" />
-            </span>
-          ) : (
-            <UserAvatar user={thread.otherUser} className="size-9" />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold">{isSystemThread ? 'System Notification' : thread.otherUser.fullName}</p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {isSystemThread ? 'System / Official Notice' : thread.otherUser.phoneVerified ? 'Phone verified' : 'KantoJobs member'}
-            </p>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-            <span className="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true" />
-            Live
-          </span>
-          {canQuickReport ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Quick Report"
-              title="Quick Report"
-              className="shrink-0 text-amber-700 hover:bg-amber-50 hover:text-amber-900 dark:text-amber-300 dark:hover:bg-amber-900/30"
-              onClick={() => setReportOpen(true)}
-            >
-              <ShieldAlert aria-hidden="true" />
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2 px-2">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon-lg" onClick={() => navigate('/messages')}>
+              <ArrowLeft aria-hidden="true" />
+              <span className="sr-only">Back to inbox</span>
             </Button>
-          ) : null}
+            {isSystemThread ? (
+              <span className="flex size-9 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                <AlertCircle className="size-5" aria-hidden="true" />
+              </span>
+            ) : (
+              <>
+                <UserAvatar user={thread.otherUser} className="size-9" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">{thread.otherUser.fullName}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {thread.otherUser.phoneVerified ? 'Phone verified' : 'KantoJobs member'}
+                  </p>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true" />
+                  Live
+                </span>
+              </>
+            )}
+            {canQuickReport ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Quick Report"
+                title="Quick Report"
+                className="shrink-0 text-amber-700 hover:bg-amber-50 hover:text-amber-900 dark:text-amber-300 dark:hover:bg-amber-900/30"
+                onClick={() => setReportOpen(true)}
+              >
+                <ShieldAlert aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
           <div className="shrink-0">
             <ThemeToggle variant="icon" className="shrink-0" />
           </div>
@@ -297,7 +301,7 @@ function ChatConversation() {
           <ApplicationStatusBadge status={thread.applicationStatus} />
           <Link
             to={`/jobs/${thread.jobId}`}
-            className="min-w-0 truncate text-xs font-medium text-muted-foreground hover:text-primary"
+            className="min-w-0 truncate text-xs font-medium text-muted-foreground hover:text-[var(--accent-ink)]"
           >
             {thread.jobTitle}
           </Link>
@@ -352,12 +356,12 @@ function ChatConversation() {
         ) : null}
         {messagesLoading && !messages ? (
           <div className="flex justify-center py-12" role="status">
-            <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+            <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
             <span className="sr-only">Loading messages</span>
           </div>
         ) : !messages?.length ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-[var(--accent-ink)]">
               <MessageCircle className="size-6" aria-hidden="true" />
             </span>
             <p className="font-semibold">Start the conversation</p>

@@ -45,7 +45,7 @@ function ThreadList() {
   if (isLoading && !threads) {
     return (
       <div className="flex justify-center py-12" role="status">
-        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
         <span className="sr-only">Loading conversations</span>
       </div>
     )
@@ -59,7 +59,7 @@ function ThreadList() {
         <p className="text-sm text-muted-foreground">
           Messaging unlocks once a client screens or accepts your pitch.
         </p>
-        <Link to="/explore" className="mt-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link to="/explore" className="mt-2 text-sm font-semibold text-[var(--accent-ink)] underline-offset-4 hover:underline">
           Explore gigs
         </Link>
       </div>

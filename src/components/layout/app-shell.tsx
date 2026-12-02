@@ -118,7 +118,7 @@ function BottomNav() {
                 className={({ isActive }) =>
                   cn(
                     'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground transition-colors outline-none focus-visible:bg-secondary',
-                    isActive && 'text-primary',
+                    isActive && 'text-[var(--accent-ink)]',
                   )
                 }
               >
@@ -132,7 +132,7 @@ function BottomNav() {
                     >
                       <Icon className="size-5" aria-hidden="true" strokeWidth={isActive ? 2.4 : 2} />
                     </span>
-                    <span className={isActive ? 'text-primary' : ''}>{label}</span>
+                    <span className={isActive ? 'text-[var(--accent-ink)]' : ''}>{label}</span>
                   </>
                 )}
               </NavLink>
@@ -165,7 +165,7 @@ function BottomNav() {
               <button
                 type="button"
                 onClick={handleOpenPostJob}
-                className="flex flex-col items-center justify-end gap-1.5 text-[11px] font-semibold text-primary transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/50 -mt-6"
+                className="flex flex-col items-center justify-end gap-1.5 text-[11px] font-semibold text-[var(--accent-ink)] transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/50 -mt-6"
               >
                 <span
                   className={cn(
@@ -174,7 +174,7 @@ function BottomNav() {
                 >
                   <Icon className="size-7 stroke-2" aria-hidden="true" />
                 </span>
-                <span className="text-primary">{label}</span>
+                <span className="text-[var(--accent-ink)]">{label}</span>
               </button>
             ) : (
               <NavLink
@@ -182,7 +182,7 @@ function BottomNav() {
                 className={({ isActive }) =>
                   cn(
                     'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground transition-colors outline-none focus-visible:bg-secondary',
-                    isActive && 'text-primary',
+                    isActive && 'text-[var(--accent-ink)]',
                   )
                 }
               >
@@ -201,7 +201,7 @@ function BottomNav() {
                         </span>
                       ) : null}
                     </span>
-                    <span className={isActive ? 'text-primary' : ''}>{label}</span>
+                    <span className={isActive ? 'text-[var(--accent-ink)]' : ''}>{label}</span>
                   </>
                 )}
               </NavLink>

@@ -60,7 +60,7 @@ const STEPS = [
 type StepId = (typeof STEPS)[number]['id']
 
 const chip = 'h-10 rounded-xl border px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
-const chipOn = 'border-primary bg-primary-soft text-orange-800 dark:text-orange-300'
+const chipOn = 'border-primary bg-primary-soft text-[var(--accent-ink)]'
 const chipOff = 'border-border bg-card text-foreground hover:border-foreground/30'
 
 const errorKeys = ['title', 'category', 'amount', 'schedule', 'payment', 'pastDate'] as const
@@ -543,7 +543,7 @@ export function PostJobModalContent() {
             {confirmationStep === 'searching' && (
               <>
                 <DialogTitle className="flex items-center gap-2">
-                  <Search className="size-5 animate-spin text-primary" aria-hidden="true" />
+                  <Search className="size-5 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
                   Searching for gigsters
                 </DialogTitle>
                 <DialogDescription>
@@ -576,7 +576,7 @@ export function PostJobModalContent() {
                     <span className="block text-muted-foreground">You can still publish your gig so gigsters can discover and apply.</span>
                   )}
                   <span className="flex items-center gap-2 p-3 rounded-xl bg-muted/50 border border-border">
-                    <Coins className="size-5 text-primary" aria-hidden="true" />
+                    <Coins className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
                     <span className="block">
                       <span className="block font-medium">Do you want to publish your gig post? <strong>(1 GigCoin)</strong></span>
                       <span className="block text-xs text-muted-foreground">
@@ -591,7 +591,7 @@ export function PostJobModalContent() {
             {confirmationStep === 'publishing' && (
               <>
                 <DialogTitle className="flex items-center gap-2">
-                  <Loader2 className="size-5 animate-spin text-primary" aria-hidden="true" />
+                  <Loader2 className="size-5 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
                   Publishing your gig
                 </DialogTitle>
                 <DialogDescription>
@@ -670,7 +670,7 @@ function ProgressStepper({ currentStep }: { currentStep: StepId }) {
                 <span
                   className={cn(
                     'text-[11px] font-semibold text-center w-24',
-                    isActive ? 'text-primary' : 'text-muted-foreground',
+                    isActive ? 'text-[var(--accent-ink)]' : 'text-muted-foreground',
                   )}
                 >
                   {step.label}
@@ -816,8 +816,8 @@ function StepDetails({
                 className="flex flex-col items-center justify-center w-full h-full"
                 disabled={isFormDisabled}
               >
-                <Plus className="size-6 mb-1.5 text-muted-foreground group-hover:text-primary transition-colors" aria-hidden="true" />
-                <span className="text-xs text-muted-foreground group-hover:text-primary transition-colors">
+                <Plus className="size-6 mb-1.5 text-muted-foreground group-hover:text-[var(--accent-ink)] transition-colors" aria-hidden="true" />
+                <span className="text-xs text-muted-foreground group-hover:text-[var(--accent-ink)] transition-colors">
                   Add photos
                 </span>
               </button>
@@ -929,7 +929,7 @@ function StepPayLocation({
             className={cn(
               'h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 flex items-center gap-1.5',
               isNegotiable
-                ? 'border-primary bg-primary-soft text-orange-800 dark:text-orange-300'
+                ? 'border-primary bg-primary-soft text-[var(--accent-ink)]'
                 : 'border-border bg-card text-foreground hover:border-foreground/30',
             )}
             disabled={isFormDisabled}
@@ -1075,7 +1075,7 @@ function StepReview({
     <div className="space-y-4">
       <div className="rounded-2xl border border-border bg-card p-5 space-y-5">
         <div className="flex items-start gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-[var(--accent-ink)]">
             <DollarSign className="size-5" aria-hidden="true" />
           </div>
           <div className="flex-1 min-w-0">

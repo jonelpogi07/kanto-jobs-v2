@@ -158,7 +158,7 @@ export function FilterButton({
         onClick={openSheet}
         className={cn(
           'relative flex size-11 shrink-0 items-center justify-center rounded-xl border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-          activeCount ? 'border-primary text-primary' : 'border-border text-foreground',
+          activeCount ? 'border-[var(--accent-ink)] text-[var(--accent-ink)]' : 'border-border text-foreground',
         )}
         aria-label={`Filters${activeCount ? ` (${activeCount} active)` : ''}`}
       >
@@ -232,7 +232,7 @@ export function FilterButton({
                       className={cn(
                         'shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                         anytimeActive
-                          ? 'border-orange-200 bg-orange-50 text-orange-600'
+                          ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                           : 'border-border bg-card text-muted-foreground hover:border-foreground/30',
                       )}
                       aria-pressed={anytimeActive}
@@ -264,7 +264,7 @@ export function FilterButton({
                           className={cn(
                             'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                             active
-                              ? 'bg-orange-50 border-orange-400 text-orange-700 dark:bg-orange-500/15 dark:border-orange-400 dark:text-orange-300 font-medium'
+                              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:border-[var(--accent-border)] dark:text-[var(--accent-ink)] font-medium'
                               : 'bg-white border-gray-200 text-gray-800',
                           )}
                         >
@@ -285,7 +285,7 @@ export function FilterButton({
                       className={cn(
                         'shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                         compensationAnyActive
-                          ? 'border-orange-200 bg-orange-50 text-orange-600'
+                          ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                           : 'border-border bg-card text-muted-foreground hover:border-foreground/30',
                       )}
                       aria-pressed={compensationAnyActive}
@@ -306,7 +306,7 @@ export function FilterButton({
                           className={cn(
                             'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                             active
-                              ? 'bg-orange-50 border-orange-400 text-orange-700 dark:bg-orange-500/15 dark:border-orange-400 dark:text-orange-300 font-medium'
+                              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:border-[var(--accent-border)] dark:text-[var(--accent-ink)] font-medium'
                               : 'bg-white border-gray-200 text-gray-800',
                           )}
                         >
@@ -332,7 +332,7 @@ export function FilterButton({
                           className={cn(
                             'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
                             isNegotiable
-                              ? 'bg-orange-500 border-orange-500'
+                              ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)]'
                               : 'bg-slate-200 border-slate-200 dark:bg-slate-700 dark:border-slate-700',
                           )}
                         >
@@ -359,7 +359,7 @@ export function FilterButton({
                 className={cn(
                   'shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                   selectedDays.length === 0
-                    ? 'border-orange-200 bg-orange-50 text-orange-600'
+                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                     : 'border-border bg-card text-muted-foreground hover:border-foreground/30',
                 )}
                 aria-pressed={selectedDays.length === 0}
@@ -378,7 +378,7 @@ export function FilterButton({
                     className={cn(
                       'shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                       active
-                        ? 'border-orange-500 bg-orange-500 text-white'
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-foreground)]'
                         : 'border-border bg-card text-foreground hover:border-foreground/30',
                     )}
                     aria-pressed={active}
@@ -402,7 +402,7 @@ export function FilterButton({
                   className={cn(
                     'shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                     rateTypeAnyActive
-                      ? 'border-orange-200 bg-orange-50 text-orange-600'
+                      ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                       : 'border-border bg-card text-muted-foreground hover:border-foreground/30',
                   )}
                   aria-pressed={rateTypeAnyActive}
@@ -422,7 +422,7 @@ export function FilterButton({
                       className={cn(
                         'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                         active
-                          ? 'bg-orange-50 border-orange-400 text-orange-700 dark:bg-orange-500/15 dark:border-orange-400 dark:text-orange-300 font-medium'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:border-[var(--accent-border)] dark:text-[var(--accent-ink)] font-medium'
                           : 'bg-white border-gray-200 text-gray-800',
                       )}
                     >

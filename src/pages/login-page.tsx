@@ -259,7 +259,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={openForgotModal}
-              className="text-sm font-medium text-primary hover:underline underline-offset-2 self-end"
+              className="text-sm font-medium text-[var(--accent-ink)] hover:underline underline-offset-2 self-end"
             >
               Forgot password?
             </button>

@@ -117,7 +117,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-9 w-full cursor-default items-center gap-3 rounded-xl py-2 pl-2.5 pr-9 text-sm outline-hidden select-none focus:bg-primary-soft focus:text-orange-900 data-[highlighted]:bg-primary-soft data-[highlighted]:text-orange-900 aria-selected:bg-primary-soft aria-selected:text-orange-900 dark:focus:text-orange-200 dark:data-[highlighted]:text-orange-200 dark:aria-selected:text-orange-200 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex min-h-9 w-full cursor-default items-center gap-3 rounded-xl py-2 pl-2.5 pr-9 text-sm outline-hidden select-none focus:bg-primary-soft focus:text-[var(--accent-ink)] data-[highlighted]:bg-primary-soft data-[highlighted]:text-[var(--accent-ink)] aria-selected:bg-primary-soft aria-selected:text-[var(--accent-ink)] dark:focus:text-[var(--accent-ink)] dark:data-[highlighted]:text-[var(--accent-ink)] dark:aria-selected:text-[var(--accent-ink)] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
       {...props}

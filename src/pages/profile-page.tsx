@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Send,
   ShieldAlert,
+  Check,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSWRConfig } from 'swr'
@@ -23,6 +24,7 @@ import { EditProfileDialog } from '@/components/edit-profile-dialog'
 import { PageHeader } from '@/components/layout/app-shell'
 import { Stars } from '@/components/rating'
 import { RequireAuth } from '@/components/require-auth'
+import { useAccent } from '@/context/AccentContext'
 import { UserAvatar } from '@/components/user-avatar'
 import { useUserReviews } from '@/hooks/use-api'
 import { ME_KEY, useAuth } from '@/lib/auth'
@@ -49,6 +51,7 @@ export function ProfilePage() {
 function ProfileContent() {
   const { user, signOut } = useAuth()
   const { mutate } = useSWRConfig()
+  const { accent, setAccent, presets } = useAccent()
   const [editing, setEditing] = useState(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -101,7 +104,7 @@ function ProfileContent() {
             <h2 className="text-xl font-extrabold">{user.fullName}</h2>
             {address ? (
               <p className="flex items-center gap-1 text-sm text-muted-foreground">
-                <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <MapPin className="size-3.5 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />
                 <span className="truncate">{address}</span>
               </p>
             ) : null}
@@ -126,7 +129,7 @@ function ProfileContent() {
                 Member since {memberSince}
               </span>
             ) : null}
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-semibold text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]">
               <Coins className="size-3.5" aria-hidden="true" />
               {gigCoins} GigCoin{gigCoins !== 1 ? 's' : ''}
             </span>
@@ -143,9 +146,11 @@ function ProfileContent() {
           <Pencil aria-hidden="true" />
           Edit Profile
         </Button>
-      </section>
+        </section>
 
-      <Stats user={user} />
+        <AccentColorSection accent={accent} setAccent={setAccent} presets={presets} />
+
+        <Stats user={user} />
 
       <section aria-labelledby="skills-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
         <h2 id="skills-heading" className="text-sm font-bold">
@@ -273,7 +278,7 @@ function WorkPreferences({ user }: { user: UserDTO }) {
   let negotiableClass = 'border-border bg-secondary text-muted-foreground'
   if (user.isNegotiable === true) {
     negotiableLabel = 'Negotiable'
-    negotiableClass = 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/30 dark:bg-amber-900/10 dark:text-amber-300'
+    negotiableClass = 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)] dark:border-[var(--accent-border)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]'
   } else if (user.isNegotiable === false) {
     negotiableLabel = 'Fixed rate'
     negotiableClass = 'border-border bg-secondary text-foreground'
@@ -292,14 +297,14 @@ function WorkPreferences({ user }: { user: UserDTO }) {
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {anytime ? (
-              <span className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600 dark:border-orange-400/30 dark:bg-orange-500/15 dark:text-orange-300">
+              <span className="inline-flex items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-ink)] dark:border-[var(--accent-border)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]">
                 Anytime
               </span>
             ) : (
               selected.map((day) => (
                 <span
                   key={day}
-                  className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600"
+                  className="inline-flex items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-ink)]"
                 >
                   {day}
                 </span>
@@ -364,6 +369,64 @@ function Reviews({ user }: { user: UserDTO }) {
           ))}
         </ul>
       )}
+    </section>
+  )
+}
+
+function AccentColorSection({
+  accent,
+  setAccent,
+  presets,
+}: {
+  accent: ReturnType<typeof useAccent>['accent']
+  setAccent: ReturnType<typeof useAccent>['setAccent']
+  presets: ReturnType<typeof useAccent>['presets']
+}) {
+  return (
+    <section aria-labelledby="accent-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between">
+        <h2 id="accent-heading" className="text-sm font-bold">
+          Accent Color
+        </h2>
+        <p className="text-[11px] text-muted-foreground">
+          Applied across Kanto-Jobs instantly
+        </p>
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Choose your brand accent. Default Orange plus pastel options.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {presets.map((p) => {
+          const active = accent === p.id
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setAccent(p.id)}
+              className={cn(
+                'flex shrink-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors hover:bg-muted',
+                active
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-ink)] shadow-sm'
+                  : 'border-border bg-background text-foreground',
+              )}
+            >
+              <span
+                className="size-7.5 shrink-0 rounded-full border border-border/60"
+                style={{ backgroundColor: p.swatch }}
+                title={p.label}
+              />
+              <span className="truncate">{p.label}</span>
+              {active ? (
+                <span className="shrink-0 flex size-5 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-foreground)]">
+                  <Check className="size-3.5" aria-hidden="true" />
+                </span>
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
     </section>
   )
 }

@@ -20,7 +20,7 @@ export function BrandLogo({ size = 'md', className }: { size?: keyof typeof SIZE
         <HeartHandshake className={cn(s.icon)} strokeWidth={2.2} />
       </span>
       <span className={cn('font-extrabold tracking-tight', s.text)}>
-        Kanto<span className="text-primary">-Jobs</span>
+        Kanto<span className="text-[var(--accent-ink)]">-Jobs</span>
       </span>
     </span>
   )

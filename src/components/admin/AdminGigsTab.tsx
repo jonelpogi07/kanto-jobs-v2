@@ -437,7 +437,7 @@ export function AdminGigsTab({
                             event.stopPropagation()
                             setSelectedGig(gig)
                           }}
-                          className="mt-1 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          className="mt-1 text-xs font-semibold text-[var(--accent-ink)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                           View details
                         </button>

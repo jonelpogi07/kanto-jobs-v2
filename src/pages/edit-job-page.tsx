@@ -97,7 +97,7 @@ export function EditJobPage() {
   if (isLoading || authLoading) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
-        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
         <span className="sr-only">Loading gig</span>
       </div>
     )
@@ -241,7 +241,7 @@ export function EditJobPage() {
                   type="button"
                   aria-pressed={category === c}
                   onClick={() => setCategory(c)}
-                  className={cn('h-10 rounded-xl border px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 text-left', category === c ? 'border-primary bg-primary-soft text-orange-800 dark:text-orange-300' : 'border-border bg-card text-foreground hover:border-foreground/30')}
+                  className={cn('h-10 rounded-xl border px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 text-left', category === c ? 'border-primary bg-primary-soft text-[var(--accent-ink)]' : 'border-border bg-card text-foreground hover:border-foreground/30')}
                 >
                   {CATEGORY_LABELS[c]}
                 </button>
@@ -271,7 +271,7 @@ export function EditJobPage() {
                   type="button"
                   aria-pressed={compensationType === t}
                   onClick={() => setCompensationType(t)}
-                  className={cn('h-10 rounded-xl border px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', compensationType === t ? 'border-primary bg-primary-soft text-orange-800 dark:text-orange-300' : 'border-border bg-card text-foreground hover:border-foreground/30')}
+                  className={cn('h-10 rounded-xl border px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', compensationType === t ? 'border-primary bg-primary-soft text-[var(--accent-ink)]' : 'border-border bg-card text-foreground hover:border-foreground/30')}
                 >
                   {COMPENSATION_TYPE_LABELS[t]}
                 </button>
@@ -306,7 +306,7 @@ export function EditJobPage() {
                 className={cn(
                   'h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 flex items-center gap-1.5',
                   isNegotiable
-                    ? 'border-primary bg-primary-soft text-orange-800 dark:text-orange-300'
+                    ? 'border-primary bg-primary-soft text-[var(--accent-ink)]'
                     : 'border-border bg-card text-foreground hover:border-foreground/30',
                 )}
               >
@@ -326,7 +326,7 @@ export function EditJobPage() {
                   type="button"
                   aria-pressed={paymentMethods.includes(m)}
                   onClick={() => togglePayment(m)}
-                  className={cn('h-10 rounded-xl border px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', paymentMethods.includes(m) ? 'border-primary bg-primary-soft text-orange-800 dark:text-orange-300' : 'border-border bg-card text-foreground hover:border-foreground/30')}
+                  className={cn('h-10 rounded-xl border px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', paymentMethods.includes(m) ? 'border-primary bg-primary-soft text-[var(--accent-ink)]' : 'border-border bg-card text-foreground hover:border-foreground/30')}
                 >
                   {PAYMENT_LABELS[m]}
                 </button>
@@ -367,7 +367,7 @@ export function EditJobPage() {
                   type="button"
                   aria-pressed={timing === t}
                   onClick={() => setTiming(t)}
-                  className={cn('h-10 rounded-xl border px-3 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', timing === t ? 'border-primary bg-primary-soft text-orange-800 dark:text-orange-300' : 'border-border bg-card text-foreground hover:border-foreground/30')}
+                  className={cn('h-10 rounded-xl border px-3 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', timing === t ? 'border-primary bg-primary-soft text-[var(--accent-ink)]' : 'border-border bg-card text-foreground hover:border-foreground/30')}
                 >
                   {TIMING_LABELS[t]}
                 </button>
@@ -445,8 +445,8 @@ export function EditJobPage() {
                     onClick={() => document.getElementById('images')?.click()}
                     className="flex flex-col items-center justify-center w-full h-full"
                   >
-                    <Plus className="size-6 mb-1.5 text-muted-foreground group-hover:text-primary transition-colors" aria-hidden="true" />
-                    <span className="text-xs text-muted-foreground group-hover:text-primary transition-colors">
+                    <Plus className="size-6 mb-1.5 text-muted-foreground group-hover:text-[var(--accent-ink)] transition-colors" aria-hidden="true" />
+                    <span className="text-xs text-muted-foreground group-hover:text-[var(--accent-ink)] transition-colors">
                       Add photos
                     </span>
                   </button>

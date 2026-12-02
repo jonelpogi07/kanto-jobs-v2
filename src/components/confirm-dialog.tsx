@@ -39,7 +39,7 @@ export function ConfirmDialog({
       ? 'bg-destructive/10 text-destructive ring-1 ring-destructive/20'
       : intent === 'success'
         ? 'bg-success-soft text-success ring-1 ring-success/20'
-        : 'bg-primary-soft text-primary ring-1 ring-primary/20'
+        : 'bg-primary-soft text-[var(--accent-ink)] ring-1 ring-primary/20'
 
   return (
     <Dialog open={open} onOpenChange={(next) => !loading && onOpenChange(next)}>
