@@ -243,7 +243,7 @@ function ServicePackageEditor({
 }) {
   const [name, setName] = useState(item?.name ?? '')
   const [description, setDescription] = useState(item?.description ?? '')
-  const [image, setImage] = useState(item?.image ?? '')
+  const [image] = useState(item?.image ?? '')
   const [rate, setRate] = useState(String(item?.rate ?? ''))
   const [estimatedDuration, setEstimatedDuration] = useState(item?.estimatedDuration ?? '')
   const [isActive, setIsActive] = useState(item?.isActive ?? true)

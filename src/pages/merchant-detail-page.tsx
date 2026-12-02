@@ -9,7 +9,6 @@ import { RatingInline } from '@/components/rating'
 import { useMerchant } from '@/hooks/use-api'
 import { MERCHANT_CATEGORY_LABELS } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
-import { cn } from '@/lib/utils'
 
 export function MerchantDetailPage() {
   const { id } = useParams()

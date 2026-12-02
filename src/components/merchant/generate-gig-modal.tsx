@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
@@ -14,6 +14,7 @@ import { PAYMENT_METHODS, PAYMENT_LABELS, TIMING_LABELS } from '@/lib/format'
 import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
+import { cn } from '@/lib/utils'
 import type { JobTiming, MerchantDTO, PaymentMethod } from '@/types'
 import type { ProductSelection } from './product-picker'
 
@@ -181,7 +182,7 @@ export function GenerateGigModal({
       ) : (
         <div className="space-y-4 p-5 text-center">
           <p className="text-sm text-muted-foreground">Log in to create a delivery gig from this order.</p>
-          <Button asChild className="w-full"><Link to={loginHref(`/merchants/${merchant.id}`)}>Log in to continue</Link></Button>
+          <Link to={loginHref(`/merchants/${merchant.id}`)} className={cn(buttonVariants(), 'w-full')}>Log in to continue</Link>
         </div>
       )}
     </BottomSheetModal>

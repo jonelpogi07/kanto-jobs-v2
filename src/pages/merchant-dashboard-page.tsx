@@ -270,7 +270,7 @@ function MerchantProductEditor({
 }) {
   const [name, setName] = useState(product?.name ?? '')
   const [description, setDescription] = useState(product?.description ?? '')
-  const [image, setImage] = useState(product?.image ?? '')
+  const [image] = useState(product?.image ?? '')
   const [price, setPrice] = useState(String(product?.price ?? ''))
   const [inStock, setInStock] = useState(product?.inStock ?? true)
   const [file, setFile] = useState<File | null>(null)
