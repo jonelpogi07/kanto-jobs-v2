@@ -206,9 +206,12 @@ setAppsByGig(map)
   const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = [
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },
     { id: 'gigsters', label: 'Gigsters', Icon: Users },
-    ...(systemSettings?.merchantsEnabled !== false ? [{ id: 'merchant', label: 'Merchant', Icon: Store }] : []),
-    ...(systemSettings?.servicesEnabled !== false ? [{ id: 'services', label: 'Services', Icon: Wrench }] : []),
-  ]
+    { id: 'merchant', label: 'Merchant', Icon: Store },
+    { id: 'services', label: 'Services', Icon: Wrench },
+  ].filter(({ id }) =>
+    (id !== 'merchant' || systemSettings?.merchantsEnabled !== false) &&
+    (id !== 'services' || systemSettings?.servicesEnabled !== false),
+  )
 
   async function handleInvite(gigId: number) {
     if (!inviteTargetGigster) return
