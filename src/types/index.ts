@@ -195,6 +195,8 @@ export interface MerchantDTO {
   ratingCount: number
   prepTimeMin: number
   prepTimeMax: number
+  /** Per-merchant gig post cost override; null falls back to the standard gig post cost. */
+  gigPostCost: number | null
   createdAt: string
   updatedAt: string
   products: MerchantProductDTO[]
@@ -228,6 +230,8 @@ export interface ServiceProviderDTO {
   ratingCount: number
   responseTimeEstimate: string | null
   startingRate: number
+  /** Per-service gig post cost override; null falls back to the standard gig post cost. */
+  gigPostCost: number | null
   createdAt: string
   updatedAt: string
   packages: ServicePackageDTO[]
@@ -646,6 +650,8 @@ export interface AdminUserDTO {
   completedGigs: number
   ratingAverage: number
   enabled: boolean
+  isMerchant: boolean
+  isServiceProvider: boolean
   createdAt: string
 }
 
@@ -780,6 +786,7 @@ export interface AdminCatalogPartnerDTO {
   catalogItems: AdminCatalogItemDTO[]
   completionGigCoinsDeduction: number
   gigCoinsBalance: number
+  gigPostCost: number | null
 }
 
 export interface UpdateAdminCatalogModerationRequest {
@@ -790,7 +797,6 @@ export interface UpdateAdminCatalogModerationRequest {
 export interface SystemSettingsDTO {
   newAccountFreeGigCoins: number
   standardGigPostCost: number
-  merchantServiceGigPostCost: number
   merchantsEnabled: boolean
   servicesEnabled: boolean
   updatedAt: string
@@ -800,13 +806,17 @@ export interface SystemSettingsDTO {
 export interface UpdateSystemSettingsRequest {
   newAccountFreeGigCoins?: number
   standardGigPostCost?: number
-  merchantServiceGigPostCost?: number
   merchantsEnabled?: boolean
   servicesEnabled?: boolean
 }
 
 export interface UpdateCompletionDeductionRequest {
   completionGigCoinsDeduction: number
+}
+
+export interface UpdateGigPostCostRequest {
+  /** Per-partner gig post cost; null clears the override and falls back to the standard gig post cost. */
+  gigPostCost: number | null
 }
 
 export interface AdminReportSearchParams {

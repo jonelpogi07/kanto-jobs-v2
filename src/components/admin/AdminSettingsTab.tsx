@@ -9,7 +9,6 @@ import type { SystemSettingsDTO, UpdateSystemSettingsRequest } from '@/types'
 type NumericSettingField =
   | 'newAccountFreeGigCoins'
   | 'standardGigPostCost'
-  | 'merchantServiceGigPostCost'
 
 const sanitizeNumber = (value: string | number | undefined) =>
   Math.max(0, Math.floor(Number(value) || 0))
@@ -20,7 +19,6 @@ export function AdminSettingsTab() {
   const [numberInputs, setNumberInputs] = useState<Record<NumericSettingField, string>>({
     newAccountFreeGigCoins: '',
     standardGigPostCost: '',
-    merchantServiceGigPostCost: '',
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -34,14 +32,12 @@ export function AdminSettingsTab() {
         setForm({
           newAccountFreeGigCoins: value.newAccountFreeGigCoins,
           standardGigPostCost: value.standardGigPostCost,
-          merchantServiceGigPostCost: value.merchantServiceGigPostCost,
           merchantsEnabled: value.merchantsEnabled,
           servicesEnabled: value.servicesEnabled,
         })
         setNumberInputs({
           newAccountFreeGigCoins: String(value.newAccountFreeGigCoins),
           standardGigPostCost: String(value.standardGigPostCost),
-          merchantServiceGigPostCost: String(value.merchantServiceGigPostCost),
         })
       })
       .catch((cause) => toast.error('Could not load settings', {
@@ -58,21 +54,18 @@ export function AdminSettingsTab() {
         ...form,
         newAccountFreeGigCoins: sanitizeNumber(numberInputs.newAccountFreeGigCoins),
         standardGigPostCost: sanitizeNumber(numberInputs.standardGigPostCost),
-        merchantServiceGigPostCost: sanitizeNumber(numberInputs.merchantServiceGigPostCost),
       }
       const updated = await api.admin.updateSettings(sanitizedForm)
       setSettings(updated)
       setForm({
         newAccountFreeGigCoins: updated.newAccountFreeGigCoins,
         standardGigPostCost: updated.standardGigPostCost,
-        merchantServiceGigPostCost: updated.merchantServiceGigPostCost,
         merchantsEnabled: updated.merchantsEnabled,
         servicesEnabled: updated.servicesEnabled,
       })
       setNumberInputs({
         newAccountFreeGigCoins: String(updated.newAccountFreeGigCoins),
         standardGigPostCost: String(updated.standardGigPostCost),
-        merchantServiceGigPostCost: String(updated.merchantServiceGigPostCost),
       })
       toast.success('Settings saved')
     } catch (cause) {
@@ -119,14 +112,7 @@ export function AdminSettingsTab() {
               value={numberInputs.standardGigPostCost}
               onChange={(event) => setNumber('standardGigPostCost', event.target.value)}
               onBlur={() => normalizeNumber('standardGigPostCost')} />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="catalog-cost">Merchant/Service Gig Post Cost</Label>
-            <Input id="catalog-cost" type="text" inputMode="numeric" min="0" max="100"
-              value={numberInputs.merchantServiceGigPostCost}
-              onChange={(event) => setNumber('merchantServiceGigPostCost', event.target.value)}
-              onBlur={() => normalizeNumber('merchantServiceGigPostCost')} />
-            <p className="text-xs text-muted-foreground">Must be no greater than the standard gig post cost.</p>
+            <p className="text-xs text-muted-foreground">Default cost for standard gigs and fallback for merchants/services without a custom post cost.</p>
           </div>
         </div>
       </section>

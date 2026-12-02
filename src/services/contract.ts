@@ -51,6 +51,7 @@ import type {
   SystemSettingsDTO,
   UpdateSystemSettingsRequest,
   UpdateCompletionDeductionRequest,
+  UpdateGigPostCostRequest,
 } from '@/types'
 
 /**
@@ -171,6 +172,8 @@ export interface KantoApi {
     updateSettings(req: UpdateSystemSettingsRequest): Promise<SystemSettingsDTO>
     updateMerchantCompletionDeduction(id: number, req: UpdateCompletionDeductionRequest): Promise<AdminCatalogPartnerDTO>
     updateServiceProviderCompletionDeduction(id: number, req: UpdateCompletionDeductionRequest): Promise<AdminCatalogPartnerDTO>
+    updateMerchantGigPostCost(id: number, req: UpdateGigPostCostRequest): Promise<AdminCatalogPartnerDTO>
+    updateServiceProviderGigPostCost(id: number, req: UpdateGigPostCostRequest): Promise<AdminCatalogPartnerDTO>
     /** GET /admin/applications */
     applications(params: AdminApplicationSearchParams): Promise<Page<AdminApplicationDTO>>
     /** GET /admin/gigs */

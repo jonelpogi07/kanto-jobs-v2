@@ -31,7 +31,7 @@ export function BookServiceModal({
 }) {
   const { user } = useAuth()
   const { data: systemSettings } = useSystemSettings()
-  const catalogPostCost = systemSettings?.merchantServiceGigPostCost ?? 1
+  const catalogPostCost = provider.gigPostCost ?? systemSettings?.standardGigPostCost ?? 1
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
   const profileLocation = LOCATIONS.find((item) => item.barangay === user?.barangay && item.city === user?.city) ?? LOCATIONS[0]

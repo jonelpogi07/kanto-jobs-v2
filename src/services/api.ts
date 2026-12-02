@@ -42,6 +42,7 @@ import type {
   SystemSettingsDTO,
   UpdateSystemSettingsRequest,
   UpdateCompletionDeductionRequest,
+  UpdateGigPostCostRequest,
 } from '@/types'
 import type { KantoApi } from './contract'
 import { ApiError, tokenStorage } from './token'
@@ -225,6 +226,10 @@ const springBootApi: KantoApi = {
       data(http.patch<AdminCatalogPartnerDTO>(`/admin/merchants/${id}/completion-deduction`, req)),
     updateServiceProviderCompletionDeduction: (id: number, req: UpdateCompletionDeductionRequest) =>
       data(http.patch<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}/completion-deduction`, req)),
+    updateMerchantGigPostCost: (id: number, req: UpdateGigPostCostRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/merchants/${id}/gig-post-cost`, req)),
+    updateServiceProviderGigPostCost: (id: number, req: UpdateGigPostCostRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}/gig-post-cost`, req)),
     applications: (params: AdminApplicationSearchParams) =>
       data(http.get<Page<AdminApplicationDTO>>('/admin/applications', { params })),
     gigs: (params: AdminGigSearchParams) => data(http.get<Page<AdminGigDTO>>('/admin/gigs', { params })),

@@ -313,6 +313,8 @@ export function AdminUsersTab({
                   <h2 className="min-w-0 break-words text-sm font-bold">{u.fullName || `User #${u.id}`}</h2>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusPill label={u.role} tone={u.role === 'ADMIN' ? 'amber' : 'gray'} />
+                    {u.isMerchant ? <StatusPill label="Merchant" tone="blue" /> : null}
+                    {u.isServiceProvider ? <StatusPill label="Service" tone="blue" /> : null}
                     <StatusPill label={u.enabled ? 'Active' : 'Suspended'} tone={u.enabled ? 'green' : 'red'} />
                   </div>
                 </div>
@@ -374,7 +376,11 @@ export function AdminUsersTab({
                     <p className="text-xs text-muted-foreground">{u.email}</p>
                   </td>
                   <td className="px-3 py-2">
-                    <StatusPill label={u.role} tone={u.role === 'ADMIN' ? 'amber' : 'gray'} />
+                    <div className="flex flex-wrap items-center gap-1">
+                      <StatusPill label={u.role} tone={u.role === 'ADMIN' ? 'amber' : 'gray'} />
+                      {u.isMerchant ? <StatusPill label="Merchant" tone="blue" /> : null}
+                      {u.isServiceProvider ? <StatusPill label="Service" tone="blue" /> : null}
+                    </div>
                   </td>
                   <td className="px-3 py-2">
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">

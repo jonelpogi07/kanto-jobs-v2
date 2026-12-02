@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useSWRConfig } from 'swr'
 import { Search } from 'lucide-react'
@@ -22,6 +22,11 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
   const [page, setPage] = useState(0)
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
+  const [draftDeduction, setDraftDeduction] = useState('')
+  const [draftPostCost, setDraftPostCost] = useState('')
+  const dirtyRef = useRef({ deduction: false, postCost: false })
+  const deductionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const postCostTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const debouncedQuery = useDebouncedValue(query)
   const params = useMemo(() => ({
     q: debouncedQuery.trim() || undefined,
@@ -47,8 +52,10 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
     setPage(0)
   }, [debouncedQuery, reviewFilter])
 
-  async function updateCompletionDeduction(partner: AdminCatalogPartnerDTO, value: number) {
-    const deduction = Math.max(0, Math.min(1000, value))
+  async function persistCompletionDeduction(partner: AdminCatalogPartnerDTO, raw: string) {
+    const parsed = raw.trim() === '' ? 0 : Number(raw)
+    if (!Number.isFinite(parsed)) return
+    const deduction = Math.max(0, Math.min(1000, Math.floor(parsed)))
     setBusyId(partner.id)
     try {
       if (kind === 'merchants') {
@@ -57,6 +64,8 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
         await api.admin.updateServiceProviderCompletionDeduction(partner.id, { completionGigCoinsDeduction: deduction })
       }
       toast.success('Completion deduction updated')
+      dirtyRef.current.deduction = false
+      setDraftDeduction(String(deduction))
       await Promise.all([mutatePartners(), mutateDetails()])
     } catch (cause) {
       toast.error('Could not update completion deduction', {
@@ -65,6 +74,61 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
     } finally {
       setBusyId(null)
     }
+  }
+
+  async function persistGigPostCost(partner: AdminCatalogPartnerDTO, raw: string) {
+    const trimmed = raw.trim()
+    const parsed = trimmed === '' ? null : Number(trimmed)
+    if (parsed !== null && !Number.isFinite(parsed)) return
+    const gigPostCost = parsed === null ? null : Math.max(0, Math.min(100, Math.floor(parsed)))
+    setBusyId(partner.id)
+    try {
+      if (kind === 'merchants') {
+        await api.admin.updateMerchantGigPostCost(partner.id, { gigPostCost })
+      } else {
+        await api.admin.updateServiceProviderGigPostCost(partner.id, { gigPostCost })
+      }
+      toast.success('Gig post cost updated')
+      dirtyRef.current.postCost = false
+      setDraftPostCost(gigPostCost == null ? '' : String(gigPostCost))
+      await Promise.all([mutatePartners(), mutateDetails()])
+    } catch (cause) {
+      toast.error('Could not update gig post cost', {
+        description: cause instanceof Error ? cause.message : 'Please try again.',
+      })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  function onDeductionChange(partner: AdminCatalogPartnerDTO, value: string) {
+    dirtyRef.current.deduction = true
+    setDraftDeduction(value)
+    if (deductionTimer.current) clearTimeout(deductionTimer.current)
+    deductionTimer.current = setTimeout(() => { void persistCompletionDeduction(partner, value) }, 400)
+  }
+
+  function onDeductionBlur(partner: AdminCatalogPartnerDTO) {
+    if (deductionTimer.current) {
+      clearTimeout(deductionTimer.current)
+      deductionTimer.current = null
+    }
+    void persistCompletionDeduction(partner, draftDeduction)
+  }
+
+  function onPostCostChange(partner: AdminCatalogPartnerDTO, value: string) {
+    dirtyRef.current.postCost = true
+    setDraftPostCost(value)
+    if (postCostTimer.current) clearTimeout(postCostTimer.current)
+    postCostTimer.current = setTimeout(() => { void persistGigPostCost(partner, value) }, 400)
+  }
+
+  function onPostCostBlur(partner: AdminCatalogPartnerDTO) {
+    if (postCostTimer.current) {
+      clearTimeout(postCostTimer.current)
+      postCostTimer.current = null
+    }
+    void persistGigPostCost(partner, draftPostCost)
   }
 
   async function updateModeration(partner: AdminCatalogPartnerDTO, update: Partial<UpdateAdminCatalogModerationRequest>) {
@@ -110,6 +174,26 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
   const categoryLabels: Record<string, string> = kind === 'merchants'
     ? MERCHANT_CATEGORY_LABELS
     : SERVICE_CATEGORY_LABELS
+
+  const activePartner = rows.find((partner) => partner.id === expandedId) ?? null
+  const serverDeduction = details?.completionGigCoinsDeduction ?? activePartner?.completionGigCoinsDeduction ?? 0
+  const serverPostCost = details?.gigPostCost ?? activePartner?.gigPostCost ?? null
+
+  useEffect(() => {
+    dirtyRef.current = { deduction: false, postCost: false }
+    if (deductionTimer.current) clearTimeout(deductionTimer.current)
+    if (postCostTimer.current) clearTimeout(postCostTimer.current)
+    deductionTimer.current = null
+    postCostTimer.current = null
+  }, [expandedId])
+
+  useEffect(() => {
+    if (!dirtyRef.current.deduction) setDraftDeduction(String(serverDeduction))
+  }, [serverDeduction, expandedId])
+
+  useEffect(() => {
+    if (!dirtyRef.current.postCost) setDraftPostCost(serverPostCost == null ? '' : String(serverPostCost))
+  }, [serverPostCost, expandedId])
 
   return (
     <div className="flex flex-col gap-3">
@@ -215,25 +299,38 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
 
                 {expanded ? (
                   <section className="space-y-2 border-t border-border pt-3" aria-label={`${partner.name} catalog`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 p-3">
-                      <div>
+                    <div className="grid gap-3 rounded-xl bg-muted/40 p-3 sm:grid-cols-2">
+                      <div className="space-y-1">
                         <Label className="text-xs">Completion Deduction (GigCoins)</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="1000"
+                          className="w-full"
+                          value={draftDeduction}
+                          onChange={(event) => onDeductionChange(partner, event.target.value)}
+                          onBlur={() => onDeductionBlur(partner)}
+                        />
                         <p className="text-xs text-muted-foreground">
                           Balance: {(details?.gigCoinsBalance ?? partner.gigCoinsBalance ?? 0).toLocaleString()} GigCoins
                         </p>
                       </div>
-                      <Input
-                        type="number"
-                        min="0"
-                        max="1000"
-                        className="w-24"
-                        value={details?.completionGigCoinsDeduction ?? partner.completionGigCoinsDeduction ?? 0}
-                        disabled={busyId === partner.id}
-                        onChange={(event) => {
-                          const value = Number(event.target.value)
-                          if (Number.isFinite(value)) void updateCompletionDeduction(partner, value)
-                        }}
-                      />
+                      <div className="space-y-1">
+                        <Label className="text-xs">Gig Post Cost (GigCoins)</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          className="w-full"
+                          placeholder="Standard"
+                          value={draftPostCost}
+                          onChange={(event) => onPostCostChange(partner, event.target.value)}
+                          onBlur={() => onPostCostBlur(partner)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Charged to post a gig for this {partnerLabel}. Leave blank to use the standard cost.
+                        </p>
+                      </div>
                     </div>
                     <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       {catalogLabel} ({details?.catalogItemCount ?? partner.catalogItemCount})
