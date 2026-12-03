@@ -830,7 +830,7 @@ export function VoiceToGigSheet({
               type="button"
               variant={isListening ? 'destructive' : 'outline'}
               className="min-h-10 flex-1"
-              onClick={isListening ? stopListening : startListening}
+              onClick={() => (isListening ? stopListening(false) : startListening())}
               disabled={isStopping}
             >
               {isStopping ? <Mic aria-hidden="true" /> : isListening ? <Square aria-hidden="true" /> : transcript ? <RotateCcw aria-hidden="true" /> : <Mic aria-hidden="true" />}

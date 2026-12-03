@@ -96,8 +96,10 @@ const EXPLORE_TAB_KEYWORDS: Record<ExploreTab, readonly string[]> = {
   gigs: ['gig', 'gigs', 'job', 'jobs', 'errand', 'errands', 'delivery', 'pabili', 'padala', 'raket', 'task', 'tasks'],
 }
 
-function findExploreTabIntent(query: string) {
-  const matches: { tab: ExploreTab; keyword: string; index: number; length: number }[] = []
+type ExploreTabIntent = { tab: ExploreTab; keyword: string; index: number; length: number }
+
+function findExploreTabIntent(query: string): ExploreTabIntent | undefined {
+  const matches: ExploreTabIntent[] = []
   for (const [tab, keywords] of Object.entries(EXPLORE_TAB_KEYWORDS) as [ExploreTab, readonly string[]][]) {
     for (const keyword of keywords) {
       const phrase = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/gu, '\\s+')
@@ -127,10 +129,10 @@ function cleanSearchLeadIns(query: string) {
     .trim()
 }
 
-function cleanExploreSearchQuery(query: string, intent: { index: number; length: number }) {
+function cleanExploreSearchQuery(query: string, intentTab: ExploreTab) {
   const withoutLeadIn = cleanSearchLeadIns(query)
   const normalizedIntent = findExploreTabIntent(withoutLeadIn)
-  if (!normalizedIntent || normalizedIntent.tab !== intent.tab) return withoutLeadIn
+  if (!normalizedIntent || normalizedIntent.tab !== intentTab) return withoutLeadIn
   const withoutKeyword = `${withoutLeadIn.slice(0, normalizedIntent.index)} ${withoutLeadIn.slice(normalizedIntent.index + normalizedIntent.length)}`
   return cleanSearchLeadIns(withoutKeyword)
 }
@@ -334,7 +336,7 @@ export function ExplorePage() {
       return
     }
 
-    const cleanedQuery = cleanExploreSearchQuery(nextQuery, intent)
+    const cleanedQuery = cleanExploreSearchQuery(nextQuery, intent.tab)
     setQueries((current) => ({
       ...current,
       [intent.tab]: cleanedQuery,
