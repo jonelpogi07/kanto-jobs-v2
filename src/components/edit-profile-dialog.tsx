@@ -132,7 +132,7 @@ export function EditProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] w-full max-w-md overflow-x-hidden overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <form onSubmit={save} className="flex min-w-0 max-w-full flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Edit profile</DialogTitle>
@@ -392,7 +392,7 @@ export function EditProfileDialog({
           </fieldset>
 
           <DialogFooter>
-            <Button type="submit" className="h-11 w-full" disabled={saving}>
+            <Button type="submit" className="h-11 w-full min-h-[44px]" disabled={saving}>
               {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               Save changes
             </Button>

@@ -16,14 +16,14 @@ export function BottomSheetModal({ isOpen, onClose, children, title, className }
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby={title ? 'bottom-sheet-title' : undefined}>
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity duration-200"
+        className="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
       <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[92dvh] overflow-hidden mx-auto w-full max-w-md">
         <div
           className={cn(
-            'relative rounded-t-3xl border border-border bg-background shadow-2xl flex flex-col min-h-0 overflow-hidden',
+            'relative rounded-t-2xl border border-border bg-card text-card-foreground shadow-xl flex flex-col min-h-0 overflow-hidden',
             className
           )}
         >
@@ -37,10 +37,10 @@ export function BottomSheetModal({ isOpen, onClose, children, title, className }
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute right-3 top-1/2 -translate-y-1/2 size-8 rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               aria-label="Close"
             >
-              <X className="size-5" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             </Button>
           </div>
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">

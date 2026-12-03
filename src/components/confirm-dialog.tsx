@@ -36,14 +36,14 @@ export function ConfirmDialog({
   const Icon = intent === 'success' ? CheckCircle2 : AlertTriangle
   const iconTone =
     intent === 'destructive'
-      ? 'bg-destructive/10 text-destructive ring-1 ring-destructive/20'
+      ? 'bg-red-500/10 text-red-600 dark:text-red-400 ring-1 ring-red-500/20'
       : intent === 'success'
-        ? 'bg-success-soft text-success ring-1 ring-success/20'
-        : 'bg-primary-soft text-[var(--accent-ink)] ring-1 ring-primary/20'
+        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/20'
+        : 'bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] dark:text-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/20'
 
   return (
     <Dialog open={open} onOpenChange={(next) => !loading && onOpenChange(next)}>
-      <DialogContent className="max-w-[calc(100%-2rem)] gap-0 overflow-hidden p-0 sm:max-w-sm" showCloseButton={false}>
+      <DialogContent className="max-w-[calc(100%-2rem)] gap-0 overflow-hidden p-0 sm:max-w-sm">
         <div className="flex flex-col gap-4 p-5 pb-4">
           <div className={cn('flex size-12 items-center justify-center rounded-2xl', iconTone)}>
             <Icon className="size-5" aria-hidden="true" />
@@ -57,7 +57,7 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant="outline"
-            className="h-11 w-full sm:flex-1"
+            className="h-11 w-full sm:flex-1 min-h-[44px]"
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
@@ -67,8 +67,8 @@ export function ConfirmDialog({
             type="button"
             variant={intent === 'destructive' ? 'destructive' : 'default'}
             className={cn(
-              'h-11 w-full font-bold sm:flex-1',
-              intent === 'success' && 'bg-success text-success-foreground hover:bg-success/90',
+              'h-11 w-full font-bold sm:flex-1 min-h-[44px]',
+              intent === 'success' && 'bg-emerald-600 hover:bg-emerald-700 text-emerald-foreground',
             )}
             onClick={onConfirm}
             disabled={loading}

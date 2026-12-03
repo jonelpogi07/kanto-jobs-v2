@@ -241,7 +241,9 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                   <div className="min-w-0">
                     <h2 className="break-words text-sm font-bold">{partner.name}</h2>
                     <p className="text-xs text-muted-foreground">
-                      {categoryLabels[partner.category] ?? partner.category} · {partner.barangay}{partner.city ? `, ${partner.city}` : ''}
+                      {(partner.categories && partner.categories.length > 0 
+                        ? partner.categories.map(c => categoryLabels[c] ?? c).join(', ') 
+                        : categoryLabels[partner.category] ?? partner.category)} · {partner.barangay}{partner.city ? `, ${partner.city}` : ''}
                     </p>
                     <p className="break-all text-xs text-muted-foreground">
                       Owner: {partner.ownerName || `User #${partner.ownerId}`} · {partner.ownerEmail}

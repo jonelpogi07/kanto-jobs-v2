@@ -1,29 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
-import { ArrowDown, ArrowUp, Camera, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
+import { ArrowDown, ArrowUp, Camera, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
+import { StepperInput } from '@/components/ui/stepper-input'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { PageHeader } from '@/components/layout/app-shell'
-import { useMyMerchant, useRefreshAll } from '@/hooks/use-api'
+import { useMyMerchant } from '@/hooks/use-api'
 import { MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
 import { uploadMerchantImage, uploadMerchantProductImage } from '@/lib/upload'
 import type { MerchantCategory, MerchantProductDTO, MerchantProductRequest } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { useSWRConfig } from 'swr'
+import { cn } from '@/lib/utils'
 
 export function MerchantDashboardPage() {
   const { data: merchant, isLoading, error } = useMyMerchant()
-  const refreshAll = useRefreshAll()
-  const [tab, setTab] = useState<'storefront' | 'products'>('storefront')
+  const { mutate } = useSWRConfig()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = (searchParams.get('tab') as 'storefront' | 'products') ?? 'storefront'
+  const setTab = (newTab: 'storefront' | 'products') => {
+    setSearchParams({ tab: newTab }, { replace: true })
+  }
   const [saving, setSaving] = useState(false)
   const [name, setName] = useState('')
   const [tagline, setTagline] = useState('')
   const [bannerImage, setBannerImage] = useState('')
-  const [category, setCategory] = useState<MerchantCategory>('FOOD')
+  const [categories, setCategories] = useState<MerchantCategory[]>(['FOOD'])
   const [locationKey, setLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
   const [isOpen, setIsOpen] = useState(true)
   const [prepTimeMin, setPrepTimeMin] = useState('15')
@@ -31,8 +39,11 @@ export function MerchantDashboardPage() {
   const [bannerFile, setBannerFile] = useState<File | null>(null)
   const [bannerPreview, setBannerPreview] = useState('')
   const bannerInput = useRef<HTMLInputElement>(null)
-  const [editingProduct, setEditingProduct] = useState<MerchantProductDTO | null | undefined>(undefined)
-  const [productBusy, setProductBusy] = useState(false)
+  const [editingProductId, setEditingProductId] = useState<number | null>(null)
+  const [isAdding, setIsAdding] = useState(false)
+  const [moveBusy, setMoveBusy] = useState<Record<number, boolean>>({})
+  const [pendingStock, setPendingStock] = useState<Record<number, boolean>>({})
+  const [stockRequestId, setStockRequestId] = useState<Record<number, number>>({})
   useDocumentTitle('Merchant Dashboard')
 
   useEffect(() => {
@@ -40,7 +51,7 @@ export function MerchantDashboardPage() {
     setName(merchant.name)
     setTagline(merchant.tagline ?? '')
     setBannerImage(merchant.bannerImage ?? '')
-    setCategory(merchant.category)
+    setCategories(merchant.categories && merchant.categories.length > 0 ? merchant.categories : (merchant.category ? [merchant.category] : ['FOOD']))
     setLocationKey(`${merchant.barangay}|${merchant.city}`)
     setIsOpen(merchant.isOpen)
     setPrepTimeMin(String(merchant.prepTimeMin))
@@ -59,6 +70,10 @@ export function MerchantDashboardPage() {
 
   async function saveStorefront(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (categories.length === 0) {
+      toast.error('Please select at least one category')
+      return
+    }
     const [barangay, city] = locationKey.split('|')
     setSaving(true)
     try {
@@ -67,7 +82,8 @@ export function MerchantDashboardPage() {
         name: name.trim(),
         tagline: tagline.trim() || null,
         bannerImage: image,
-        category,
+        categories,
+        category: categories[0], // fallback for legacy
         barangay,
         city,
         isOpen,
@@ -79,7 +95,7 @@ export function MerchantDashboardPage() {
       setBannerImage(image ?? '')
       setBannerFile(null)
       if (bannerInput.current) bannerInput.current.value = ''
-      await refreshAll()
+      await mutate('/merchants/me')
       toast.success(merchant ? 'Storefront updated' : 'Merchant profile created')
     } catch (saveError) {
       toast.error('Could not save storefront', {
@@ -94,7 +110,7 @@ export function MerchantDashboardPage() {
     if (!merchant || !window.confirm('Delete your merchant profile and all products?')) return
     try {
       await api.merchants.remove(merchant.id)
-      await refreshAll()
+      await mutate('/merchants/me')
       setTab('storefront')
       toast.success('Merchant profile deleted')
     } catch (deleteError) {
@@ -106,33 +122,53 @@ export function MerchantDashboardPage() {
 
   async function saveProduct(request: MerchantProductRequest) {
     if (!merchant) return
-    if (editingProduct) await api.merchants.updateProduct(merchant.id, editingProduct.id, request)
+    if (editingProductId) await api.merchants.updateProduct(merchant.id, editingProductId, request)
     else await api.merchants.addProduct(merchant.id, request)
-    await refreshAll()
-    setEditingProduct(undefined)
-    toast.success(editingProduct ? 'Product updated' : 'Product added')
+    await mutate('/merchants/me')
+    toast.success(editingProductId ? 'Product updated' : 'Product added')
   }
 
   async function toggleStock(product: MerchantProductDTO) {
     if (!merchant) return
-    setProductBusy(true)
+    const productId = product.id
+    // Use the latest server-confirmed state as the base
+    const currentConfirmedStock = product.inStock
+    // The new desired state is the opposite of what the user sees (which may be optimistic)
+    const effectiveCurrent = pendingStock[productId] ?? currentConfirmedStock
+    const newStock = !effectiveCurrent
+
+    // Increment request counter for this product (tracks in-flight requests)
+    const nextRequestId = (stockRequestId[productId] ?? 0) + 1
+    setStockRequestId(prev => ({ ...prev, [productId]: nextRequestId }))
+
+    // Optimistic update: immediately update local state
+    setPendingStock(prev => ({ ...prev, [productId]: newStock }))
+
     try {
-      await api.merchants.setProductStock(merchant.id, product.id, !product.inStock)
-      await refreshAll()
+      await api.merchants.setProductStock(merchant.id, productId, newStock)
+      // Only reconcile if this is still the latest request for this product
+      const latestId = stockRequestId[productId] ?? 0
+      if (nextRequestId === latestId) {
+        await mutate('/merchants/me')
+      }
     } catch (stockError) {
-      toast.error('Could not update stock', {
-        description: stockError instanceof Error ? stockError.message : 'Please try again.',
-      })
-    } finally {
-      setProductBusy(false)
+      // Rollback only if this is still the latest request
+      const latestId = stockRequestId[productId] ?? 0
+      if (nextRequestId === latestId) {
+        setPendingStock(prev => ({ ...prev, [productId]: currentConfirmedStock }))
+        toast.error('Could not update stock', {
+          description: stockError instanceof Error ? stockError.message : 'Please try again.',
+        })
+      }
     }
+    // No finally block clearing state - request counter handles race conditions
   }
 
   async function deleteProduct(product: MerchantProductDTO) {
     if (!merchant || !window.confirm(`Delete "${product.name}"?`)) return
     try {
       await api.merchants.removeProduct(merchant.id, product.id)
-      await refreshAll()
+      await mutate('/merchants/me')
       toast.success('Product deleted')
     } catch (deleteError) {
       toast.error('Could not delete product', {
@@ -148,7 +184,7 @@ export function MerchantDashboardPage() {
     const target = index + direction
     if (target < 0 || target >= products.length) return
     ;[products[index], products[target]] = [products[target], products[index]]
-    setProductBusy(true)
+    setMoveBusy(prev => ({ ...prev, [product.id]: true }))
     try {
       await Promise.all([index, target].map((position) => {
         const item = products[position]
@@ -161,13 +197,13 @@ export function MerchantDashboardPage() {
           sortOrder: position,
         })
       }))
-      await refreshAll()
+      await mutate('/merchants/me')
     } catch (moveError) {
       toast.error('Could not reorder products', {
         description: moveError instanceof Error ? moveError.message : 'Please try again.',
       })
     } finally {
-      setProductBusy(false)
+      setMoveBusy(prev => ({ ...prev, [product.id]: false }))
     }
   }
 
@@ -201,23 +237,99 @@ export function MerchantDashboardPage() {
               <Button type="button" variant="outline" onClick={() => bannerInput.current?.click()}><Camera aria-hidden="true" />Choose image</Button>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="merchant-category">Category</Label>
-              <select id="merchant-category" value={category} onChange={(event) => setCategory(event.target.value as MerchantCategory)} className="h-11 rounded-xl border border-border bg-background px-3 text-sm">
-                {MERCHANT_CATEGORIES.map((item) => <option key={item} value={item}>{MERCHANT_CATEGORY_LABELS[item]}</option>)}
-              </select>
+              <Label id="merchant-categories-label" htmlFor="merchant-categories">Categories</Label>
+              <p id="merchant-categories-hint" className="text-xs text-muted-foreground">Select all that apply</p>
+              <div 
+                id="merchant-categories" 
+                className="flex flex-wrap gap-2 min-h-[44px] p-2 rounded-xl border border-border bg-background"
+                role="group" 
+                aria-labelledby="merchant-categories-label merchant-categories-hint"
+                aria-describedby="merchant-categories-hint"
+              >
+                {MERCHANT_CATEGORIES.map((item) => {
+                  const isSelected = categories.includes(item)
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isSelected}
+                      aria-label={MERCHANT_CATEGORY_LABELS[item]}
+                      onClick={() => {
+                        if (isSelected) {
+                          if (categories.length > 1) {
+                            setCategories(categories.filter(c => c !== item))
+                          } else {
+                            toast.error('At least one category is required')
+                          }
+                        } else {
+                          setCategories([...categories, item])
+                        }
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50',
+                        isSelected
+                          ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent-ink)]'
+                          : 'border-border bg-card text-foreground hover:border-foreground/30 hover:bg-secondary/50',
+                      )}
+                    >
+                      {MERCHANT_CATEGORY_LABELS[item]}
+                      {isSelected && <Check className="size-3.5" aria-hidden="true" />}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="merchant-location">Barangay / City</Label>
               <LocationSelect id="merchant-location" value={locationKey} onValueChange={setLocationKey} required />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="flex flex-col gap-1.5"><Label htmlFor="merchant-prep-min">Prep min</Label><Input id="merchant-prep-min" type="number" min={1} max={1440} value={prepTimeMin} onChange={(event) => setPrepTimeMin(event.target.value)} required /></div>
-              <div className="flex flex-col gap-1.5"><Label htmlFor="merchant-prep-max">Prep max</Label><Input id="merchant-prep-max" type="number" min={1} max={1440} value={prepTimeMax} onChange={(event) => setPrepTimeMax(event.target.value)} required /></div>
+              <StepperInput
+                id="merchant-prep-min"
+                label="Prep min"
+                value={prepTimeMin}
+                onChange={(v) => {
+                  const num = parseInt(v) || 0
+                  setPrepTimeMin(String(num))
+                  // Ensure prepMax >= prepMin
+                  if (num > parseInt(prepTimeMax)) {
+                    setPrepTimeMax(String(num))
+                  }
+                }}
+                min={0}
+                max={1440}
+                step={5}
+                required
+              />
+              <StepperInput
+                id="merchant-prep-max"
+                label="Prep max"
+                value={prepTimeMax}
+                onChange={(v) => {
+                  const num = parseInt(v) || 0
+                  setPrepTimeMax(String(num))
+                  // Ensure prepMin <= prepMax
+                  if (num < parseInt(prepTimeMin)) {
+                    setPrepTimeMin(String(num))
+                  }
+                }}
+                min={0}
+                max={1440}
+                step={5}
+                required
+              />
             </div>
-            <label className="flex items-center gap-2 text-sm font-semibold">
-              <input type="checkbox" checked={isOpen} onChange={(event) => setIsOpen(event.target.checked)} />
-              Store is open
-            </label>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3 cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
+                <span className="text-sm font-semibold">Store is open</span>
+                <ToggleSwitch
+                  aria-label="Store is open"
+                  checked={isOpen}
+                  onChange={setIsOpen}
+                />
+              </div>
+            </div>
             <Button className="w-full font-bold" type="submit" disabled={saving}>
               {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {merchant ? 'Save storefront' : 'Create storefront'}
@@ -228,28 +340,95 @@ export function MerchantDashboardPage() {
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold">Products</h2>
-              <Button size="sm" onClick={() => setEditingProduct(null)}><Plus aria-hidden="true" />Add product</Button>
+              <Button size="sm" onClick={() => { setIsAdding(true); setEditingProductId(null); }}><Plus aria-hidden="true" />Add product</Button>
             </div>
-            {editingProduct !== undefined ? (
-              <MerchantProductEditor key={editingProduct?.id ?? 'new'} product={editingProduct ?? undefined} onSave={saveProduct} onCancel={() => setEditingProduct(undefined)} />
-            ) : null}
-            {merchant.products.length === 0 ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Add products to make your store discoverable.</p> : (
+            {isAdding && (
+              <InlineProductForm
+                product={undefined}
+                onSave={async (request) => { await saveProduct(request); setIsAdding(false); }}
+                onCancel={() => setIsAdding(false)}
+              />
+            )}
+            {merchant.products.length === 0 && !isAdding ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Add products to make your store discoverable.</p> : (
               <ul className="space-y-2">
-                {[...merchant.products].sort((a, b) => a.sortOrder - b.sortOrder).map((product, index, list) => (
-                  <li key={product.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
-                    {product.image ? <img src={product.image} alt="" className="size-14 rounded-lg object-cover" /> : <div className="size-14 rounded-lg bg-secondary" />}
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{product.name}</p><p className="text-xs text-muted-foreground">₱{product.price} · {product.inStock ? 'In stock' : 'Out of stock'}</p></div>
-                    <div className="flex flex-col gap-1">
-                      <Button size="icon-sm" variant="outline" aria-label={`Move ${product.name} up`} disabled={index === 0 || productBusy} onClick={() => void moveProduct(product, -1)}><ArrowUp aria-hidden="true" /></Button>
-                      <Button size="icon-sm" variant="outline" aria-label={`Move ${product.name} down`} disabled={index === list.length - 1 || productBusy} onClick={() => void moveProduct(product, 1)}><ArrowDown aria-hidden="true" /></Button>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <Button size="icon-sm" variant="outline" aria-label={`Edit ${product.name}`} onClick={() => setEditingProduct(product)}><Pencil aria-hidden="true" /></Button>
-                      <Button size="icon-sm" variant="outline" aria-label={`${product.inStock ? 'Mark' : 'Restock'} ${product.name}`} disabled={productBusy} onClick={() => void toggleStock(product)}><span className="text-[9px]">{product.inStock ? 'OUT' : 'IN'}</span></Button>
-                      <Button size="icon-sm" variant="outline" aria-label={`Delete ${product.name}`} onClick={() => void deleteProduct(product)}><Trash2 aria-hidden="true" /></Button>
-                    </div>
-                  </li>
-                ))}
+                {[...merchant.products].sort((a, b) => a.sortOrder - b.sortOrder).map((product, index, list) => {
+                  const isMoveBusy = moveBusy[product.id]
+                  const effectiveStock = pendingStock[product.id] ?? product.inStock
+                  const isEditing = editingProductId === product.id
+                  return (
+                    <li key={product.id} className="rounded-xl border border-border bg-card">
+                      {isEditing ? (
+                        <InlineProductForm
+                          product={product}
+                          onSave={async (request) => { await saveProduct(request); setEditingProductId(null); }}
+                          onCancel={() => setEditingProductId(null)}
+                          inline={true}
+                        />
+                      ) : (
+                        <>
+                          <div className="flex items-center justify-between gap-3 p-3">
+                            <div className="min-w-0 flex-1 flex items-center gap-3">
+                              {product.image ? <img src={product.image} alt="" className="size-14 rounded-lg object-cover" /> : <div className="size-14 rounded-lg bg-secondary" />}
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-bold">{product.name}</p>
+                                <p className="text-xs text-muted-foreground">₱{product.price}</p>
+                              </div>
+                            </div>
+                            <ToggleSwitch
+                              aria-label={effectiveStock ? 'Mark out of stock' : 'Mark in stock'}
+                              checked={effectiveStock}
+                              onChange={() => void toggleStock(product)}
+                            />
+                          </div>
+                          <div className="border-t border-border flex items-center justify-between p-3">
+                            <div className="flex items-center gap-1">
+                              <Button
+                                size="icon-sm"
+                                variant="outline"
+                                className="min-h-[36px] min-w-[36px]"
+                                aria-label={`Move ${product.name} up`}
+                                disabled={index === 0 || isMoveBusy}
+                                onClick={() => void moveProduct(product, -1)}
+                              >
+                                <ArrowUp aria-hidden="true" />
+                              </Button>
+                              <Button
+                                size="icon-sm"
+                                variant="outline"
+                                className="min-h-[36px] min-w-[36px]"
+                                aria-label={`Move ${product.name} down`}
+                                disabled={index === list.length - 1 || isMoveBusy}
+                                onClick={() => void moveProduct(product, 1)}
+                              >
+                                <ArrowDown aria-hidden="true" />
+                              </Button>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                className="min-h-[36px] px-3 gap-1.5"
+                                aria-label={`Edit ${product.name}`}
+                                onClick={() => setEditingProductId(product.id)}
+                              >
+                                <Pencil className="size-3.5" aria-hidden="true" />
+                                <span className="text-xs font-medium">Edit</span>
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                className="min-h-[36px] px-3 gap-1.5 text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 border-red-200 dark:border-red-900"
+                                aria-label={`Delete ${product.name}`}
+                                onClick={() => void deleteProduct(product)}
+                              >
+                                <Trash2 className="size-3.5" aria-hidden="true" />
+                                <span className="text-xs font-medium">Delete</span>
+                              </Button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </section>
@@ -259,29 +438,41 @@ export function MerchantDashboardPage() {
   )
 }
 
-function MerchantProductEditor({
+function InlineProductForm({
   product,
   onSave,
   onCancel,
+  inline = false,
 }: {
   product?: MerchantProductDTO
   onSave: (request: MerchantProductRequest) => Promise<void>
   onCancel: () => void
+  inline?: boolean
 }) {
   const [name, setName] = useState(product?.name ?? '')
   const [description, setDescription] = useState(product?.description ?? '')
-  const [image] = useState(product?.image ?? '')
   const [price, setPrice] = useState(String(product?.price ?? ''))
   const [inStock, setInStock] = useState(product?.inStock ?? true)
   const [file, setFile] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(product?.image ?? null)
   const [saving, setSaving] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!file) {
+      setPreview(product?.image ?? null)
+      return
+    }
+    const url = URL.createObjectURL(file)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file, product?.image])
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
     try {
-      const uploaded = file ? await uploadMerchantProductImage(file) : image || null
+      const uploaded = file ? await uploadMerchantProductImage(file) : product?.image ?? null
       await onSave({ name: name.trim(), description: description.trim() || null, image: uploaded, price: Number(price), inStock })
     } catch (error) {
       toast.error('Could not save product', {
@@ -292,16 +483,46 @@ function MerchantProductEditor({
     }
   }
 
+  const handlePhotoClick = () => inputRef.current?.click()
+
+  const formClassName = inline
+    ? 'space-y-3 p-4'
+    : 'space-y-3 p-4 rounded-2xl border border-border bg-card'
+
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-border bg-card p-4">
-      <h3 className="font-bold">{product ? 'Edit product' : 'Add product'}</h3>
-      <div className="flex flex-col gap-1.5"><Label htmlFor="product-name">Name</Label><Input id="product-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required /></div>
+    <form onSubmit={submit} className={formClassName}>
+      <div className="flex flex-col gap-1.5"><Label htmlFor="product-name">Name</Label><Input id="product-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></div>
       <div className="flex flex-col gap-1.5"><Label htmlFor="product-description">Description</Label><Input id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={1000} /></div>
-      <div className="flex flex-col gap-1.5"><Label htmlFor="product-price">Price (₱)</Label><Input id="product-price" type="number" min={0.01} step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} required /></div>
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-      <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}><Camera aria-hidden="true" />{file?.name ?? 'Choose product photo'}</Button>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={inStock} onChange={(event) => setInStock(event.target.checked)} />In stock</label>
-      <div className="flex gap-2"><Button type="button" variant="outline" className="flex-1" onClick={onCancel}>Cancel</Button><Button type="submit" className="flex-1" disabled={saving}>{saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}Save</Button></div>
+      <div className="flex flex-col gap-1.5"><Label htmlFor="product-price">Price (₱)</Label><Input id="product-price" type="number" inputMode="decimal" min={0.01} step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} required className="appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" /></div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="product-photo">Product photo</Label>
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <div className="flex items-center gap-3">
+          {preview ? (
+            <img src={preview} alt="Preview" className="h-16 w-16 rounded-lg object-cover border border-border" />
+          ) : (
+            <div className="h-16 w-16 rounded-lg bg-secondary border border-dashed border-border flex items-center justify-center">
+              <Camera className="size-6 text-muted-foreground" aria-hidden="true" />
+            </div>
+          )}
+          <Button type="button" variant="outline" onClick={handlePhotoClick}>
+            <Camera className="size-3.5" aria-hidden="true" />
+            Change photo
+          </Button>
+        </div>
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium">In stock</span>
+        <ToggleSwitch
+          aria-label="In stock"
+          checked={inStock}
+          onChange={setInStock}
+        />
+      </div>
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" className="flex-1" onClick={onCancel} disabled={saving}>Cancel</Button>
+        <Button type="submit" className="flex-1" disabled={saving}>{saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}Save</Button>
+      </div>
     </form>
   )
 }

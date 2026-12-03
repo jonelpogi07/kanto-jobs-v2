@@ -55,7 +55,7 @@ export function ReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Mark completed & rate</DialogTitle>
           <DialogDescription className="text-pretty">{job.title}</DialogDescription>
@@ -81,12 +81,12 @@ export function ReviewDialog({
 
         <DialogFooter>
           <Button
-            className="h-11 w-full bg-success hover:bg-success/90"
+            className="h-11 w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-emerald-foreground"
             disabled={rating === 0 || submitting}
             onClick={submit}
           >
             {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-            Complete gig & submit review
+            Complete gig &amp; submit review
           </Button>
         </DialogFooter>
       </DialogContent>

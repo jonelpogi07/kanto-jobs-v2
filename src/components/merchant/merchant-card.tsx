@@ -17,7 +17,9 @@ export function MerchantCard({ merchant }: { merchant: MerchantDTO }) {
           </div>
         )}
         <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 text-[10px] font-bold uppercase text-[var(--accent-ink)]">
-          {MERCHANT_CATEGORY_LABELS[merchant.category]}
+          {(merchant.categories && merchant.categories.length > 0 ? merchant.categories : (merchant.category ? [merchant.category] : [])).map((cat) => (
+            <span key={cat} className="inline-block mr-1">{MERCHANT_CATEGORY_LABELS[cat]}</span>
+          ))}
         </span>
       </div>
       <div className="flex flex-col gap-2 p-4">

@@ -58,7 +58,7 @@ createRoot(document.getElementById('root')!).render(
         <SWRConfig value={{ revalidateOnFocus: false }}>
           <AuthProvider>
             <App />
-            <Toaster position="top-center" richColors />
+            <Toaster position="top-center" />
           </AuthProvider>
         </SWRConfig>
       </AccentProvider>

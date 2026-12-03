@@ -185,7 +185,8 @@ export interface MerchantDTO {
   name: string
   tagline: string | null
   bannerImage: string | null
-  category: MerchantCategory
+  categories: MerchantCategory[]
+  category?: MerchantCategory
   barangay: string
   city: string
   isOpen: boolean
@@ -396,6 +397,7 @@ export interface CreateJobPostRequest {
 export interface CatalogSearchParams {
   q?: string
   category?: MerchantCategory | ServiceCategory
+  categories?: (MerchantCategory | ServiceCategory)[]
   barangay?: string
   city?: string
   isOpen?: boolean
@@ -408,7 +410,8 @@ export interface MerchantProfileRequest {
   name: string
   tagline?: string | null
   bannerImage?: string | null
-  category: MerchantCategory
+  categories: MerchantCategory[]
+  category?: MerchantCategory
   barangay: string
   city: string
   isOpen?: boolean
@@ -775,6 +778,7 @@ export interface AdminCatalogPartnerDTO {
   ownerName: string
   ownerEmail: string
   name: string
+  categories: MerchantCategory[] | ServiceCategory[]
   category: string
   barangay: string
   city: string

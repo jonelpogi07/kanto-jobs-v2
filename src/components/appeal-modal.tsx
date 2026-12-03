@@ -141,106 +141,108 @@ export function AppealModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full min-w-0 max-w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto overflow-x-hidden sm:max-w-md">
-        <DialogHeader className="min-w-0">
-          <DialogTitle className="min-w-0 truncate">Appeal Report</DialogTitle>
-          <DialogDescription className="min-w-0 break-words">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Appeal Report</DialogTitle>
+          <DialogDescription>
             Share why the report should be reviewed. You may attach screenshots or PDFs as evidence.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-4 flex min-w-0 flex-col gap-2">
-          <label className="text-sm font-semibold text-foreground block">
-            Appeal reason <span className="text-destructive">*</span>
-          </label>
-          <textarea
-            ref={textareaRef}
-            className="w-full min-h-[120px] resize-none rounded-2xl border p-3 text-sm"
-            rows={5}
-            placeholder="Explain why the report should be overturned..."
-            value={reason}
-            maxLength={MAX_APPEAL_REASON_LENGTH}
-            onChange={(e) => setReason(e.target.value.slice(0, 500))}
-            onInput={autoResize}
-          />
-          <div className="mt-1 text-right text-xs">
-            {reason.length}/{MAX_APPEAL_REASON_LENGTH}
-          </div>
-          {reasonError && <p className="mt-1 text-sm text-destructive">{reasonError}</p>}
-        </div>
-
-        <div className="mt-4 flex min-w-0 flex-col gap-2">
-          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
-            <label className="shrink-0 text-sm font-semibold text-foreground block">Evidence (optional)</label>
-            <span className="min-w-0 truncate text-right text-xs text-muted-foreground">
-              {evidence.length}/{MAX_EVIDENCE_FILES} &mdash; image/*, .pdf &mdash; up to {MAX_EVIDENCE_SIZE_MB} MB each
-            </span>
-          </div>
-          <button
-            type="button"
-            disabled={submitting || evidence.length >= MAX_EVIDENCE_FILES}
-            onClick={() => fileInputRef.current?.click()}
-            className={cn(
-              'flex w-full min-w-0 max-w-full items-center gap-2 truncate rounded-xl border px-3 py-2 text-sm font-semibold transition',
-              evidence.length >= MAX_EVIDENCE_FILES
-                ? 'border-border bg-secondary text-muted-foreground cursor-not-allowed'
-                : 'border-border bg-card text-foreground hover:border-primary',
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-1 truncate">
-              <svg className="size-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"></path></svg>
-              {evidence.length === 0 ? 'Add evidence' : 'Add more evidence'}
-            </span>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={ACCEPTED_EVIDENCE_TYPES}
-              multiple
-              hidden
-              onChange={(e) => addFiles(e.target.files)}
+        <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex flex-col gap-4 mt-4">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-semibold text-foreground">
+              Appeal reason <span className="text-destructive">*</span>
+            </label>
+            <textarea
+              ref={textareaRef}
+              className="w-full min-h-[120px] resize-none rounded-2xl border border-border bg-background p-3 text-sm"
+              rows={5}
+              placeholder="Explain why the report should be overturned..."
+              value={reason}
+              maxLength={MAX_APPEAL_REASON_LENGTH}
+              onChange={(e) => setReason(e.target.value.slice(0, 500))}
+              onInput={autoResize}
             />
-          </button>
-          {evidence.length > 0 && (
-            <div className="flex min-w-0 w-full flex-col gap-2">
-              {evidence.map((file) => (
-                <div key={file.id} className="flex w-full max-w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl border p-2">
-                  <div className="shrink-0 rounded-lg border overflow-hidden" style={{ width: 32, height: 32 }}>
-                    {isImage(file.type) && (file.previewUrl || file.url) ? (
-                      <img src={file.previewUrl || file.url} alt={file.name} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-secondary text-muted-foreground text-[10px]">
-                        PDF
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 overflow-hidden">
-                    <div className="truncate text-xs font-medium">{file.name}</div>
-                    <div className="truncate text-[10px] text-muted-foreground">
-                      {(file.size / 1024).toFixed(1)} KB &middot; {file.type || 'application/pdf'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${file.name}`}
-                    onClick={() => removeEvidence(file.id)}
-                    className="shrink-0 rounded p-1 text-muted-foreground hover:text-destructive"
-                  >
-                    <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"></path></svg>
-                  </button>
-                </div>
-              ))}
+            <div className="text-right text-xs text-muted-foreground">
+              {reason.length}/{MAX_APPEAL_REASON_LENGTH}
             </div>
-          )}
-        </div>
+            {reasonError && <p className="mt-1 text-sm text-destructive">{reasonError}</p>}
+          </div>
 
-        <DialogFooter className="mt-5 min-w-0 flex-row gap-2">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button className="flex-1" onClick={submit} disabled={submitting || Boolean(reasonError)}>
-            {submitting ? 'Submitting...' : 'Submit Appeal'}
-          </Button>
-        </DialogFooter>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <label className="shrink-0 text-sm font-semibold text-foreground">Evidence (optional)</label>
+              <span className="min-w-0 truncate text-right text-xs text-muted-foreground">
+                {evidence.length}/{MAX_EVIDENCE_FILES} &mdash; image/*, .pdf &mdash; up to {MAX_EVIDENCE_SIZE_MB} MB each
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={submitting || evidence.length >= MAX_EVIDENCE_FILES}
+              onClick={() => fileInputRef.current?.click()}
+              className={cn(
+                'flex w-full min-w-0 max-w-full items-center gap-2 truncate rounded-xl border px-3 py-2 text-sm font-semibold transition',
+                evidence.length >= MAX_EVIDENCE_FILES
+                  ? 'border-border bg-muted text-muted-foreground cursor-not-allowed'
+                  : 'border-border bg-card text-foreground hover:border-[var(--accent-primary)]',
+              )}
+            >
+              <span className="flex min-w-0 items-center gap-1 truncate">
+                <svg className="size-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"></path></svg>
+                {evidence.length === 0 ? 'Add evidence' : 'Add more evidence'}
+              </span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPTED_EVIDENCE_TYPES}
+                multiple
+                hidden
+                onChange={(e) => addFiles(e.target.files)}
+              />
+            </button>
+            {evidence.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {evidence.map((file) => (
+                  <div key={file.id} className="flex w-full max-w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl border p-2">
+                    <div className="shrink-0 rounded-lg border overflow-hidden" style={{ width: 32, height: 32 }}>
+                      {isImage(file.type) && (file.previewUrl || file.url) ? (
+                        <img src={file.previewUrl || file.url} alt={file.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-muted text-muted-foreground text-[10px]">
+                          PDF
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <div className="truncate text-xs font-medium">{file.name}</div>
+                      <div className="truncate text-[10px] text-muted-foreground">
+                        {(file.size / 1024).toFixed(1)} KB &middot; {file.type || 'application/pdf'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${file.name}`}
+                      onClick={() => removeEvidence(file.id)}
+                      className="shrink-0 rounded p-1 text-muted-foreground hover:text-destructive"
+                    >
+                      <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="mt-2 flex-row gap-2">
+            <Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange(false)} disabled={submitting}>
+              Cancel
+            </Button>
+            <Button type="submit" className="flex-1" disabled={submitting || Boolean(reasonError)}>
+              {submitting ? 'Submitting...' : 'Submit Appeal'}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

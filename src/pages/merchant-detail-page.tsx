@@ -19,6 +19,14 @@ export function MerchantDetailPage() {
   const [confirming, setConfirming] = useState(false)
   useDocumentTitle(merchant ? merchant.name : 'Storefront')
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1)
+    } else {
+      navigate('/explore')
+    }
+  }
+
   if (!Number.isFinite(merchantId)) {
     navigate('/explore', { replace: true })
     return null
@@ -44,7 +52,7 @@ export function MerchantDetailPage() {
     <>
       <PageHeader
         title={merchant.name}
-        action={<Link to="/explore" aria-label="Back to Explore" className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}><ArrowLeft aria-hidden="true" /></Link>}
+        action={<Button variant="ghost" size="icon-sm" aria-label="Back" onClick={handleBack}><ArrowLeft aria-hidden="true" /></Button>}
       />
       <main className="flex-1 pb-28">
         <section className="relative">
@@ -54,7 +62,11 @@ export function MerchantDetailPage() {
             <div className="flex h-52 items-center justify-center bg-secondary text-muted-foreground"><Store className="size-12" aria-hidden="true" /></div>
           )}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4 pt-12 text-white">
-            <span className="rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold uppercase">{MERCHANT_CATEGORY_LABELS[merchant.category]}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {(merchant.categories && merchant.categories.length > 0 ? merchant.categories : (merchant.category ? [merchant.category] : [])).map((cat) => (
+                <span key={cat} className="rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold uppercase">{MERCHANT_CATEGORY_LABELS[cat]}</span>
+              ))}
+            </div>
             <h1 className="mt-2 text-2xl font-extrabold">{merchant.name}</h1>
             {merchant.tagline ? <p className="text-sm">{merchant.tagline}</p> : null}
           </div>

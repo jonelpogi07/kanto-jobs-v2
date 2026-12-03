@@ -54,7 +54,7 @@ export function ReportNoShowModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Report Cancelled / No-Show</DialogTitle>
           <DialogDescription>Select a reason and optionally add a note.</DialogDescription>
@@ -71,7 +71,7 @@ export function ReportNoShowModal({
                 onClick={() => setReason(r)}
                 className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                   selected
-                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]'
+                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                     : 'border-border bg-card text-foreground hover:border-[var(--accent-primary)]'
                 }`}
               >
@@ -85,7 +85,7 @@ export function ReportNoShowModal({
         </div>
         <textarea
           ref={textareaRef}
-          className="mt-3 w-full min-h-[110px] resize-none rounded-2xl border border-border p-3 text-sm"
+          className="mt-3 w-full min-h-[110px] resize-none rounded-2xl border border-border bg-background p-3 text-sm"
           rows={4}
           placeholder="Optional note"
           value={note}
@@ -100,10 +100,10 @@ export function ReportNoShowModal({
           {note.length}/{MAX_NOTE_LENGTH}
         </div>
         <DialogFooter className="mt-4 flex-row gap-2">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)} disabled={loading}>
+          <Button variant="outline" className="flex-1 min-h-[44px]" onClick={() => onOpenChange(false)} disabled={loading}>
             Cancel
           </Button>
-          <Button className="flex-1 bg-red-500 hover:bg-red-600" onClick={submit} disabled={loading}>
+          <Button className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 text-red-foreground" onClick={submit} disabled={loading}>
             {loading ? 'Submitting...' : 'Submit'}
           </Button>
         </DialogFooter>

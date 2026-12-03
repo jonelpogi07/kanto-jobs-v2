@@ -44,8 +44,10 @@ export function useMerchant(id: number) {
 export function useMyMerchant() {
   const { isAuthenticated } = useAuth()
   const key = isAuthenticated ? '/merchants/me' : null
-  useVisibilityRevalidate(key)
-  return useSWR(key, () => api.merchants.mine())
+  return useSWR(key, () => api.merchants.mine(), {
+    revalidateOnFocus: false,
+    dedupingInterval: 30_000,
+  })
 }
 
 export function useServiceProviders(params: CatalogSearchParams | null) {
@@ -59,8 +61,10 @@ export function useServiceProvider(id: number | null) {
 export function useMyServiceProvider() {
   const { isAuthenticated } = useAuth()
   const key = isAuthenticated ? '/service-providers/me' : null
-  useVisibilityRevalidate(key)
-  return useSWR(key, () => api.serviceProviders.mine())
+  return useSWR(key, () => api.serviceProviders.mine(), {
+    revalidateOnFocus: false,
+    dedupingInterval: 30_000,
+  })
 }
 
 /** Nearby gigsters discoverable from the caller's current location (backend-backed). */

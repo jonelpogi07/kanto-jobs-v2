@@ -30,33 +30,57 @@ function CatalogCategoryPills<Category extends string>({
   categories,
   labels,
   onChange,
+  multi = false,
 }: {
-  value: Category | undefined
+  value: Category | Category[] | undefined
   categories: readonly Category[]
   labels: Record<Category, string>
-  onChange: (value: Category | undefined) => void
+  onChange: (value: Category | Category[] | undefined) => void
+  multi?: boolean
 }) {
+  const selectedValues = Array.isArray(value) ? value : (value ? [value] : [])
+  const isSelected = (cat: Category) => selectedValues.includes(cat)
+  
   return (
     <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4" role="group" aria-label="Categories">
-      {[undefined, ...categories].map((category) => {
-        const label = category === undefined ? 'All' : labels[category]
-        return (
-          <button
-            key={category ?? 'all'}
-            type="button"
-            aria-pressed={value === category}
-            onClick={() => onChange(category)}
-            className={cn(
-              'h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus:outline-none',
-              value === category
-                ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
-                : 'border-border bg-card text-foreground hover:border-foreground/30',
-            )}
-          >
-            {label}
-          </button>
-        )
-      })}
+      <button
+        type="button"
+        aria-pressed={selectedValues.length === 0}
+        onClick={() => onChange(multi ? [] : undefined)}
+        className={cn(
+          'h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus:outline-none',
+          selectedValues.length === 0
+            ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+            : 'border-border bg-card text-foreground hover:border-foreground/30',
+        )}
+      >
+        All
+      </button>
+      {categories.map((category) => (
+        <button
+          key={category}
+          type="button"
+          aria-pressed={isSelected(category)}
+          onClick={() => {
+            if (multi) {
+              const next = isSelected(category)
+                ? selectedValues.filter(c => c !== category)
+                : [...selectedValues, category]
+              onChange(next.length > 0 ? next : undefined)
+            } else {
+              onChange(isSelected(category) ? undefined : category)
+            }
+          }}
+          className={cn(
+            'h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus:outline-none',
+            isSelected(category)
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+              : 'border-border bg-card text-foreground hover:border-foreground/30',
+          )}
+        >
+          {labels[category]}
+        </button>
+      ))}
     </div>
   )
 }
@@ -78,7 +102,7 @@ export function ExplorePage() {
   const query = queries[tab]
   const deferredQuery = useDeferredValue(query)
   const [category, setCategory] = useState<JobCategory | undefined>()
-  const [merchantCategory, setMerchantCategory] = useState<MerchantCategory | undefined>()
+  const [merchantCategory, setMerchantCategory] = useState<MerchantCategory[] | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
   const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
   const [gigLocation, setGigLocation] = useState<LocationOption | null>(null)
@@ -134,7 +158,8 @@ export function ExplorePage() {
   const { data: merchantData, isLoading: merchantsLoading, error: merchantsError } = useMerchants(
     tab === 'merchant' ? {
       q: deferredQuery,
-      category: merchantCategory,
+      categories: merchantCategory,
+      category: merchantCategory?.[0], // fallback for legacy
       barangay: activeMerchantLocation?.barangay,
       city: activeMerchantLocation?.city,
     } : null,
@@ -322,6 +347,7 @@ setAppsByGig(map)
             labels={MERCHANT_CATEGORY_LABELS}
             categories={MERCHANT_CATEGORIES}
             onChange={setMerchantCategory}
+            multi={true}
           />
         ) : (
           <CatalogCategoryPills
