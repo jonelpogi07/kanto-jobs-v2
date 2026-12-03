@@ -42,6 +42,15 @@ if ('serviceWorker' in navigator) {
   })
 }
 
+// Capture PWA install prompt globally so it isn't missed before visiting Profile
+window.addEventListener('beforeinstallprompt', (e: any) => {
+  e.preventDefault()
+  ;(window as any).__deferredInstallPrompt = e
+})
+
+window.addEventListener('appinstalled', () => {
+  ;(window as any).__deferredInstallPrompt = null
+})
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>

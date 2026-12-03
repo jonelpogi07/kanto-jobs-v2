@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
   Calendar,
   Camera,
+  CheckCircle2,
   Clock,
   Coins,
+  Download,
   LogOut,
   Mail,
   MapPin,
@@ -199,9 +201,11 @@ function ProfileContent() {
 
       <AppAppearanceSection accent={accent} setAccent={setAccent} presets={presets} />
 
+      <AppPwaUtilitiesSection />
+
       <Button
         variant="ghost"
-        className="h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        className="h-11 w-full justify-center bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive"
         onClick={() => setConfirmLogout(true)}
       >
         <LogOut aria-hidden="true" />
@@ -459,6 +463,114 @@ function AccentColorSection({
   )
 }
 
+export function AppPwaUtilitiesSection() {
+  const [deferred, setDeferred] = useState<any>(
+    typeof window !== 'undefined' ? (window as any).__deferredInstallPrompt : null,
+  )
+  const [installed, setInstalled] = useState<boolean>(
+    typeof window !== 'undefined' &&
+      (window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as any).standalone === true),
+  )
+  const [showModal, setShowModal] = useState(false)
+  const [clearing, setClearing] = useState(false)
+
+  useEffect(() => {
+    const stored = typeof window !== 'undefined' ? (window as any).__deferredInstallPrompt : null
+    setDeferred(stored)
+  }, [])
+
+  async function install() {
+    const prompt = deferred || (typeof window !== 'undefined' ? (window as any).__deferredInstallPrompt : null)
+    if (!prompt) {
+      setShowModal(true)
+      return
+    }
+    prompt.prompt()
+    const choice = await prompt.userChoice
+    if (choice?.outcome === 'accepted') {
+      setInstalled(true)
+      setDeferred(null)
+      if (typeof window !== 'undefined') {
+        ;(window as any).__deferredInstallPrompt = null
+      }
+    }
+  }
+
+  async function clearCache() {
+    setClearing(true)
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations()
+        await Promise.all(regs.map((r) => r.unregister()))
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys()
+        await Promise.all(keys.map((k) => caches.delete(k)))
+      }
+    } finally {
+      window.location.reload()
+    }
+  }
+
+  return (
+    <section aria-labelledby="pwa-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+      <h2 id="pwa-heading" className="text-sm font-bold">App &amp; PWA Utilities</h2>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium">Install App / Add to Home Screen</p>
+          <p className="text-xs text-muted-foreground">Install KantoJobs for quick access</p>
+        </div>
+        {installed ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+            <CheckCircle2 className="size-3.5" aria-hidden="true" />
+            Installed
+          </span>
+        ) : (
+          <Button variant="outline" size="sm" onClick={install}>
+            <Download className="size-4" aria-hidden="true" />
+            Install
+          </Button>
+        )}
+      </div>
+      <div className="border-t border-border pt-3">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">Clear Cache &amp; Refresh</p>
+            <p className="text-xs text-muted-foreground">Force-fetch the latest app version if screens look outdated</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={clearCache} disabled={clearing}>
+            <RefreshCw className={cn('size-4', clearing && 'animate-spin')} aria-hidden="true" />
+            Refresh
+          </Button>
+        </div>
+      </div>
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowModal(false)}>
+          <div className="rounded-2xl border border-border bg-card p-4 text-sm max-w-xs w-full" onClick={(e) => e.stopPropagation()}>
+            <p className="flex items-center gap-2 font-semibold">
+              <Download className="size-4" aria-hidden="true" />
+              Install KantoJobs
+            </p>
+            <div className="mt-3 space-y-3 text-xs text-muted-foreground">
+              <div>
+                <p className="font-medium text-foreground mb-1">Android / Chrome / Edge</p>
+                <p>Tap the browser menu (<kbd className="px-1.5 py-0.5 rounded bg-secondary border border-border font-mono text-[10px]">⋮</kbd>) and select <strong>Install app</strong> or <strong>Add to Home Screen</strong>.</p>
+              </div>
+              <div>
+                <p className="font-medium text-foreground mb-1">iPhone / iPad (Safari)</p>
+                <p>Tap the <strong>Share</strong> icon <span className="inline-flex items-center justify-center size-5 rounded bg-secondary border border-border">⬆</span> and select <strong>Add to Home Screen</strong>.</p>
+              </div>
+            </div>
+            <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => setShowModal(false)}>
+              Got it
+            </Button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
 function AppAppearanceSection({
   accent,
   setAccent,
