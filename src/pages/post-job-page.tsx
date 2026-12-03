@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import {
@@ -15,6 +15,7 @@ import {
   MapPin,
   Clock,
   DollarSign,
+  HelpCircle,
   Image,
   FileText,
   Mic,
@@ -54,7 +55,12 @@ import {
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 import { isSpeechRecognitionSupported } from '@/components/explore/voice-to-gig-sheet'
-import { FeatureTutorialModal, VOICE_TO_GIG_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
+import {
+  FeatureTutorialModal,
+  hasSeenTutorial,
+  POST_GIG_TUTORIAL_STEPS,
+  VOICE_TO_GIG_TUTORIAL_STEPS,
+} from '@/components/feature-tutorial-modal'
 
 const STEPS = [
   { id: 'details', label: 'Details', icon: FileText },
@@ -129,6 +135,7 @@ export function PostJobModalContent() {
     isNegotiable: boolean
   } | null>(null)
   const speechRecognitionSupported = isSpeechRecognitionSupported()
+  const autoShowVoiceTutorial = useMemo(() => hasSeenTutorial('post-gig'), [])
 
   const amountNum = amount.trim() === '' ? NaN : Number(amount)
 
@@ -457,6 +464,7 @@ export function PostJobModalContent() {
             err={err}
             isFormDisabled={isFormDisabled}
             speechRecognitionSupported={speechRecognitionSupported}
+            autoShowVoiceTutorial={autoShowVoiceTutorial}
             onVoiceInput={() => openVoiceToGig(true)}
           />
         )}
@@ -730,6 +738,7 @@ function StepDetails({
   err,
   isFormDisabled,
   speechRecognitionSupported,
+  autoShowVoiceTutorial,
   onVoiceInput,
 }: {
   title: string
@@ -749,6 +758,7 @@ function StepDetails({
   err: (key: ErrorKey) => React.ReactNode
   isFormDisabled: boolean
   speechRecognitionSupported: boolean
+  autoShowVoiceTutorial: boolean
   onVoiceInput: () => void
 }) {
   const MAX_IMAGES = 4
@@ -758,10 +768,10 @@ function StepDetails({
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor="title">What do you need done?</Label>
           <FeatureTutorialModal
-            tutorialId="voice-to-gig"
-            title="Voice-to-Gig"
-            description="Create a gig with your voice."
-            steps={VOICE_TO_GIG_TUTORIAL_STEPS}
+            tutorialId="post-gig"
+            title="Posting a Gig"
+            description="A quick guide to creating and publishing your gig."
+            steps={POST_GIG_TUTORIAL_STEPS}
             autoShow
           />
         </div>
@@ -773,9 +783,20 @@ function StepDetails({
             maxLength={500}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Pabili ng kape sa Upaya Cafe"
-            className="h-11 bg-card pr-12"
+            className="h-11 bg-card pr-20"
             aria-invalid={showErrors && Boolean(errors.title)}
             disabled={isFormDisabled}
+          />
+          <FeatureTutorialModal
+            tutorialId="voice-to-gig"
+            title="Voice-to-Gig"
+            description="Create a gig with your voice."
+            steps={VOICE_TO_GIG_TUTORIAL_STEPS}
+            autoShow={autoShowVoiceTutorial}
+            triggerLabel=""
+            triggerAriaLabel="How Voice-to-Gig works"
+            triggerIcon={HelpCircle}
+            triggerClassName="absolute top-1/2 right-11 z-10 h-9 w-9 min-h-[36px] min-w-[36px] -translate-y-1/2 rounded-lg border border-border bg-card p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
           />
           {speechRecognitionSupported ? (
             <Button

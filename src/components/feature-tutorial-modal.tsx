@@ -2,8 +2,12 @@ import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 're
 import {
   Briefcase,
   CalendarDays,
+  Camera,
   Check,
   Clock,
+  Coins,
+  CreditCard,
+  FileText,
   MapPin,
   MessageCircle,
   Mic,
@@ -409,6 +413,88 @@ export const APPLY_TO_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
           <MessageCircle className="size-4 text-[var(--accent-ink)]" aria-hidden="true" />
           Wait for the client to review your pitch.
         </p>
+      </div>
+    ),
+  },
+]
+
+export const POST_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
+  {
+    title: 'Describe the task',
+    description: 'On Details, say what you need done in the title or use the mic for voice input. Choose a category, add task details (up to 500 characters), and attach up to 4 photos.',
+    icon: FileText,
+    badge: 'Post a Gig',
+    visual: (
+      <div className="space-y-3 rounded-2xl border border-border bg-muted/50 p-4">
+        <div className="rounded-xl border border-border bg-card p-3">
+          <p className="flex items-center gap-2 text-xs font-bold text-foreground">
+            <FileText className="size-4 text-[var(--accent-ink)]" aria-hidden="true" />
+            What do you need done?
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Add a clear title and task details</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {['Errands & Delivery', 'Home Repair', 'Cleaning', 'Events', 'Digital/Admin'].map((category) => (
+            <span key={category} className="rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground">
+              {category}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>Details up to 500 characters</span>
+          <span className="inline-flex shrink-0 items-center gap-1">
+            <Camera className="size-3.5" aria-hidden="true" />
+            Up to 4 photos
+          </span>
+        </div>
+      </div>
+    ),
+  },
+  {
+    title: 'Set pay, location, and schedule',
+    description: 'Choose Per Gig or Per Hour, enter your rate, and optionally mark it Negotiable. Select Cash, GCash, or Maya, set the Barangay / City and an optional landmark, then choose Today / Urgent, Specific date, or Flexible.',
+    icon: Wallet,
+    visual: (
+      <div className="grid grid-cols-2 gap-2">
+        {[
+          { label: 'Rate', value: 'Per Gig or Per Hour', icon: Wallet },
+          { label: 'Payment', value: 'Cash · GCash · Maya', icon: CreditCard },
+          { label: 'Location', value: 'Barangay / City + landmark', icon: MapPin },
+          { label: 'When?', value: 'Today · Date · Flexible', icon: CalendarDays },
+        ].map(({ label, value, icon: Icon }) => (
+          <div key={label} className="rounded-xl border border-border bg-muted/50 p-3">
+            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-ink)]">
+              <Icon className="size-3.5" aria-hidden="true" />
+              {label}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-foreground">{value}</p>
+          </div>
+        ))}
+        <p className="col-span-2 text-xs text-muted-foreground">You can also turn on Negotiable rate.</p>
+      </div>
+    ),
+  },
+  {
+    title: 'Review your gig and GigCoins',
+    description: 'Check the full gig summary and GigCoins summary, including the posting fee and your remaining balance. When everything looks right, tap Publish gig.',
+    icon: Coins,
+    visual: (
+      <div className="space-y-2 rounded-2xl border border-border bg-muted/50 p-4">
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5">
+          <Check className="size-4 text-[var(--accent-ink)]" aria-hidden="true" />
+          <span className="text-sm font-semibold text-foreground">Gig details summary</span>
+        </div>
+        <div className="rounded-xl border border-[var(--accent-border)] bg-primary-soft p-3">
+          <p className="flex items-center gap-2 text-sm font-bold text-[var(--accent-ink)]">
+            <Coins className="size-4" aria-hidden="true" />
+            GigCoins summary
+          </p>
+          <div className="mt-2 space-y-1 text-xs text-foreground">
+            <p className="flex justify-between gap-3"><span>Posting fee</span><span>Shown before publish</span></p>
+            <p className="flex justify-between gap-3"><span>Remaining balance</span><span>After the fee</span></p>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">Publish only after you have checked both summaries.</p>
       </div>
     ),
   },

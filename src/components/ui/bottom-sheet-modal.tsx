@@ -38,7 +38,7 @@ export function BottomSheetModal({ isOpen, onClose, children, title, className }
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="col-start-3 size-10 min-h-[40px] min-w-[40px] rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80"
+              className="col-start-3 size-10 min-h-[40px] min-w-[40px] shrink-0 rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80"
               aria-label="Close"
             >
               <X className="size-5" aria-hidden="true" />
