@@ -5,7 +5,7 @@ interface ToggleSwitchProps {
   onChange: (checked: boolean) => void
   disabled?: boolean
   "aria-label"?: string
-  className?: string
+  "aria-labelledby"?: string
 }
 
 export function ToggleSwitch({
@@ -13,29 +13,25 @@ export function ToggleSwitch({
   onChange,
   disabled = false,
   "aria-label": ariaLabel,
-  className,
+  "aria-labelledby": ariaLabelledBy,
 }: ToggleSwitchProps) {
-  const handleClick = () => {
-    if (!disabled) onChange(!checked)
-  }
-
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       disabled={disabled}
-      onClick={handleClick}
+      onClick={() => onChange(!checked)}
       className={cn(
-        "relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "bg-primary" : "bg-gray-300 dark:bg-zinc-700",
-        className
+        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+        checked ? "bg-primary" : "bg-muted-foreground/40"
       )}
     >
       <span
         className={cn(
-          "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out",
+          "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out",
           checked ? "translate-x-5" : "translate-x-0"
         )}
         aria-hidden="true"

@@ -18,7 +18,7 @@ const TEMPLATES = [
   'Experienced na ako dito.',
 ]
 
-const MAX = 280
+const MAX = 500
 
 export function PitchSheet({
   job,
@@ -97,7 +97,6 @@ export function PitchSheet({
               rows={4}
               className="text-base"
             />
-            <p className="text-right text-xs text-muted-foreground">{`${pitch.length}/${MAX}`}</p>
           </div>
 
           <Button className="h-12 text-base font-bold" disabled={pitch.trim().length < 5 || submitting} onClick={submit}>

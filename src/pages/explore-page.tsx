@@ -1,12 +1,15 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { Search, SearchX, X, MapPin, ChevronDown, Briefcase, Users, Store, Wrench } from 'lucide-react'
+import { Search, SearchX, X, MapPin, ChevronDown, Briefcase, Users, Store, Wrench, Mic } from 'lucide-react'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { isSpeechRecognitionSupported } from '@/components/explore/voice-to-gig-sheet'
+import { usePostJobModal } from '@/context/PostJobModalContext'
 import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useMerchants, useServiceProviders } from '@/hooks/use-api'
 import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { cn, initials } from '@/lib/utils'
@@ -87,6 +90,8 @@ function CatalogCategoryPills<Category extends string>({
 
 export function ExplorePage() {
   const { user } = useAuth()
+  const { openVoiceToGig } = usePostJobModal()
+  const speechRecognitionSupported = isSpeechRecognitionSupported()
   const { data: systemSettings } = useSystemSettings()
   const [tab, setTab] = useState<ExploreTab>('gigs')
   useEffect(() => {
@@ -288,13 +293,14 @@ setAppsByGig(map)
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Search gigs</span>
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor="explore-search" className="sr-only">Search gigs</label>
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            <input
+            <Input
+              id="explore-search"
               type="search"
               value={query}
               onChange={(e) => setQueries((current) => ({ ...current, [tab]: e.target.value }))}
@@ -303,9 +309,21 @@ setAppsByGig(map)
                 tab === 'gigsters' ? 'Search gigsters...' :
                 tab === 'merchant' ? 'Search stores and products...' : 'Search service providers...'
               }
-              className="h-11 w-full rounded-xl border border-border bg-card pr-3 pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-11 w-full rounded-xl border border-border bg-card pr-12 pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
-          </label>
+            {speechRecognitionSupported ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-lg"
+                aria-label="Create a gig by voice"
+                className="absolute top-1/2 right-1 min-h-[36px] min-w-[36px] -translate-y-1/2 rounded-lg text-muted-foreground hover:text-foreground"
+                onClick={() => openVoiceToGig()}
+              >
+                <Mic className="size-4.5" aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
           <div className="shrink-0">
               <FilterButton
                 filters={filters}
@@ -339,6 +357,11 @@ setAppsByGig(map)
               />
           </div>
         </div>
+        {!speechRecognitionSupported ? (
+          <p role="status" className="px-1 text-xs text-muted-foreground">
+            Voice input is not available in this browser. You can still search or post a gig by typing.
+          </p>
+        ) : null}
         {tab === 'gigs' || tab === 'gigsters' ? (
           <CategoryPills value={category} onChange={setCategory} />
         ) : tab === 'merchant' ? (
@@ -346,7 +369,7 @@ setAppsByGig(map)
             value={merchantCategory}
             labels={MERCHANT_CATEGORY_LABELS}
             categories={MERCHANT_CATEGORIES}
-            onChange={setMerchantCategory}
+            onChange={(value) => setMerchantCategory(Array.isArray(value) ? value : undefined)}
             multi={true}
           />
         ) : (
@@ -354,7 +377,7 @@ setAppsByGig(map)
             value={serviceCategory}
             labels={SERVICE_CATEGORY_LABELS}
             categories={SERVICE_CATEGORIES}
-            onChange={setServiceCategory}
+            onChange={(value) => setServiceCategory(Array.isArray(value) ? value[0] : value)}
           />
         )}
         <div className="flex rounded-full bg-muted p-1">

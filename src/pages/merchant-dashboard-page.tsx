@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowDown, ArrowUp, Camera, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Camera, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,7 +17,6 @@ import { uploadMerchantImage, uploadMerchantProductImage } from '@/lib/upload'
 import type { MerchantCategory, MerchantProductDTO, MerchantProductRequest } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useSWRConfig } from 'swr'
-import { cn } from '@/lib/utils'
 
 export function MerchantDashboardPage() {
   const { data: merchant, isLoading, error } = useMyMerchant()
@@ -224,11 +223,11 @@ export function MerchantDashboardPage() {
             <h2 className="text-lg font-extrabold">{merchant ? 'Storefront details' : 'Create your merchant profile'}</h2>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="merchant-name">Store name</Label>
-              <Input id="merchant-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
+              <Input id="merchant-name" value={name} onChange={(event) => setName(event.target.value)} required />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="merchant-tagline">Tagline</Label>
-              <Input id="merchant-tagline" value={tagline} onChange={(event) => setTagline(event.target.value)} maxLength={500} placeholder="What makes your store special?" />
+              <Input id="merchant-tagline" value={tagline} onChange={(event) => setTagline(event.target.value)} placeholder="What makes your store special?" />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Store banner</Label>
@@ -249,33 +248,25 @@ export function MerchantDashboardPage() {
                 {MERCHANT_CATEGORIES.map((item) => {
                   const isSelected = categories.includes(item)
                   return (
-                    <button
+                    <div
                       key={item}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={isSelected}
-                      aria-label={MERCHANT_CATEGORY_LABELS[item]}
-                      onClick={() => {
-                        if (isSelected) {
-                          if (categories.length > 1) {
-                            setCategories(categories.filter(c => c !== item))
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm"
+                    >
+                      <span>{MERCHANT_CATEGORY_LABELS[item]}</span>
+                      <ToggleSwitch
+                        aria-label={MERCHANT_CATEGORY_LABELS[item]}
+                        checked={isSelected}
+                        onChange={(checked) => {
+                          if (checked) {
+                            setCategories([...categories, item])
+                          } else if (categories.length > 1) {
+                            setCategories(categories.filter((category) => category !== item))
                           } else {
                             toast.error('At least one category is required')
                           }
-                        } else {
-                          setCategories([...categories, item])
-                        }
-                      }}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50',
-                        isSelected
-                          ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent-ink)]'
-                          : 'border-border bg-card text-foreground hover:border-foreground/30 hover:bg-secondary/50',
-                      )}
-                    >
-                      {MERCHANT_CATEGORY_LABELS[item]}
-                      {isSelected && <Check className="size-3.5" aria-hidden="true" />}
-                    </button>
+                        }}
+                      />
+                    </div>
                   )
                 })}
               </div>
@@ -491,8 +482,8 @@ function InlineProductForm({
 
   return (
     <form onSubmit={submit} className={formClassName}>
-      <div className="flex flex-col gap-1.5"><Label htmlFor="product-name">Name</Label><Input id="product-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></div>
-      <div className="flex flex-col gap-1.5"><Label htmlFor="product-description">Description</Label><Input id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={1000} /></div>
+      <div className="flex flex-col gap-1.5"><Label htmlFor="product-name">Name</Label><Input id="product-name" value={name} onChange={(event) => setName(event.target.value)} required autoFocus /></div>
+      <div className="flex flex-col gap-1.5"><Label htmlFor="product-description">Description</Label><Input id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} /></div>
       <div className="flex flex-col gap-1.5"><Label htmlFor="product-price">Price (₱)</Label><Input id="product-price" type="number" inputMode="decimal" min={0.01} step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} required className="appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" /></div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="product-photo">Product photo</Label>

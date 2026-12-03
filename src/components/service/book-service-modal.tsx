@@ -104,7 +104,7 @@ export function BookServiceModal({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="service-booking-landmark">Landmark (optional)</Label>
-              <Input id="service-booking-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} maxLength={120} />
+              <Input id="service-booking-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} />
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>

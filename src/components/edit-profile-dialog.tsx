@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { ME_KEY } from '@/lib/auth'
 import { RATE_TYPE_VIEW_LABELS, WEEKDAYS, CATEGORIES, CATEGORY_LABELS } from '@/lib/format'
@@ -241,12 +242,11 @@ export function EditProfileDialog({
             <Textarea
               id="ep-bio"
               value={bio}
-              onChange={(e) => setBio(e.target.value.slice(0, 200))}
+              onChange={(e) => setBio(e.target.value)}
               rows={3}
               placeholder="Ano ang mga kaya mong gawin?"
-              className="w-full min-w-0 max-w-full resize-none rounded-xl border px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
+              className="w-full min-w-0 max-w-full text-sm break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
             />
-            <p className="text-right text-xs text-muted-foreground">{`${bio.length}/200`}</p>
           </div>
 
           <fieldset className="flex flex-col gap-2 rounded-lg border border-border p-3">
@@ -330,18 +330,17 @@ export function EditProfileDialog({
             </div>
           </fieldset>
 
-          <label className="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
             <span className="flex flex-col">
-              <span className="text-sm font-medium">Negotiable rate</span>
+              <span id="profile-negotiable-label" className="text-sm font-medium">Negotiable rate</span>
               <span className="text-xs text-muted-foreground">Let posters know your rate can be discussed.</span>
             </span>
-            <input
-              type="checkbox"
+            <ToggleSwitch
+              aria-labelledby="profile-negotiable-label"
               checked={isNegotiable}
-              onChange={(e) => setIsNegotiable(e.target.checked)}
-              className="size-4 accent-primary"
+              onChange={setIsNegotiable}
             />
-          </label>
+          </div>
 
           <fieldset className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">

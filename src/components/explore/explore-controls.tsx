@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { LocationSelect } from '@/components/ui/location-select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Slider } from '@/components/ui/slider'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPeso, RATE_TYPE_LABELS, TIMING_LABELS, WEEKDAYS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
 import { cn } from '@/lib/utils'
@@ -315,34 +316,16 @@ export function FilterButton({
                       )
                     })}
                   </div>
-<div className="flex items-center justify-between gap-3 cursor-pointer select-none" role="switch" aria-checked={isNegotiable} onClick={() => setIsNegotiable((prev) => !prev)}>
+<div className="flex items-center justify-between gap-3">
                         <div className="flex flex-col">
-                          <span className="text-sm font-medium text-foreground">Negotiable rate</span>
+                          <span id="negotiable-filter-label" className="text-sm font-medium text-foreground">Negotiable rate</span>
                           <span className="text-xs text-slate-500 dark:text-slate-400">Show only gigs open to counter-offers</span>
                         </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={isNegotiable}
-                          aria-label="Negotiable rate filter"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setIsNegotiable((prev) => !prev)
-                          }}
-                          className={cn(
-                            'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
-                            isNegotiable
-                              ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)]'
-                              : 'bg-slate-200 border-slate-200 dark:bg-slate-700 dark:border-slate-700',
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                              isNegotiable ? 'translate-x-5' : 'translate-x-0',
-                            )}
-                          />
-                        </button>
+                        <ToggleSwitch
+                          aria-labelledby="negotiable-filter-label"
+                          checked={isNegotiable}
+                          onChange={setIsNegotiable}
+                        />
                       </div>
                  </div>
               </>

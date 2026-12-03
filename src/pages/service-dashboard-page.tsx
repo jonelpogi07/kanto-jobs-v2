@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
+import { Textarea } from '@/components/ui/textarea'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { PageHeader } from '@/components/layout/app-shell'
 import { useMyServiceProvider, useRefreshAll } from '@/hooks/use-api'
 import { SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
@@ -176,8 +178,8 @@ export function ServiceDashboardPage() {
         {tab === 'profile' ? (
           <form onSubmit={saveProfile} className="space-y-4 rounded-2xl border border-border bg-card p-4">
             <h2 className="text-lg font-extrabold">{provider ? 'Professional profile' : 'Create your service profile'}</h2>
-            <div className="flex flex-col gap-1.5"><Label htmlFor="service-name">Display name</Label><Input id="service-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required /></div>
-            <div className="flex flex-col gap-1.5"><Label htmlFor="service-bio">About your services</Label><textarea id="service-bio" value={bio} onChange={(event) => setBio(event.target.value.slice(0, 2000))} rows={4} className="rounded-xl border border-border bg-background p-3 text-sm" /></div>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="service-name">Display name</Label><Input id="service-name" value={name} onChange={(event) => setName(event.target.value)} required /></div>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="service-bio">About your services</Label><Textarea id="service-bio" value={bio} onChange={(event) => setBio(event.target.value)} rows={4} /></div>
             <div className="flex flex-col gap-1.5">
               <Label>Profile photo</Label>
               {thumbnailImage ? <img src={thumbnailImage} alt="Service profile preview" className="size-28 rounded-xl object-cover" /> : null}
@@ -192,8 +194,11 @@ export function ServiceDashboardPage() {
             </div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="service-location">Barangay / City</Label><LocationSelect id="service-location" value={locationKey} onValueChange={setLocationKey} required /></div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="service-starting-rate">Starting rate (₱)</Label><Input id="service-starting-rate" type="number" min={0.01} step="0.01" value={startingRate} onChange={(event) => setStartingRate(event.target.value)} required /></div>
-            <div className="flex flex-col gap-1.5"><Label htmlFor="service-response">Typical response time</Label><Input id="service-response" value={responseTimeEstimate} onChange={(event) => setResponseTimeEstimate(event.target.value)} maxLength={120} placeholder="e.g. within 15 minutes" /></div>
-            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={isAvailable} onChange={(event) => setIsAvailable(event.target.checked)} />Available for new bookings</label>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="service-response">Typical response time</Label><Input id="service-response" value={responseTimeEstimate} onChange={(event) => setResponseTimeEstimate(event.target.value)} placeholder="e.g. within 15 minutes" /></div>
+            <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+              <span id="service-available-label">Available for new bookings</span>
+              <ToggleSwitch aria-labelledby="service-available-label" checked={isAvailable} onChange={setIsAvailable} />
+            </div>
             <Button className="w-full font-bold" type="submit" disabled={saving}>{saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}{provider ? 'Save profile' : 'Create provider profile'}</Button>
             {provider ? <Button type="button" variant="destructive" className="w-full" onClick={removeProfile}><Trash2 aria-hidden="true" />Delete profile</Button> : null}
           </form>
@@ -276,13 +281,16 @@ function ServicePackageEditor({
   return (
     <form onSubmit={submit} className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <h3 className="font-bold">{item ? 'Edit package' : 'Add package'}</h3>
-      <div className="flex flex-col gap-1.5"><Label htmlFor="package-name">Package name</Label><Input id="package-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required /></div>
-      <div className="flex flex-col gap-1.5"><Label htmlFor="package-description">Description</Label><textarea id="package-description" value={description} onChange={(event) => setDescription(event.target.value.slice(0, 1000))} rows={3} className="rounded-xl border border-border bg-background p-3 text-sm" /></div>
+      <div className="flex flex-col gap-1.5"><Label htmlFor="package-name">Package name</Label><Input id="package-name" value={name} onChange={(event) => setName(event.target.value)} required /></div>
+      <div className="flex flex-col gap-1.5"><Label htmlFor="package-description">Description</Label><Textarea id="package-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} /></div>
       <div className="flex flex-col gap-1.5"><Label htmlFor="package-rate">Rate (₱)</Label><Input id="package-rate" type="number" min={0.01} step="0.01" value={rate} onChange={(event) => setRate(event.target.value)} required /></div>
-      <div className="flex flex-col gap-1.5"><Label htmlFor="package-duration">Estimated duration</Label><Input id="package-duration" value={estimatedDuration} onChange={(event) => setEstimatedDuration(event.target.value)} maxLength={120} /></div>
+      <div className="flex flex-col gap-1.5"><Label htmlFor="package-duration">Estimated duration</Label><Input id="package-duration" value={estimatedDuration} onChange={(event) => setEstimatedDuration(event.target.value)} /></div>
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
       <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}><Camera aria-hidden="true" />{file?.name ?? 'Choose package photo'}</Button>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />Active</label>
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span id="package-active-label">Active</span>
+        <ToggleSwitch aria-labelledby="package-active-label" checked={isActive} onChange={setIsActive} />
+      </div>
       <div className="flex gap-2"><Button type="button" variant="outline" className="flex-1" onClick={onCancel}>Cancel</Button><Button type="submit" className="flex-1" disabled={saving}>{saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}Save</Button></div>
     </form>
   )

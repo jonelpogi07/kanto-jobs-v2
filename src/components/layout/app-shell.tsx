@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useEffect, useRef } from 'react'
 import { Briefcase, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
 import { useChatThreads } from '@/hooks/use-api'
@@ -7,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { loginHref } from '@/components/require-auth'
 import { PostJobModalProvider, usePostJobModal } from '@/context/PostJobModalContext'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
+import { VoiceToGigSheet, isSpeechRecognitionSupported } from '@/components/explore/voice-to-gig-sheet'
 import { PostJobModalContent } from '@/pages/post-job-page'
 
 interface NavItem {
@@ -58,8 +60,24 @@ function AppShellInner() {
         <InstallPwaPrompt />
         <BottomNav />
         <PostJobModal />
+        <VoiceToGigModal />
       </div>
     </div>
+  )
+}
+
+function VoiceToGigModal() {
+  const { voiceSheetOpen, voiceAutoStart, closeVoiceToGig, open } = usePostJobModal()
+
+  return (
+    <VoiceToGigSheet
+      open={voiceSheetOpen}
+      autoStart={voiceAutoStart}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) closeVoiceToGig()
+      }}
+      onContinue={open}
+    />
   )
 }
 
@@ -81,10 +99,14 @@ function PostJobModal() {
 function BottomNav() {
   const { user, isAuthenticated } = useAuth()
   const { data: threads } = useChatThreads({ refreshInterval: 30_000 })
-  const { open: openPostJobModal } = usePostJobModal()
+  const { open: openPostJobModal, openVoiceToGig } = usePostJobModal()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const isAdmin = user?.role === 'ADMIN'
+  const holdTimerRef = useRef<number | null>(null)
+  const pointerIsDownRef = useRef(false)
+  const longPressTriggeredRef = useRef(false)
+  const speechRecognitionSupported = isSpeechRecognitionSupported()
 
   const handleOpenPostJob = () => {
     if (!isAuthenticated) {
@@ -93,6 +115,56 @@ function BottomNav() {
     }
     openPostJobModal()
   }
+
+  function clearHoldTimer() {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current)
+      holdTimerRef.current = null
+    }
+  }
+
+  function handlePostPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    if (!speechRecognitionSupported || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
+    clearHoldTimer()
+    pointerIsDownRef.current = true
+    longPressTriggeredRef.current = false
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null
+      if (!pointerIsDownRef.current) return
+      pointerIsDownRef.current = false
+      longPressTriggeredRef.current = true
+      openVoiceToGig(true)
+    }, 450)
+  }
+
+  function handlePostPointerUp() {
+    pointerIsDownRef.current = false
+    clearHoldTimer()
+  }
+
+  function handlePostPointerCancel() {
+    pointerIsDownRef.current = false
+    clearHoldTimer()
+    longPressTriggeredRef.current = false
+  }
+
+  function handlePostPointerLeave() {
+    pointerIsDownRef.current = false
+    clearHoldTimer()
+  }
+
+  function handlePostClick(event: React.MouseEvent<HTMLButtonElement>) {
+    if (longPressTriggeredRef.current && event.detail !== 0) {
+      event.preventDefault()
+      event.stopPropagation()
+      longPressTriggeredRef.current = false
+      return
+    }
+    longPressTriggeredRef.current = false
+    handleOpenPostJob()
+  }
+
+  useEffect(() => () => clearHoldTimer(), [])
   const items = isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS
   const unread = (threads ?? [])
     .filter(
@@ -163,8 +235,13 @@ function BottomNav() {
             {isCenter ? (
               <button
                 type="button"
-                onClick={handleOpenPostJob}
-                className="flex flex-col items-center justify-end gap-1.5 text-[11px] font-semibold text-[var(--accent-ink)] transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/50 -mt-6"
+                onPointerDown={handlePostPointerDown}
+                onPointerUp={handlePostPointerUp}
+                onPointerCancel={handlePostPointerCancel}
+                onPointerLeave={handlePostPointerLeave}
+                onContextMenu={(event) => event.preventDefault()}
+                onClick={handlePostClick}
+                className="select-none touch-none -mt-6 flex flex-col items-center justify-end gap-1.5 text-[11px] font-semibold text-[var(--accent-ink)] transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/50"
               >
                 <span
                   className={cn(

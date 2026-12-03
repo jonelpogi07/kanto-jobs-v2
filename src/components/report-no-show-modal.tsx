@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Textarea } from '@/components/ui/textarea'
 
 const MAX_NOTE_LENGTH = 500
 
@@ -83,13 +84,13 @@ export function ReportNoShowModal({
             )
           })}
         </div>
-        <textarea
+        <Textarea
           ref={textareaRef}
-          className="mt-3 w-full min-h-[110px] resize-none rounded-2xl border border-border bg-background p-3 text-sm"
+          className="mt-3 min-h-[110px] text-sm"
           rows={4}
           placeholder="Optional note"
           value={note}
-          maxLength={MAX_NOTE_LENGTH}
+          showCount={false}
           onChange={(e) => {
             const v = e.target.value.slice(0, MAX_NOTE_LENGTH)
             setNote(v)

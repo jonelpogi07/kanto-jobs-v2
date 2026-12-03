@@ -17,11 +17,13 @@ import {
   DollarSign,
   Image,
   FileText,
+  Mic,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { useRefreshAll } from '@/hooks/use-api'
 import { useSystemSettings } from '@/hooks/use-system-settings'
@@ -51,6 +53,7 @@ import {
 } from '@/components/ui/dialog'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { usePostJobModal } from '@/context/PostJobModalContext'
+import { isSpeechRecognitionSupported } from '@/components/explore/voice-to-gig-sheet'
 
 const STEPS = [
   { id: 'details', label: 'Details', icon: FileText },
@@ -72,7 +75,7 @@ type ConfirmationStep = 'idle' | 'searching' | 'confirm' | 'publishing'
 type GigImage = { id: string; url: string; file?: File }
 
 export function PostJobModalContent() {
-  const { close: closeModal } = usePostJobModal()
+  const { close: closeModal, draft, openVoiceToGig } = usePostJobModal()
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
   const { user } = useAuth()
@@ -80,18 +83,18 @@ export function PostJobModalContent() {
   const standardPostCost = systemSettings?.standardGigPostCost ?? 1
 
   const [currentStep, setCurrentStep] = useState<StepId>('details')
-  const [title, setTitle] = useState('')
-  const [category, setCategory] = useState<JobCategory>('ERRANDS_DELIVERY')
-  const [description, setDescription] = useState('')
+  const [title, setTitle] = useState(draft?.title ?? '')
+  const [category, setCategory] = useState<JobCategory>(draft?.category ?? 'ERRANDS_DELIVERY')
+  const [description, setDescription] = useState(draft?.description ?? '')
   const [compensationType, setCompensationType] = useState<CompensationType>('FIXED')
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState(draft?.amount ?? '')
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
   const [locationKey, setLocationKey] = useState(
     `${user?.barangay ?? LOCATIONS[0].barangay}|${user?.city ?? LOCATIONS[0].city}`,
   )
   const [landmark, setLandmark] = useState('')
-  const [timing, setTiming] = useState<JobTiming>('URGENT')
-  const [scheduledAt, setScheduledAt] = useState('')
+  const [timing, setTiming] = useState<JobTiming>(draft?.timing ?? 'URGENT')
+  const [scheduledAt, setScheduledAt] = useState(draft?.scheduledAt ?? '')
   const [duration, setDuration] = useState('')
   const [images, setImages] = useState<GigImage[]>([])
   const [isNegotiable, setIsNegotiable] = useState(false)
@@ -124,6 +127,7 @@ export function PostJobModalContent() {
     images: GigImage[]
     isNegotiable: boolean
   } | null>(null)
+  const speechRecognitionSupported = isSpeechRecognitionSupported()
 
   const amountNum = amount.trim() === '' ? NaN : Number(amount)
 
@@ -151,6 +155,23 @@ export function PostJobModalContent() {
       scrollContainerRef.current.scrollTop = 0
     }
   }, [currentStep])
+
+  useEffect(() => {
+    if (!draft) return
+    setTitle(draft.title)
+    setDescription(draft.description)
+    if (draft.category) setCategory(draft.category)
+    if (draft.amount) setAmount(draft.amount)
+    if (draft.paymentMethods) setPaymentMethods(draft.paymentMethods)
+    if (draft.timing) setTiming(draft.timing)
+    if (draft.scheduledAt) setScheduledAt(draft.scheduledAt)
+    else if (draft.timing === 'URGENT') setScheduledAt('')
+    if (draft.isNegotiable !== undefined) setIsNegotiable(draft.isNegotiable)
+    if (draft.locationKey) setLocationKey(draft.locationKey)
+    if (draft.landmark) setLandmark(draft.landmark)
+    setCurrentStep('details')
+    setShowErrors(false)
+  }, [draft])
 
   useEffect(() => {
     return () => {
@@ -414,6 +435,23 @@ export function PostJobModalContent() {
     <RequireAuth title="Log in to post a gig">
       <div className="flex flex-col min-h-0 flex-1">
       <ProgressStepper currentStep={currentStep} />
+      <div className="shrink-0 flex items-center justify-end px-4 pt-2">
+        {speechRecognitionSupported ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-[36px]"
+            onClick={() => openVoiceToGig(true)}
+          >
+            <Mic className="size-4" aria-hidden="true" />
+            Speak instead
+          </Button>
+        ) : (
+          <p role="status" className="text-xs text-muted-foreground">
+            Voice input isn&apos;t available in this browser.
+          </p>
+        )}
+      </div>
 
       <form id="post-gig-form" ref={scrollContainerRef} onSubmit={onSubmit} noValidate className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
         {currentStep === 'details' && (
@@ -732,7 +770,7 @@ function StepDetails({
           ref={titleRef}
           id="title"
           value={title}
-          onChange={(e) => setTitle(e.target.value.slice(0, 80))}
+          onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g. Pabili ng kape sa Upaya Cafe"
           className="h-11 bg-card"
           aria-invalid={showErrors && Boolean(errors.title)}
@@ -765,7 +803,7 @@ function StepDetails({
         <Textarea
           id="description"
           value={description}
-          onChange={(e) => setDescription(e.target.value.slice(0, 600))}
+          onChange={(e) => setDescription(e.target.value)}
           placeholder="Ano ang kailangan, gaano kalaki, may kailangan bang dalhin?"
           rows={4}
           className="bg-card"
@@ -925,23 +963,17 @@ function StepPayLocation({
           </span>
         </div>
         {err('amount')}
-        <div className="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            aria-pressed={isNegotiable}
-            onClick={() => !isFormDisabled && setIsNegotiable(!isNegotiable)}
-            className={cn(
-              'h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 flex items-center gap-1.5',
-              isNegotiable
-                ? 'border-primary bg-primary-soft text-[var(--accent-ink)]'
-                : 'border-border bg-card text-foreground hover:border-foreground/30',
-            )}
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <span id="post-negotiable-label" className="text-sm font-medium">Negotiable rate</span>
+          <ToggleSwitch
+            aria-labelledby="post-negotiable-label"
+            checked={isNegotiable}
+            onChange={setIsNegotiable}
             disabled={isFormDisabled}
-          >
-            <RefreshCw className="size-3.5" aria-hidden="true" />
-            Negotiable rate
-          </button>
-          <span className="text-[11px] text-muted-foreground">Open to counter-offers from Gigsters</span>
+          />
+        </div>
+        <div className="text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1"><RefreshCw className="size-3.5" aria-hidden="true" />Open to counter-offers from Gigsters</span>
         </div>
       </fieldset>
 
@@ -981,7 +1013,7 @@ function StepPayLocation({
           <Input
             id="landmark"
             value={landmark}
-            onChange={(e) => setLandmark(e.target.value.slice(0, 120))}
+            onChange={(e) => setLandmark(e.target.value)}
             placeholder="e.g. Tapat ng sari-sari store, green gate"
             className="h-11 bg-card"
             disabled={isFormDisabled}
@@ -1022,7 +1054,7 @@ function StepPayLocation({
         <Input
           id="duration"
           value={duration}
-          onChange={(e) => setDuration(e.target.value.slice(0, 40))}
+          onChange={(e) => setDuration(e.target.value)}
           placeholder="e.g. 2-3 hours"
           className="h-11 bg-card"
           disabled={isFormDisabled}

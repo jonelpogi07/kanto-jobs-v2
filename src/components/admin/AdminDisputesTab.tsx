@@ -617,10 +617,7 @@ return (
                 </Select>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="resolve-note" className="flex items-center justify-between">
-                  Internal note (optional)
-                  <span className="text-xs text-muted-foreground">{note.length}/{MAX_INTERNAL_NOTE_LENGTH}</span>
-                </Label>
+                <Label htmlFor="resolve-note">Internal note (optional)</Label>
                 <Textarea
                   id="resolve-note"
                   value={note}

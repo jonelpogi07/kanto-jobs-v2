@@ -1,11 +1,12 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { Loader2, Plus, RefreshCw, Check, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Check, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
@@ -224,7 +225,7 @@ export function EditJobPage() {
             <Input
               id="title"
               value={title}
-              onChange={(e) => setTitle(e.target.value.slice(0, 80))}
+              onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Pabili ng kape sa Upaya Cafe"
               className="h-11 bg-card"
               aria-invalid={showErrors && Boolean(errors.title)}
@@ -255,7 +256,7 @@ export function EditJobPage() {
             <Textarea
               id="description"
               value={description}
-              onChange={(e) => setDescription(e.target.value.slice(0, 600))}
+              onChange={(e) => setDescription(e.target.value)}
               placeholder="Ano ang kailangan, gaano kalaki, may kailangan bang dalhin?"
               rows={4}
               className="bg-card"
@@ -299,20 +300,8 @@ export function EditJobPage() {
             </div>
             {err('amount')}
             <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                aria-pressed={isNegotiable}
-                onClick={() => setIsNegotiable(!isNegotiable)}
-                className={cn(
-                  'h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 flex items-center gap-1.5',
-                  isNegotiable
-                    ? 'border-primary bg-primary-soft text-[var(--accent-ink)]'
-                    : 'border-border bg-card text-foreground hover:border-foreground/30',
-                )}
-              >
-                <RefreshCw className="size-3.5" aria-hidden="true" />
-                Negotiable rate
-              </button>
+              <span id="edit-negotiable-label" className="text-sm font-medium">Negotiable rate</span>
+              <ToggleSwitch aria-labelledby="edit-negotiable-label" checked={isNegotiable} onChange={setIsNegotiable} />
               <span className="text-[11px] text-muted-foreground">Open to counter-offers from Gigsters</span>
             </div>
           </fieldset>
@@ -351,7 +340,7 @@ export function EditJobPage() {
               <Input
                 id="landmark"
                 value={landmark}
-                onChange={(e) => setLandmark(e.target.value.slice(0, 120))}
+                onChange={(e) => setLandmark(e.target.value)}
                 placeholder="e.g. Tapat ng sari-sari store, green gate"
                 className="h-11 bg-card"
               />
@@ -395,7 +384,7 @@ export function EditJobPage() {
             <Input
               id="duration"
               value={duration}
-              onChange={(e) => setDuration(e.target.value.slice(0, 40))}
+              onChange={(e) => setDuration(e.target.value)}
               placeholder="e.g. 2-3 hours"
               className="h-11 bg-card"
             />

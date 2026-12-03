@@ -6,6 +6,7 @@ import type { AppealEvidence } from '@/types'
 import { cn } from '@/lib/utils'
 import { uploadAppealEvidence } from '@/lib/upload'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Textarea } from '@/components/ui/textarea'
 
 const MAX_APPEAL_REASON_LENGTH = 500
 const MAX_EVIDENCE_FILES = 5
@@ -154,13 +155,13 @@ export function AppealModal({
             <label className="text-sm font-semibold text-foreground">
               Appeal reason <span className="text-destructive">*</span>
             </label>
-            <textarea
+            <Textarea
               ref={textareaRef}
-              className="w-full min-h-[120px] resize-none rounded-2xl border border-border bg-background p-3 text-sm"
+              className="min-h-[120px] text-sm"
               rows={5}
               placeholder="Explain why the report should be overturned..."
               value={reason}
-              maxLength={MAX_APPEAL_REASON_LENGTH}
+              showCount={false}
               onChange={(e) => setReason(e.target.value.slice(0, 500))}
               onInput={autoResize}
             />

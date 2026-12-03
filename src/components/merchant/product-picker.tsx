@@ -1,4 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
+import { Input } from '@/components/ui/input'
 import type { MerchantProductDTO } from '@/types'
 
 export interface ProductSelection {
@@ -59,11 +60,10 @@ export function ProductPicker({
               {quantity > 0 ? (
                 <label className="flex flex-col gap-1 text-[10px] font-semibold text-muted-foreground">
                   Item notes
-                  <input
+                  <Input
                     value={selection[product.id]?.notes ?? ''}
-                    onChange={(event) => onChange(product.id, { quantity, notes: event.target.value.slice(0, 200) })}
-                    maxLength={200}
-                    className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-normal text-foreground"
+                    onChange={(event) => onChange(product.id, { quantity, notes: event.target.value })}
+                    className="h-8 text-xs font-normal text-foreground"
                     placeholder="Optional"
                   />
                 </label>

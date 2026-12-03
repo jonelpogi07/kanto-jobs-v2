@@ -74,7 +74,6 @@ export function ReviewDialog({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="On time, maayos ang trabaho, would hire again..."
-            maxLength={300}
             rows={3}
           />
         </div>

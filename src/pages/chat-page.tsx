@@ -415,7 +415,6 @@ function ChatConversation() {
              onChange={(e) => setDraft(e.target.value)}
              placeholder={`Message ${firstName}...`}
              aria-label="Message"
-             maxLength={2000}
              autoComplete="off"
              disabled={isLocked}
              className="h-11 flex-1 rounded-full border-transparent bg-secondary px-4 text-base focus-visible:border-ring disabled:opacity-50"
@@ -533,11 +532,11 @@ function QuickReportSheet({
                 event.currentTarget.style.height = 'auto'
                 event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`
               }}
-              maxLength={300}
+              showCount={false}
               placeholder="Add any context that may help our review."
               className="min-h-20 max-h-40 resize-none overflow-y-auto rounded-xl border-amber-200 bg-white/80 dark:border-slate-700 dark:bg-slate-900"
             />
-            <span className="text-right text-[11px] text-muted-foreground">{details.length}/300</span>
+            <span className="text-right text-[11px] text-muted-foreground">{details.length}/500</span>
           </div>
           <SheetFooter className="flex-row justify-end p-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>

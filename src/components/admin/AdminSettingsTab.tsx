@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { api } from '@/services/api'
 import type { SystemSettingsDTO, UpdateSystemSettingsRequest } from '@/types'
 
@@ -122,11 +123,14 @@ export function AdminSettingsTab() {
           ['merchantsEnabled', 'Merchants'],
           ['servicesEnabled', 'Services'],
         ] as const).map(([field, label]) => (
-          <label key={field} className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium">{label}</span>
-            <input type="checkbox" checked={Boolean(form[field])}
-              onChange={(event) => setForm((current) => ({ ...current, [field]: event.target.checked }))} />
-          </label>
+          <div key={field} className="flex items-center justify-between gap-3">
+            <span id={`setting-${field}`} className="text-sm font-medium">{label}</span>
+            <ToggleSwitch
+              aria-labelledby={`setting-${field}`}
+              checked={Boolean(form[field])}
+              onChange={(checked) => setForm((current) => ({ ...current, [field]: checked }))}
+            />
+          </div>
         ))}
       </section>
       <Button onClick={() => void handleSave()} disabled={saving} className="w-fit">

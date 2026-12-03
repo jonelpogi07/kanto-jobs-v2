@@ -6,6 +6,7 @@ import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { useRefreshAll } from '@/hooks/use-api'
 import { LOCATIONS } from '@/lib/locations'
@@ -130,10 +131,14 @@ export function GenerateGigModal({
               />
               <p className="text-xs text-muted-foreground">You choose the fee offered to the runner. You can discuss changes after a gigster responds.</p>
             </div>
-            <label className="flex items-center gap-2 text-sm font-semibold">
-              <input type="checkbox" checked={isNegotiable} onChange={(event) => setIsNegotiable(event.target.checked)} />
-              Runner fee is negotiable
-            </label>
+            <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+              <span id="runner-fee-negotiable-label">Runner fee is negotiable</span>
+              <ToggleSwitch
+                aria-labelledby="runner-fee-negotiable-label"
+                checked={isNegotiable}
+                onChange={setIsNegotiable}
+              />
+            </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="merchant-order-location">Delivery location</Label>
@@ -141,7 +146,7 @@ export function GenerateGigModal({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="merchant-order-landmark">Landmark (optional)</Label>
-              <Input id="merchant-order-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} maxLength={120} />
+              <Input id="merchant-order-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} />
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
@@ -154,7 +159,7 @@ export function GenerateGigModal({
             </fieldset>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="merchant-order-duration">Estimated duration (optional)</Label>
-              <Input id="merchant-order-duration" value={duration} onChange={(event) => setDuration(event.target.value.slice(0, 40))} />
+              <Input id="merchant-order-duration" value={duration} onChange={(event) => setDuration(event.target.value)} />
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">Payment method</legend>
