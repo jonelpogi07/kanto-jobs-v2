@@ -26,9 +26,11 @@ import { Button } from '@/components/ui/button'
 import { SkillTag, VerifiedBadge } from '@/components/badges'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EditProfileDialog } from '@/components/edit-profile-dialog'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { PageHeader } from '@/components/layout/app-shell'
 import { Stars } from '@/components/rating'
 import { RequireAuth } from '@/components/require-auth'
+import { useHideTutorialButtons } from '@/components/feature-tutorial-modal'
 import { useAccent } from '@/context/AccentContext'
 import { UserAvatar } from '@/components/user-avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -580,6 +582,8 @@ function AppAppearanceSection({
   setAccent: ReturnType<typeof useAccent>['setAccent']
   presets: ReturnType<typeof useAccent>['presets']
 }) {
+  const [hideTutorialButtons, setHideTutorialButtons] = useHideTutorialButtons()
+
   return (
     <section aria-labelledby="appearance-heading" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <h2 id="appearance-heading" className="text-sm font-bold">
@@ -593,6 +597,17 @@ function AppAppearanceSection({
             </div>
             <ThemeToggle />
           </div>
+        <div className="flex items-center justify-between gap-4 border-t border-border pt-3">
+          <div className="min-w-0 flex-1">
+            <p id="hide-tutorial-buttons-label" className="text-sm font-medium">Hide tutorial buttons</p>
+            <p className="text-xs text-muted-foreground">Hide ? and “How it works” help buttons</p>
+          </div>
+          <ToggleSwitch
+            checked={hideTutorialButtons}
+            onChange={setHideTutorialButtons}
+            aria-labelledby="hide-tutorial-buttons-label"
+          />
+        </div>
         <div className="border-t border-border pt-3">
           <AccentColorSection accent={accent} setAccent={setAccent} presets={presets} />
         </div>

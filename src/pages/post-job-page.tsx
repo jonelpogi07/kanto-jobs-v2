@@ -54,6 +54,7 @@ import {
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 import { isSpeechRecognitionSupported } from '@/components/explore/voice-to-gig-sheet'
+import { FeatureTutorialModal, VOICE_TO_GIG_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
 
 const STEPS = [
   { id: 'details', label: 'Details', icon: FileText },
@@ -754,7 +755,16 @@ function StepDetails({
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="title">What do you need done?</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="title">What do you need done?</Label>
+          <FeatureTutorialModal
+            tutorialId="voice-to-gig"
+            title="Voice-to-Gig"
+            description="Create a gig with your voice."
+            steps={VOICE_TO_GIG_TUTORIAL_STEPS}
+            autoShow
+          />
+        </div>
         <div className="relative">
           <Input
             ref={titleRef}

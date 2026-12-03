@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { Search, SearchX, X, MapPin, ChevronDown, Briefcase, Users, Store, Wrench, Mic } from 'lucide-react'
+import { Search, SearchX, X, MapPin, ChevronDown, Briefcase, Users, Store, Wrench, Mic, HelpCircle } from 'lucide-react'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
@@ -23,6 +23,7 @@ import { MerchantCardSkeleton } from '@/components/merchant/merchant-card-skelet
 import { ServiceCard } from '@/components/service/service-card'
 import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
 import { useSystemSettings } from '@/hooks/use-system-settings'
+import { FeatureTutorialModal, VOICE_SEARCH_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
 
 interface VoiceSearchResultLike {
   readonly 0: { transcript: string; isFinal: boolean }
@@ -721,7 +722,7 @@ setAppsByGig(map)
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border bg-background/95 px-4 pb-3 backdrop-blur">
+      <header className="sticky top-0 z-30 flex flex-col gap-2.5 border-b border-border bg-background/95 px-4 pb-3 backdrop-blur">
         <div className="flex h-16 shrink-0 items-center justify-between gap-2">
           <Link
             to="/explore"
@@ -745,99 +746,112 @@ setAppsByGig(map)
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <form
-            className="relative min-w-0 flex-1"
-            onSubmit={(event) => {
-              event.preventDefault()
-              applySearchQuery(query, tab, true)
-            }}
-          >
-            <label htmlFor="explore-search" className="sr-only">Search gigs</label>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              id="explore-search"
-              type="search"
-              value={query}
-              maxLength={500}
-              onChange={(e) => {
-                setVoiceSearchError(null)
-                applySearchQuery(e.target.value, tab)
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <form
+              className="relative min-w-0"
+              onSubmit={(event) => {
+                event.preventDefault()
+                applySearchQuery(query, tab, true)
               }}
-              placeholder={
-                isVoiceSearching ? 'Listening...' :
-                tab === 'gigs' ? 'Search delivery, linis, tutor...' :
-                tab === 'gigsters' ? 'Search gigsters...' :
-                tab === 'merchant' ? 'Search stores and products...' : 'Search service providers...'
-              }
-              className="h-11 w-full rounded-xl border border-border bg-card pr-12 pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-            <div className="absolute top-1/2 right-1 -translate-y-1/2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                aria-label={isVoiceSearching ? 'Stop voice search' : 'Start voice search'}
-                aria-pressed={isVoiceSearching}
-                aria-describedby="explore-voice-search-status"
-                title={isVoiceSearching ? 'Stop voice search' : voiceSearchError ?? 'Start voice search'}
-                className={cn(
-                  'relative min-h-[36px] min-w-[36px] rounded-lg',
-                  isVoiceSearching
-                    ? 'border-2 border-destructive bg-destructive text-white shadow-md shadow-destructive/25 ring-4 ring-destructive/30 hover:bg-destructive/90'
-                    : voiceSearchError
-                      ? 'border border-destructive bg-destructive/10 text-destructive ring-1 ring-destructive/30 hover:bg-destructive/20'
-                      : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
-                onClick={toggleVoiceSearch}
-              >
-                <Mic className="size-4.5" aria-hidden="true" />
-                {isVoiceSearching && (
-                  <span
-                    className="absolute top-1 right-1 size-2 animate-pulse rounded-full bg-white ring-2 ring-white/40"
-                    aria-hidden="true"
-                  />
-                )}
-              </Button>
-            </div>
-            <span id="explore-voice-search-status" className="sr-only" role="status" aria-live="polite">
-              {isVoiceSearching ? 'Listening for a search query' : voiceSearchError ?? ''}
-            </span>
-          </form>
-          <div className="shrink-0">
-              <FilterButton
-                filters={filters}
-                onChange={setFilters}
-                mode={tab === 'merchant' || tab === 'services' ? 'catalog' : tab}
-                location={
-                  tab === 'gigsters' ? activeGigsterLocation :
-                  tab === 'merchant' ? activeMerchantLocation :
-                  tab === 'services' ? activeServiceLocation : activeGigLocation
-                }
-                isAnyLocation={
-                  tab === 'gigsters' ? activeGigsterLocation === null :
-                  tab === 'merchant' ? activeMerchantLocation === null :
-                  tab === 'services' ? activeServiceLocation === null : activeGigLocation === null
-                }
-                onLocationChange={(loc) => {
-                  if (tab === 'gigsters') {
-                    setGigsterLocation(loc)
-                    return
-                  }
-                  if (tab === 'merchant') {
-                    setMerchantLocation(loc)
-                    return
-                  }
-                  if (tab === 'services') {
-                    setServiceLocation(loc)
-                    return
-                  }
-                  setGigLocation(loc)
-                }}
+            >
+              <label htmlFor="explore-search" className="sr-only">Search gigs</label>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
               />
+              <Input
+                id="explore-search"
+                type="search"
+                value={query}
+                maxLength={500}
+                onChange={(e) => {
+                  setVoiceSearchError(null)
+                  applySearchQuery(e.target.value, tab)
+                }}
+                placeholder={
+                  isVoiceSearching ? 'Listening...' :
+                  tab === 'gigs' ? 'Search delivery, linis, tutor...' :
+                  tab === 'gigsters' ? 'Search gigsters...' :
+                  tab === 'merchant' ? 'Search stores and products...' : 'Search service providers...'
+                }
+                className="h-11 w-full rounded-xl border border-border bg-card pr-24 pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+              <FeatureTutorialModal
+                tutorialId="voice-search"
+                title="Voice Search"
+                description="Find local results by speaking naturally."
+                steps={VOICE_SEARCH_TUTORIAL_STEPS}
+                autoShow
+                triggerLabel=""
+                triggerAriaLabel="How voice search works"
+                triggerIcon={HelpCircle}
+                triggerClassName="absolute top-1/2 right-11 z-10 h-9 w-9 min-h-[36px] min-w-[36px] -translate-y-1/2 rounded-lg border border-border bg-card p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+              />
+              <div className="absolute top-1/2 right-1 -translate-y-1/2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label={isVoiceSearching ? 'Stop voice search' : 'Start voice search'}
+                  aria-pressed={isVoiceSearching}
+                  aria-describedby="explore-voice-search-status"
+                  title={isVoiceSearching ? 'Stop voice search' : voiceSearchError ?? 'Start voice search'}
+                  className={cn(
+                    'relative min-h-[36px] min-w-[36px] rounded-lg',
+                    isVoiceSearching
+                      ? 'border-2 border-destructive bg-destructive text-white shadow-md shadow-destructive/25 ring-4 ring-destructive/30 hover:bg-destructive/90'
+                      : voiceSearchError
+                        ? 'border border-destructive bg-destructive/10 text-destructive ring-1 ring-destructive/30 hover:bg-destructive/20'
+                        : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                  onClick={toggleVoiceSearch}
+                >
+                  <Mic className="size-4.5" aria-hidden="true" />
+                  {isVoiceSearching && (
+                    <span
+                      className="absolute top-1 right-1 size-2 animate-pulse rounded-full bg-white ring-2 ring-white/40"
+                      aria-hidden="true"
+                    />
+                  )}
+                </Button>
+              </div>
+              <span id="explore-voice-search-status" className="sr-only" role="status" aria-live="polite">
+                {isVoiceSearching ? 'Listening for a search query' : voiceSearchError ?? ''}
+              </span>
+            </form>
+          </div>
+          <div className="shrink-0">
+            <FilterButton
+              filters={filters}
+              onChange={setFilters}
+              mode={tab === 'merchant' || tab === 'services' ? 'catalog' : tab}
+              location={
+                tab === 'gigsters' ? activeGigsterLocation :
+                tab === 'merchant' ? activeMerchantLocation :
+                tab === 'services' ? activeServiceLocation : activeGigLocation
+              }
+              isAnyLocation={
+                tab === 'gigsters' ? activeGigsterLocation === null :
+                tab === 'merchant' ? activeMerchantLocation === null :
+                tab === 'services' ? activeServiceLocation === null : activeGigLocation === null
+              }
+              onLocationChange={(loc) => {
+                if (tab === 'gigsters') {
+                  setGigsterLocation(loc)
+                  return
+                }
+                if (tab === 'merchant') {
+                  setMerchantLocation(loc)
+                  return
+                }
+                if (tab === 'services') {
+                  setServiceLocation(loc)
+                  return
+                }
+                setGigLocation(loc)
+              }}
+            />
           </div>
         </div>
         {tab === 'gigs' || tab === 'gigsters' ? (

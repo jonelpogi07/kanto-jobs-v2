@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   ArrowLeft,
   CalendarDays,
   CheckCircle2,
   Clock,
+  HelpCircle,
   Hourglass,
   Landmark,
   Loader2,
@@ -20,6 +21,7 @@ import { PhotoLightbox, type LightboxItem } from '@/components/photo-lightbox'
 import { toast } from 'sonner'
 import { ApplicationStatusBadge, JobStatusBadge, NegotiableBadge, PaymentPill, UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { ContactBar } from '@/components/contact-bar'
+import { APPLY_TO_GIG_TUTORIAL_STEPS, FeatureTutorialModal, hasSeenTutorial } from '@/components/feature-tutorial-modal'
 import { PitchSheet } from '@/components/pitch-sheet'
 import { RatingInline } from '@/components/rating'
 import { loginHref } from '@/components/require-auth'
@@ -43,6 +45,8 @@ export function JobDetailsPage() {
   const refreshAll = useRefreshAll()
   const isAdmin = user?.role === 'ADMIN'
   const [pitchOpen, setPitchOpen] = useState(false)
+  const [showApplyTutorial, setShowApplyTutorial] = useState(false)
+  const pendingPitchAfterTutorial = useRef(false)
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [responding, setResponding] = useState<'accept' | 'decline' | null>(null)
 
@@ -74,6 +78,28 @@ export function JobDetailsPage() {
 
   const closeLightbox = useCallback(() => setLightbox(null), [])
 
+  function handleApply() {
+    if (isAdmin) {
+      navigate('/admin', { replace: true })
+      return
+    }
+
+    if (hasSeenTutorial('apply-to-gig')) {
+      setPitchOpen(true)
+      return
+    }
+
+    pendingPitchAfterTutorial.current = true
+    setShowApplyTutorial(true)
+  }
+
+  function handleApplyTutorialDismiss() {
+    if (!pendingPitchAfterTutorial.current) return
+    pendingPitchAfterTutorial.current = false
+    setShowApplyTutorial(false)
+    setPitchOpen(true)
+  }
+
   if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
@@ -104,13 +130,27 @@ export function JobDetailsPage() {
   return (
     <>
       <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Button variant="ghost" size="icon-lg" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/explore'))} aria-label="Back">
             <ArrowLeft aria-hidden="true" />
             <span className="sr-only">Back</span>
           </Button>
           <span className="truncate text-sm font-semibold">{CATEGORY_LABELS[job.category]}</span>
         </div>
+        {user && !isAdmin && !isOwner ? (
+          <FeatureTutorialModal
+            tutorialId="apply-to-gig"
+            title="Apply to Gig"
+            description="A quick guide to applying and tracking your pitch."
+            steps={APPLY_TO_GIG_TUTORIAL_STEPS}
+            autoShow={showApplyTutorial}
+            onDismiss={handleApplyTutorialDismiss}
+            triggerLabel=""
+            triggerAriaLabel="How applying to a gig works"
+            triggerIcon={HelpCircle}
+            triggerClassName="size-12 rounded-full border border-border bg-card p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+          />
+        ) : null}
       </header>
 
       <article className="flex flex-col gap-6 px-4 pt-4 pb-28">
@@ -293,7 +333,7 @@ export function JobDetailsPage() {
         ) : null}
       </article>
 
-      <div className="pb-safe fixed inset-x-0 bottom-16 z-30 mx-auto w-full max-w-md border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:absolute">
+      <div className="fixed inset-x-0 bottom-[calc(5rem_+_env(safe-area-inset-bottom))] z-30 mx-auto w-full max-w-md border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:absolute">
         <StickyAction
           isAdmin={isAdmin}
           isOwner={isOwner}
@@ -303,13 +343,7 @@ export function JobDetailsPage() {
           applied={Boolean(myApplication)}
           invited={myApplication?.status === 'INVITED'}
           jobId={job.id}
-          onApply={() => {
-            if (isAdmin) {
-              navigate('/admin', { replace: true })
-              return
-            }
-            setPitchOpen(true)
-          }}
+          onApply={handleApply}
         />
       </div>
 
