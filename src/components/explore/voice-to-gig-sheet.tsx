@@ -565,6 +565,7 @@ export function VoiceToGigSheet({
   const transcriptPrefixRef = useRef('')
   const autoStartHandledRef = useRef(false)
   const stopRequestedRef = useRef(false)
+  const listeningStatusRef = useRef<HTMLDivElement>(null)
 
   const clearSilenceTimeout = useCallback(() => {
     if (silenceTimeoutRef.current !== null) {
@@ -732,6 +733,7 @@ export function VoiceToGigSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent
         side="bottom"
+        initialFocus={listeningStatusRef}
         className="mx-auto max-h-[88dvh] w-full max-w-md overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         <SheetHeader>
@@ -742,7 +744,7 @@ export function VoiceToGigSheet({
         </SheetHeader>
 
         <div className="flex flex-col gap-3 px-5 pb-5">
-          <div className="flex min-h-10 items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2" role="status" aria-live="polite">
+          <div ref={listeningStatusRef} tabIndex={-1} className="flex min-h-10 items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2" role="status" aria-live="polite">
             <span className={isListening ? 'size-2 animate-pulse rounded-full bg-destructive' : 'size-2 rounded-full bg-muted-foreground/50'} aria-hidden="true" />
             <span className="text-sm text-muted-foreground">
               {isStopping
