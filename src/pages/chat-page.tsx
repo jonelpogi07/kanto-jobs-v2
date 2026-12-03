@@ -11,7 +11,6 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { AppealModal } from '@/components/appeal-modal'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { CHAT_THREADS_KEY, useChatMessages, useChatThreads, useCrossTabRevalidation, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { parseManilaDateTime } from '@/lib/date-time'
@@ -291,9 +290,6 @@ function ChatConversation() {
                 <ShieldAlert aria-hidden="true" />
               </Button>
             ) : null}
-          </div>
-          <div className="shrink-0">
-            <ThemeToggle variant="icon" className="shrink-0" />
           </div>
         </header>
 

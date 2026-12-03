@@ -17,7 +17,6 @@ import {
 import { buttonVariants } from '@/components/ui/button'
 import { Button } from '@/components/ui/button'
 import { PhotoLightbox, type LightboxItem } from '@/components/photo-lightbox'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { toast } from 'sonner'
 import { ApplicationStatusBadge, JobStatusBadge, NegotiableBadge, PaymentPill, UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { ContactBar } from '@/components/contact-bar'
@@ -111,9 +110,6 @@ export function JobDetailsPage() {
             <span className="sr-only">Back</span>
           </Button>
           <span className="truncate text-sm font-semibold">{CATEGORY_LABELS[job.category]}</span>
-        </div>
-        <div className="shrink-0">
-          <ThemeToggle variant="icon" className="shrink-0" />
         </div>
       </header>
 

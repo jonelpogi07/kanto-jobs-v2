@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import { Search, SearchX, X, MapPin, ChevronDown, Briefcase, Users, Store, Wrench } from 'lucide-react'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
 import { buttonVariants } from '@/components/ui/button'
@@ -261,9 +260,6 @@ setAppsByGig(map)
                 Log in
               </Link>
             )}
-            <div className="shrink-0">
-              <ThemeToggle variant="icon" aria-label="Appearance" />
-            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">

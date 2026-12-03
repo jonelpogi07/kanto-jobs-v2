@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-export type Theme = 'light' | 'dark' | 'system'
+export type Theme = 'light' | 'dark'
 
 const STORAGE_KEY = 'kanto-theme'
 const DARK_CLASS = 'dark'
@@ -17,25 +17,18 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function getStoredTheme(): Theme {
-  if (typeof localStorage === 'undefined') return 'system'
+  if (typeof localStorage === 'undefined') return 'light'
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === 'light' || raw === 'dark' || raw === 'system') return raw
+    if (raw === 'light' || raw === 'dark') return raw
   } catch {
     // localStorage may be unavailable or blocked by the browser
   }
-  return 'system'
-}
-
-function mediaList(): MediaQueryList | null {
-  if (typeof window === 'undefined' || !window.matchMedia) return null
-  return window.matchMedia('(prefers-color-scheme: dark)')
+  return 'light'
 }
 
 function computeResolved(theme: Theme): 'light' | 'dark' {
-  if (theme !== 'system') return theme
-  const m = mediaList()
-  return m ? m.matches ? 'dark' : 'light' : 'light'
+  return theme
 }
 
 function syncThemeColor(resolved: 'light' | 'dark') {
@@ -70,22 +63,12 @@ function applyTheme(theme: Theme): 'light' | 'dark' {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getStoredTheme)
   const [resolved, setResolved] = useState<'light' | 'dark'>(() => computeResolved(getStoredTheme()))
-  const media = useMemo(() => mediaList(), [])
   const resolvedRef = useRef(resolved)
   resolvedRef.current = resolved
 
   useLayoutEffect(() => {
     setResolved(applyTheme(theme))
   }, [theme])
-
-  useEffect(() => {
-    if (!media) return
-    const onChange = () => {
-      if (theme === 'system') setResolved(applyTheme(theme))
-    }
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [theme, media])
 
   const setTheme = useCallback(
     (next: Theme) => {

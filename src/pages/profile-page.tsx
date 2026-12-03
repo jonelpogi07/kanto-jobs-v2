@@ -474,13 +474,13 @@ function AppAppearanceSection({
         App Appearance
       </h2>
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">Theme</p>
-            <p className="text-xs text-muted-foreground">Choose light, dark, or follow system</p>
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">Theme</p>
+              <p className="text-xs text-muted-foreground">Choose light or dark</p>
+            </div>
+            <ThemeToggle />
           </div>
-          <ThemeToggle variant="segmented" />
-        </div>
         <div className="border-t border-border pt-3">
           <AccentColorSection accent={accent} setAccent={setAccent} presets={presets} />
         </div>

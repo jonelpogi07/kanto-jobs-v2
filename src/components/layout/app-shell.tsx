@@ -1,7 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Briefcase, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { useChatThreads } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -219,7 +218,6 @@ export function PageHeader({ title, action, className }: { title: string; action
       <h1 className="truncate text-lg font-extrabold text-foreground">{title}</h1>
       <div className="flex shrink-0 items-center gap-2">
         {action}
-        <ThemeToggle variant="icon" className="shrink-0" />
       </div>
     </header>
   )
