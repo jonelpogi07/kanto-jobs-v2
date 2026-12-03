@@ -47,7 +47,11 @@ type SpeechRecognitionWindow = Window & {
   webkitSpeechRecognition?: SpeechRecognitionConstructor
 }
 
-const SIGN_OFF_PATTERN = /\b(?:that['’]s all|that is all|continue to (?:post )?gig|go to gig|done|proceed)[.!?,\s]*$/i
+const SIGN_OFF_PATTERN = /\b(?:that['’]s all|that is all|continue to (?:post )?gig|go to gig|yun(?:\s+na)? lang|iyon(?:\s+na)? lang|ayun(?:\s+na)? lang|done|proceed)(?:\s+po)?[.!?,\s]*$/i
+
+function stripTrailingSignOff(transcript: string) {
+  return transcript.replace(SIGN_OFF_PATTERN, '').trim().replace(/[.!?,;:]+$/, '').trim()
+}
 
 function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null {
   if (typeof window === 'undefined') return null
@@ -193,8 +197,90 @@ function stripDateAndTimeValues(transcript: string) {
     .replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/gi, ' ')
 }
 
+const SPOKEN_NUMBER_VALUES: Record<string, number> = {
+  a: 1,
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
+  isa: 1,
+  isang: 1,
+  dalawa: 2,
+  dalawang: 2,
+  tatlo: 3,
+  tatlong: 3,
+  apat: 4,
+  lima: 5,
+  limang: 5,
+  anim: 6,
+  pito: 7,
+  pitong: 7,
+  walo: 8,
+  walong: 8,
+  siyam: 9,
+  sampu: 10,
+  sampung: 10,
+}
+
+const SPOKEN_NUMBER_PATTERN = Object.keys(SPOKEN_NUMBER_VALUES)
+  .sort((a, b) => b.length - a.length)
+  .join('|')
+const AMOUNT_TOKEN_PATTERN = `(?:[\\d,]+(?:\\.\\d{1,2})?|${SPOKEN_NUMBER_PATTERN})`
+
+function parseSpokenNumber(value: string, additionalWord?: string) {
+  const firstWord = value.toLowerCase()
+  const numeric = Number(firstWord.replace(/,/g, ''))
+  if (Number.isFinite(numeric)) return numeric
+
+  const firstValue = SPOKEN_NUMBER_VALUES[firstWord]
+  if (firstValue === undefined) return undefined
+  if (!additionalWord) return firstValue
+
+  const secondValue = SPOKEN_NUMBER_VALUES[additionalWord.toLowerCase()]
+  if (secondValue === undefined || firstValue < 20 || firstValue % 10 !== 0 || secondValue >= 10) return undefined
+  return firstValue + secondValue
+}
+
 function extractBudgetAmount(transcript: string): number | undefined {
   const text = stripDateAndTimeValues(transcript)
+  if (/\b(?:sandaan|sangdaan)\b/i.test(text)) return 100
+
+  const scaledAmount = text.match(new RegExp(
+    `\\b(${AMOUNT_TOKEN_PATTERN})(?:\\s+(${SPOKEN_NUMBER_PATTERN}))?\\s*(libo|thousands?|k|daan|hundred)\\b`,
+    'i',
+  ))
+  if (scaledAmount) {
+    const number = parseSpokenNumber(scaledAmount[1], scaledAmount[2])
+    if (number !== undefined) {
+      const scale = /^(?:libo|thousands?|k)$/i.test(scaledAmount[3]) ? 1000 : 100
+      return number * scale
+    }
+  }
+
   const explicitAmount = text.match(/(?:₱|php|pesos?)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:php|pesos?)/i)
   const rawAmount = explicitAmount
     ? explicitAmount[1] ?? explicitAmount[2]
@@ -298,7 +384,7 @@ function splitSentences(text: string) {
 }
 
 function formatTranscriptAsSentences(transcript: string) {
-  const normalized = transcript.trim().replace(/\s+/g, ' ')
+  const normalized = stripTrailingSignOff(transcript).replace(/\s+/g, ' ')
   const withClauseBoundaries = normalized.replace(
     /[\s,;:]+((?:\bbudget(?:\s+is)?\b|\blocation\s+is\b|\blandmark\b|(?:then\s+)?\bthe\s+(?:day|payment)\b))/gi,
     (_match, clause: string, offset: number, source: string) => {
@@ -327,9 +413,9 @@ function formatTranscriptAsSentences(transcript: string) {
 }
 
 function extractDetailsSummary(transcript: string) {
-  const text = transcript.trim().replace(/\s+/g, ' ')
+  const text = stripTrailingSignOff(transcript).replace(/\s+/g, ' ')
   const stopPatterns = [
-    /\b(?:budget|location|address|landmark|payment|pay\s+by|cash|gcash|maya|gig\s*coins?|gigcoins?|negotiable|today|tomorrow|urgent|asap|need\s+by|i\s+need\s+it\s+by)\b/i,
+    /\b(?:budget|location|address|landmark|payment|pay\s+by|cash|gcash|maya|gig\s*coins?|gigcoins?|negotiable|today|tomorrow|urgent|asap|need\s+by|i\s+need\s+it\s+by|near(?:\s+to)?|beside|next\s+to|in\s+front\s+of|across(?:\s+from)?|behind|tapat(?:\s+ng)?|malapit(?:\s+sa)?|kanto(?:\s+ng)?|tabi(?:\s+ng)?)\b/i,
     /₱/,
     new RegExp(`\\bby\\s+(?:${MONTH_NAME_PATTERN})\\b`, 'i'),
     new RegExp(`\\b(?:${MONTH_NAME_PATTERN})\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*\\d{4})?\\b`, 'i'),
@@ -340,6 +426,8 @@ function extractDetailsSummary(transcript: string) {
     return match && match.index < earliest ? match.index : earliest
   }, text.length)
   return stripDanglingWords(text.slice(0, stopIndex).trim().replace(/[,. ;:]+$/, ''))
+    .replace(/^(?:(?:kailangan(?:\s+ko)?(?:\s+ng)?|naghahanap(?:\s+ako)?(?:\s+ng)?|i['’]?m\s+looking\s+for|looking\s+for|i\s+need(?:\s+someone\s+to)?|need\s+someone\s+to)\s+)+/i, '')
+    .trim()
 }
 
 function getDayCues(transcript: string): string[] {
@@ -360,18 +448,19 @@ function getPaymentCues(transcript: string): string[] {
 }
 
 function getLiveCueBlocks(transcript: string) {
-  const detailsSummary = extractDetailsSummary(transcript)
-  const detailsDetected = /\b(?:need|looking for|want|help|hire|task|someone to|developer|programmer|coder|assistant|deliver|pick[\s-]?up|clean|repair|fix|build|paint|design|tutor|teach|wash|mow|weed|drive|transport|queue|fetch|collect|install|assemble|cook|shop|buy|event|service)\b/i.test(detailsSummary)
+  const cleanTranscript = stripTrailingSignOff(transcript)
+  const detailsSummary = extractDetailsSummary(cleanTranscript)
+  const detailsDetected = /\b(?:need|looking for|want|help|hire|task|someone to|developer|programmer|coder|assistant|deliver|pick[\s-]?up|clean|repair|fix|build|paint|design|tutor|teach|wash|mow|weed|drive|transport|queue|fetch|collect|install|assemble|cook|shop|buy|event|service|kailangan(?:\s+ko(?:\s+ng)?)?|naghahanap|magluluto|magluto|nagluluto)\b|\bpa-[a-z]+\b/i.test(`${cleanTranscript} ${detailsSummary}`)
     || inferCategory(detailsSummary) !== undefined
-  const budgetAmount = extractBudgetAmount(transcript)
-  const negotiable = /\bnegotiable\b/i.test(transcript)
+  const budgetAmount = extractBudgetAmount(cleanTranscript)
+  const negotiable = /\bnegotiable\b/i.test(cleanTranscript)
   const budgetDetected = budgetAmount !== undefined || negotiable
-  const locationCue = findLocationCue(transcript)
-  const landmark = inferLandmark(transcript)
-  const landmarkDetected = Boolean(landmark || /\b(?:landmark|near|beside|next\s+to|in\s+front\s+of|across(?:\s+from)?|behind|tapat|malapit|kanto|tabi|foundation|school|church|hall|market|store|bridge|highway)\b/i.test(transcript))
-  const locationDetected = Boolean(locationCue || /\b(?:address|location|barangay|city|street|road)\b/i.test(transcript))
-  const dayCues = getDayCues(transcript)
-  const paymentCues = getPaymentCues(transcript)
+  const locationCue = findLocationCue(cleanTranscript)
+  const landmark = inferLandmark(cleanTranscript)
+  const landmarkDetected = Boolean(landmark || /\b(?:landmark|near|beside|next\s+to|in\s+front\s+of|across(?:\s+from)?|behind|tapat|malapit|kanto|tabi|foundation|school|church|hall|market|store|bridge|highway)\b/i.test(cleanTranscript))
+  const locationDetected = Boolean(locationCue || /\b(?:address|location|barangay|city|street|road)\b/i.test(cleanTranscript))
+  const dayCues = getDayCues(cleanTranscript)
+  const paymentCues = getPaymentCues(cleanTranscript)
   const dayPaymentDetected = dayCues.length > 0 || paymentCues.length > 0
   const budgetHint = budgetAmount !== undefined
     ? `Budget: ₱${Math.floor(budgetAmount).toLocaleString('en-US')}${negotiable ? ' · Negotiable' : ''}`
@@ -412,29 +501,30 @@ function getLiveCueBlocks(transcript: string) {
 }
 
 function buildDraft(transcript: string): PostJobModalDraft {
-  const detailsSummary = extractDetailsSummary(transcript)
-  const titleSource = detailsSummary || transcript
+  const cleanTranscript = stripTrailingSignOff(transcript)
+  const detailsSummary = extractDetailsSummary(cleanTranscript)
+  const titleSource = detailsSummary || cleanTranscript
   const formattedTitle = capitalizeSentence(stripDanglingWords(titleSource))
   const completeTitle = formattedTitle ? ensureSentenceEnd(formattedTitle) : ''
   const title = completeTitle.length > 80
     ? `${completeTitle.slice(0, 77).trimEnd()}...`
     : completeTitle
-  const parsedAmount = extractBudgetAmount(transcript)
-  const schedule = inferSchedule(transcript)
+  const parsedAmount = extractBudgetAmount(cleanTranscript)
+  const schedule = inferSchedule(cleanTranscript)
 
   return {
     title,
-    description: formatTranscriptAsSentences(transcript),
-    category: inferCategory(transcript),
+    description: formatTranscriptAsSentences(cleanTranscript),
+    category: inferCategory(cleanTranscript),
     amount: parsedAmount !== undefined && parsedAmount > 0
       ? String(Math.min(Math.floor(parsedAmount), 999999))
       : undefined,
     timing: schedule.timing,
     scheduledAt: schedule.scheduledAt,
-    paymentMethods: inferPaymentMethods(transcript),
-    isNegotiable: /\bnegotiable\b/i.test(transcript) ? true : undefined,
-    locationKey: inferLocationKey(transcript),
-    landmark: inferLandmark(transcript),
+    paymentMethods: inferPaymentMethods(cleanTranscript),
+    isNegotiable: /\bnegotiable\b/i.test(cleanTranscript) ? true : undefined,
+    locationKey: inferLocationKey(cleanTranscript),
+    landmark: inferLandmark(cleanTranscript),
   }
 }
 
@@ -469,28 +559,49 @@ export function VoiceToGigSheet({
   const [isListening, setIsListening] = useState(false)
   const [isStopping, setIsStopping] = useState(false)
   const [speechError, setSpeechError] = useState<string | null>(null)
+  const [stoppedDueToSilence, setStoppedDueToSilence] = useState(false)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const silenceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const transcriptPrefixRef = useRef('')
   const autoStartHandledRef = useRef(false)
   const stopRequestedRef = useRef(false)
 
-  const stopListening = useCallback(() => {
+  const clearSilenceTimeout = useCallback(() => {
+    if (silenceTimeoutRef.current !== null) {
+      clearTimeout(silenceTimeoutRef.current)
+      silenceTimeoutRef.current = null
+    }
+  }, [])
+
+  const stopListening = useCallback((dueToSilence = false) => {
+    clearSilenceTimeout()
     const recognition = recognitionRef.current
     if (!recognition || stopRequestedRef.current) return
     stopRequestedRef.current = true
+    setStoppedDueToSilence(dueToSilence)
     setIsStopping(true)
     recognition.stop()
     setIsListening(false)
-  }, [])
+  }, [clearSilenceTimeout])
+
+  const resetSilenceTimeout = useCallback((recognition: SpeechRecognitionLike) => {
+    clearSilenceTimeout()
+    silenceTimeoutRef.current = setTimeout(() => {
+      silenceTimeoutRef.current = null
+      if (recognitionRef.current !== recognition || stopRequestedRef.current) return
+      stopListening(true)
+    }, 5000)
+  }, [clearSilenceTimeout, stopListening])
 
   const abortListening = useCallback(() => {
+    clearSilenceTimeout()
     const recognition = recognitionRef.current
     recognitionRef.current = null
     stopRequestedRef.current = false
     if (recognition) recognition.abort()
     setIsListening(false)
     setIsStopping(false)
-  }, [])
+  }, [clearSilenceTimeout])
 
   const startListening = useCallback(() => {
     if (recognitionRef.current) return
@@ -509,11 +620,13 @@ export function VoiceToGigSheet({
     transcriptPrefixRef.current = transcript.trim()
     stopRequestedRef.current = false
     setIsStopping(false)
+    setStoppedDueToSilence(false)
     recognition.onstart = () => {
-      if (recognitionRef.current !== recognition) return
+      if (recognitionRef.current !== recognition || stopRequestedRef.current) return
       setSpeechError(null)
       setIsStopping(false)
       setIsListening(true)
+      resetSilenceTimeout(recognition)
     }
     recognition.onresult = (event) => {
       if (recognitionRef.current !== recognition) return
@@ -522,6 +635,7 @@ export function VoiceToGigSheet({
         const phrase = event.results[index][0]?.transcript.trim()
         if (phrase) spoken.push(phrase)
       }
+      if (spoken.length > 0 && !stopRequestedRef.current) resetSilenceTimeout(recognition)
       const combined = [transcriptPrefixRef.current, spoken.join(' ')].filter(Boolean).join(' ')
       const signOff = SIGN_OFF_PATTERN.exec(combined)
       const reviewableTranscript = signOff
@@ -532,17 +646,23 @@ export function VoiceToGigSheet({
     }
     recognition.onerror = (event) => {
       if (recognitionRef.current !== recognition) return
+      clearSilenceTimeout()
       recognitionRef.current = null
       stopRequestedRef.current = false
       setIsListening(false)
       setIsStopping(false)
       if (event.error === 'aborted') return
+      if (event.error === 'no-speech') {
+        setStoppedDueToSilence(true)
+        return
+      }
       const message = getRecognitionErrorMessage(event.error)
       setSpeechError(message)
       toast.error('Voice input unavailable', { description: message })
     }
     recognition.onend = () => {
       if (recognitionRef.current !== recognition) return
+      clearSilenceTimeout()
       recognitionRef.current = null
       stopRequestedRef.current = false
       setIsListening(false)
@@ -554,6 +674,7 @@ export function VoiceToGigSheet({
     try {
       recognition.start()
     } catch (error) {
+      clearSilenceTimeout()
       recognitionRef.current = null
       setIsListening(false)
       const message = error instanceof DOMException && error.name === 'NotAllowedError'
@@ -562,7 +683,7 @@ export function VoiceToGigSheet({
       setSpeechError(message)
       toast.error('Voice input unavailable', { description: message })
     }
-  }, [stopListening, transcript])
+  }, [clearSilenceTimeout, resetSilenceTimeout, stopListening, transcript])
 
   useEffect(() => {
     if (open) {
@@ -576,6 +697,7 @@ export function VoiceToGigSheet({
     abortListening()
     setTranscript('')
     setSpeechError(null)
+    setStoppedDueToSilence(false)
   }, [abortListening, autoStart, open, startListening])
 
   useEffect(() => () => abortListening(), [abortListening])
@@ -589,6 +711,7 @@ export function VoiceToGigSheet({
     abortListening()
     setTranscript('')
     setSpeechError(null)
+    setStoppedDueToSilence(false)
   }
 
   function clearTranscriptThenClose() {
@@ -622,7 +745,13 @@ export function VoiceToGigSheet({
           <div className="flex min-h-10 items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2" role="status" aria-live="polite">
             <span className={isListening ? 'size-2 animate-pulse rounded-full bg-destructive' : 'size-2 rounded-full bg-muted-foreground/50'} aria-hidden="true" />
             <span className="text-sm text-muted-foreground">
-              {isStopping ? 'Finishing transcription…' : isListening ? 'Listening — speak naturally.' : 'Ready when you are.'}
+              {isStopping
+                ? 'Finishing transcription…'
+                : isListening
+                  ? 'Listening — speak naturally.'
+                  : stoppedDueToSilence
+                    ? 'Stopped due to silence — tap to speak again.'
+                    : 'Ready when you are.'}
             </span>
           </div>
 
@@ -633,6 +762,7 @@ export function VoiceToGigSheet({
               value={transcript}
               onChange={(event) => {
                 if (recognitionRef.current) abortListening()
+                setStoppedDueToSilence(false)
                 setTranscript(event.target.value)
               }}
               placeholder="For example: I need someone to pick up groceries in Bamban. My budget is ₱500."

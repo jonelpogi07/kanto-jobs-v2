@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
+import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
 import { useRefreshAll } from '@/hooks/use-api'
@@ -363,20 +364,14 @@ export function EditJobPage() {
               ))}
             </div>
             {timing === 'SCHEDULED' ? (
-              <>
-                <Label htmlFor="scheduledAt" className="sr-only">
-                  Date and time
-                </Label>
-                <Input
+              <ScheduledDateTime
                   id="scheduledAt"
-                  type="datetime-local"
                   value={scheduledAt}
-                  onChange={(e) => setScheduledAt(e.target.value)}
-                  className="h-11 bg-card"
+                  onChange={setScheduledAt}
+                  restrictPastDates={false}
                   aria-invalid={showErrors && Boolean(errors.schedule)}
+                  error={showErrors ? errors.schedule : null}
                 />
-                {err('schedule')}
-              </>
             ) : null}
             <Label htmlFor="duration" className="mt-2">
               Estimated duration (optional)

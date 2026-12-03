@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MANILA_UTC_OFFSET_MS } from '@/lib/date-time'
 import { cn } from '@/lib/utils'
@@ -172,32 +172,29 @@ export function AdminDateRangeFilter({
         <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1">
             <Label htmlFor={fromId} className="text-[11px] text-muted-foreground">From</Label>
-            <Input
+            <DatePicker
               id={fromId}
-              type="date"
               value={value.startDate}
               max={value.endDate || undefined}
-              onChange={(event) => {
-                const startDate = event.target.value
+              onChange={(startDate) => {
                 onChange({
                   ...value,
                   startDate,
                   endDate: value.endDate && startDate > value.endDate ? '' : value.endDate,
                 })
               }}
-              className="h-9 w-full min-w-0 rounded-xl bg-card"
+              className="w-full min-w-0 rounded-xl bg-card"
               aria-label="From date"
             />
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <Label htmlFor={toId} className="text-[11px] text-muted-foreground">To</Label>
-            <Input
+            <DatePicker
               id={toId}
-              type="date"
               value={value.endDate}
               min={value.startDate || undefined}
-              onChange={(event) => onChange({ ...value, endDate: event.target.value })}
-              className="h-9 w-full min-w-0 rounded-xl bg-card"
+              onChange={(endDate) => onChange({ ...value, endDate })}
+              className="w-full min-w-0 rounded-xl bg-card"
               aria-label="To date"
             />
           </div>

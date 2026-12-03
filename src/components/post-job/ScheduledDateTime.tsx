@@ -1,5 +1,5 @@
 import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { getManilaDateTimeParts } from '@/lib/date-time'
@@ -11,6 +11,7 @@ interface ScheduledDateTimeProps {
   'aria-invalid'?: boolean
   error?: string | null
   id?: string
+  restrictPastDates?: boolean
 }
 
 export function ScheduledDateTime({
@@ -20,21 +21,24 @@ export function ScheduledDateTime({
   'aria-invalid': ariaInvalid,
   error,
   id = 'scheduledAt',
+  restrictPastDates = true,
 }: ScheduledDateTimeProps) {
   const dateValue = value ? value.split('T')[0] : ''
   const timeValue = value ? value.split('T')[1] : ''
-  const [hour = '00', minute = '00'] = timeValue.split(':')
-
-  // Get current Manila time for min date/time validation
   const nowManila = new Date()
   const manilaParts = getManilaDateTimeParts(nowManila)
   const pad = (n: number) => String(n).padStart(2, '0')
-  const minDate = `${manilaParts.year}-${pad(manilaParts.month)}-${pad(manilaParts.day)}`
+  const [valueHour, valueMinute] = timeValue.split(':')
+  const hour = valueHour || (restrictPastDates ? pad(manilaParts.hour) : '12')
+  const minute = valueMinute || (restrictPastDates ? pad(manilaParts.minute) : '00')
+
+  // Get current Manila time for min date/time validation
+  const todayDate = `${manilaParts.year}-${pad(manilaParts.month)}-${pad(manilaParts.day)}`
+  const minDate = restrictPastDates ? todayDate : undefined
   const minHour = manilaParts.hour
   const minMinute = manilaParts.minute
 
-  function handleDateChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const newDate = event.target.value
+  function handleDateChange(newDate: string) {
     const newValue = newDate ? `${newDate}T${hour}:${minute}` : ''
     onChange(newValue)
   }
@@ -52,7 +56,7 @@ export function ScheduledDateTime({
   }
 
   // Determine if selected date is today (to enforce min hour/minute)
-  const isToday = dateValue === minDate
+  const isToday = restrictPastDates && dateValue === todayDate
 
   return (
     <div className="flex flex-col gap-2">
@@ -64,14 +68,13 @@ export function ScheduledDateTime({
           <Label htmlFor={`${id}-date`} className="text-[11px] text-muted-foreground">
             Date
           </Label>
-          <Input
+          <DatePicker
             id={`${id}-date`}
-            type="date"
             value={dateValue}
             min={minDate}
             onChange={handleDateChange}
             disabled={disabled}
-            className="h-9 w-full min-w-0 rounded-xl bg-card"
+            className="w-full min-w-0 rounded-xl bg-card"
             aria-invalid={ariaInvalid}
             aria-describedby={error ? `${id}-error` : undefined}
           />

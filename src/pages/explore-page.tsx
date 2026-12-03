@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Search, SearchX, X, MapPin, ChevronDown, Briefcase, Users, Store, Wrench, Mic } from 'lucide-react'
@@ -8,8 +8,6 @@ import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { isSpeechRecognitionSupported } from '@/components/explore/voice-to-gig-sheet'
-import { usePostJobModal } from '@/context/PostJobModalContext'
 import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useMerchants, useServiceProviders } from '@/hooks/use-api'
 import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { cn, initials } from '@/lib/utils'
@@ -26,7 +24,201 @@ import { ServiceCard } from '@/components/service/service-card'
 import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 
+interface VoiceSearchResultLike {
+  readonly 0: { transcript: string; isFinal: boolean }
+}
+
+interface VoiceSearchResultsLike {
+  readonly length: number
+  readonly [index: number]: VoiceSearchResultLike
+}
+
+interface VoiceSearchResultEvent extends Event {
+  readonly results: VoiceSearchResultsLike
+}
+
+interface VoiceSearchErrorEvent extends Event {
+  readonly error: string
+}
+
+interface VoiceSearchRecognition {
+  continuous: boolean
+  interimResults: boolean
+  lang: string
+  onstart: (() => void) | null
+  onresult: ((event: VoiceSearchResultEvent) => void) | null
+  onerror: ((event: VoiceSearchErrorEvent) => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+  abort: () => void
+}
+
+type VoiceSearchRecognitionConstructor = new () => VoiceSearchRecognition
+type VoiceSearchWindow = Window & {
+  SpeechRecognition?: VoiceSearchRecognitionConstructor
+  webkitSpeechRecognition?: VoiceSearchRecognitionConstructor
+}
+
+function getVoiceSearchRecognitionConstructor() {
+  if (typeof window === 'undefined') return null
+  const speechWindow = window as VoiceSearchWindow
+  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null
+}
+
+function getVoiceSearchErrorMessage(error: string) {
+  if (error === 'not-allowed' || error === 'service-not-allowed') {
+    return 'Microphone access was blocked. Allow microphone access in your browser settings, then try voice search again.'
+  }
+  if (error === 'audio-capture') {
+    return 'We could not access a microphone. Check your device and permissions, then try again.'
+  }
+  if (error === 'no-speech') return 'We did not catch any speech. Try again when you are ready.'
+  if (error === 'network') return 'Voice search needs an internet connection. Check your connection and try again.'
+  return 'Voice search could not start. Please try typing your search instead.'
+}
+
+function normalizeVoiceSearchQuery(results: VoiceSearchResultsLike) {
+  return Array.from({ length: results.length }, (_result, index) => results[index][0].transcript)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .replace(/[.!?,;:…]+$/u, '')
+    .trim()
+    .slice(0, 500)
+}
+
 type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
+
+const EXPLORE_TAB_KEYWORDS: Record<ExploreTab, readonly string[]> = {
+  merchant: ['merchant', 'merchants', 'store', 'stores', 'shop', 'shops', 'tindahan', 'kainan', 'cafe', 'kapehan', 'bakery', 'resto', 'restaurant', 'stall', 'seller'],
+  gigsters: ['gigster', 'gigsters', 'helper', 'helpers', 'worker', 'workers', 'freelancer', 'gig worker', 'gig workers', 'maglilinis', 'magluluto', 'rider'],
+  services: ['service', 'services', 'serbisyo', 'repair', 'cleaning', 'tutor', 'tutoring', 'plumbing', 'aircon', 'electrical', 'pa-ayos', 'pa-linis'],
+  gigs: ['gig', 'gigs', 'job', 'jobs', 'errand', 'errands', 'delivery', 'pabili', 'padala', 'raket', 'task', 'tasks'],
+}
+
+function findExploreTabIntent(query: string) {
+  const matches: { tab: ExploreTab; keyword: string; index: number; length: number }[] = []
+  for (const [tab, keywords] of Object.entries(EXPLORE_TAB_KEYWORDS) as [ExploreTab, readonly string[]][]) {
+    for (const keyword of keywords) {
+      const phrase = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/gu, '\\s+')
+      const match = new RegExp(`\\b${phrase}\\b`, 'giu').exec(query)
+      if (match) matches.push({ tab, keyword, index: match.index, length: match[0].length })
+    }
+  }
+  return matches.sort((a, b) => a.index - b.index || b.length - a.length)[0]
+}
+
+function hasIncompleteTabKeywordPhrase(query: string, intent: { index: number; keyword: string }) {
+  if (intent.keyword.includes(' ')) return false
+  const typedTail = query.slice(intent.index).toLowerCase()
+  return Object.values(EXPLORE_TAB_KEYWORDS).some((keywords) =>
+    keywords.some((keyword) => {
+      const phrase = keyword.toLowerCase()
+      return phrase.includes(' ') && phrase.length > typedTail.length && phrase.startsWith(typedTail)
+    }),
+  )
+}
+
+function cleanSearchLeadIns(query: string) {
+  return query
+    .replace(/^(?:(?:i['’]?m\s+looking\s+for|looking\s+for|naghahanap(?:\s+ako)?\s+ng|gusto\s+ko\s+ng|pabili\s+ng|pa[-\s]?order\s+ng|search(?:\s+for)?|find|show(?:\s+me)?)(?:\s+(?:a|an|the))?\b[\s,.:;-]*)+/iu, '')
+    .replace(/^[\s,.:;!?-]+|[\s,.:;!?-]+$/gu, '')
+    .replace(/\s+/gu, ' ')
+    .trim()
+}
+
+function cleanExploreSearchQuery(query: string, intent: { index: number; length: number }) {
+  const withoutLeadIn = cleanSearchLeadIns(query)
+  const normalizedIntent = findExploreTabIntent(withoutLeadIn)
+  if (!normalizedIntent || normalizedIntent.tab !== intent.tab) return withoutLeadIn
+  const withoutKeyword = `${withoutLeadIn.slice(0, normalizedIntent.index)} ${withoutLeadIn.slice(normalizedIntent.index + normalizedIntent.length)}`
+  return cleanSearchLeadIns(withoutKeyword)
+}
+
+function normalizeSearchText(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
+}
+
+function getEditDistance(left: string, right: string, maxDistance: number) {
+  const tooFar = maxDistance + 1
+  if (Math.abs(left.length - right.length) > maxDistance) return tooFar
+  let previous = Array.from({ length: right.length + 1 }, (_value, index) => index <= maxDistance ? index : tooFar)
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    const current = Array.from({ length: right.length + 1 }, () => tooFar)
+    if (leftIndex <= maxDistance) current[0] = leftIndex
+    const start = Math.max(1, leftIndex - maxDistance)
+    const end = Math.min(right.length, leftIndex + maxDistance)
+    for (let rightIndex = start; rightIndex <= end; rightIndex += 1) {
+      current[rightIndex] = Math.min(
+        current[rightIndex - 1] + 1,
+        previous[rightIndex] + 1,
+        previous[rightIndex - 1] + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1),
+      )
+    }
+    previous = current
+  }
+  return previous[right.length]
+}
+
+function getSearchMatchScore(query: string, fields: readonly (string | null | undefined)[]) {
+  if (!query) return 0
+  const words = query.split(' ').filter(Boolean)
+  const normalizedFields = fields
+    .filter((field): field is string => Boolean(field))
+    .map(normalizeSearchText)
+    .filter(Boolean)
+  const tokens = normalizedFields.flatMap((field) => field.split(' '))
+  let score = 0
+
+  for (const word of words) {
+    if (normalizedFields.some((field) => field.includes(word))) {
+      score += 1000
+      continue
+    }
+    if (word.length < 4) return undefined
+
+    const maxDistance = word.length <= 5 ? 1 : 2
+    const bestDistance = tokens.reduce((best, token) => {
+      if (Math.abs(token.length - word.length) > maxDistance) return best
+      return Math.min(best, getEditDistance(word, token, maxDistance))
+    }, maxDistance + 1)
+    if (bestDistance > maxDistance) return undefined
+    score += 100 - bestDistance * 10
+  }
+  return score
+}
+
+function mergeSearchResults<T extends { id: number }>(...groups: readonly (readonly T[])[]) {
+  const results = new Map<number, T>()
+  for (const group of groups) {
+    for (const item of group) {
+      if (!results.has(item.id)) results.set(item.id, item)
+    }
+  }
+  return [...results.values()]
+}
+
+function filterAndRankSearchResults<T>(
+  items: readonly T[],
+  query: string,
+  getFields: (item: T) => readonly (string | null | undefined)[],
+) {
+  if (!query) return [...items]
+  const matches: { item: T; index: number; score: number }[] = []
+  items.forEach((item, index) => {
+    const score = getSearchMatchScore(query, getFields(item))
+    if (score !== undefined) matches.push({ item, index, score })
+  })
+  return matches
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map(({ item }) => item)
+}
 
 function CatalogCategoryPills<Category extends string>({
   value,
@@ -90,22 +282,70 @@ function CatalogCategoryPills<Category extends string>({
 
 export function ExplorePage() {
   const { user } = useAuth()
-  const { openVoiceToGig } = usePostJobModal()
-  const speechRecognitionSupported = isSpeechRecognitionSupported()
   const { data: systemSettings } = useSystemSettings()
   const [tab, setTab] = useState<ExploreTab>('gigs')
+  const activeTabRef = useRef(tab)
+  const [isVoiceSearching, setIsVoiceSearching] = useState(false)
+  const [voiceSearchError, setVoiceSearchError] = useState<string | null>(null)
+  const voiceSearchRecognitionRef = useRef<VoiceSearchRecognition | null>(null)
+  const voiceSearchSilenceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const voiceSearchStopRequestedRef = useRef(false)
+  const voiceSearchSilenceNoticeShownRef = useRef(false)
+  const selectExploreTab = useCallback((nextTab: ExploreTab) => {
+    activeTabRef.current = nextTab
+    setTab(nextTab)
+  }, [])
+
   useEffect(() => {
-    if (tab === 'merchant' && systemSettings?.merchantsEnabled === false) setTab('gigs')
-    if (tab === 'services' && systemSettings?.servicesEnabled === false) setTab('gigs')
-  }, [tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled])
+    if (tab === 'merchant' && systemSettings?.merchantsEnabled === false) selectExploreTab('gigs')
+    if (tab === 'services' && systemSettings?.servicesEnabled === false) selectExploreTab('gigs')
+  }, [selectExploreTab, tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled])
   const [queries, setQueries] = useState<Record<ExploreTab, string>>({
     gigs: '',
     gigsters: '',
     merchant: '',
     services: '',
   })
-  const query = queries[tab]
-  const deferredQuery = useDeferredValue(query)
+  const [searchInputs, setSearchInputs] = useState<Record<ExploreTab, string>>({
+    gigs: '',
+    gigsters: '',
+    merchant: '',
+    services: '',
+  })
+  const query = searchInputs[tab]
+  const deferredQuery = useDeferredValue(queries[tab])
+  const searchQuery = normalizeSearchText(deferredQuery)
+
+  function applySearchQuery(nextQuery: string, sourceTab: ExploreTab, isFinal = false) {
+    const intent = findExploreTabIntent(nextQuery)
+    if (!intent) {
+      const cleanedQuery = cleanSearchLeadIns(nextQuery)
+      setQueries((current) => ({ ...current, [sourceTab]: cleanedQuery }))
+      setSearchInputs((current) => ({
+        ...current,
+        [sourceTab]: !isFinal && !cleanedQuery ? nextQuery : cleanedQuery,
+      }))
+      return
+    }
+
+    if (!isFinal && hasIncompleteTabKeywordPhrase(nextQuery, intent)) {
+      setQueries((current) => ({ ...current, [sourceTab]: nextQuery }))
+      setSearchInputs((current) => ({ ...current, [sourceTab]: nextQuery }))
+      return
+    }
+
+    const cleanedQuery = cleanExploreSearchQuery(nextQuery, intent)
+    setQueries((current) => ({
+      ...current,
+      [intent.tab]: cleanedQuery,
+    }))
+    setSearchInputs((current) => ({
+      ...current,
+      [intent.tab]: !isFinal && !cleanedQuery ? nextQuery : cleanedQuery,
+    }))
+    selectExploreTab(intent.tab)
+  }
+
   const [category, setCategory] = useState<JobCategory | undefined>()
   const [merchantCategory, setMerchantCategory] = useState<MerchantCategory[] | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
@@ -127,6 +367,124 @@ export function ExplorePage() {
 
   useDocumentTitle('Explore')
 
+  function clearVoiceSearchSilenceTimeout() {
+    if (voiceSearchSilenceTimeoutRef.current !== null) {
+      clearTimeout(voiceSearchSilenceTimeoutRef.current)
+      voiceSearchSilenceTimeoutRef.current = null
+    }
+  }
+
+  function stopVoiceSearch(dueToSilence = false) {
+    clearVoiceSearchSilenceTimeout()
+    const recognition = voiceSearchRecognitionRef.current
+    if (!recognition || voiceSearchStopRequestedRef.current) return
+    voiceSearchStopRequestedRef.current = true
+    if (dueToSilence && !voiceSearchSilenceNoticeShownRef.current) {
+      voiceSearchSilenceNoticeShownRef.current = true
+      toast.info('Voice search stopped after 5 seconds of silence.')
+    }
+    recognition.stop()
+  }
+
+  function resetVoiceSearchSilenceTimeout(recognition: VoiceSearchRecognition) {
+    clearVoiceSearchSilenceTimeout()
+    voiceSearchSilenceTimeoutRef.current = setTimeout(() => {
+      voiceSearchSilenceTimeoutRef.current = null
+      if (voiceSearchRecognitionRef.current !== recognition || voiceSearchStopRequestedRef.current) return
+      stopVoiceSearch(true)
+    }, 5000)
+  }
+
+  useEffect(() => () => {
+    clearVoiceSearchSilenceTimeout()
+    const recognition = voiceSearchRecognitionRef.current
+    voiceSearchRecognitionRef.current = null
+    voiceSearchStopRequestedRef.current = true
+    recognition?.abort()
+  }, [])
+
+  function toggleVoiceSearch() {
+    const activeRecognition = voiceSearchRecognitionRef.current
+    if (activeRecognition) {
+      stopVoiceSearch()
+      return
+    }
+
+    const Recognition = getVoiceSearchRecognitionConstructor()
+    if (!Recognition) {
+      const message = 'Voice search is not supported in this browser. You can still type your search.'
+      setVoiceSearchError(message)
+      toast.error(message)
+      return
+    }
+
+    const recognition = new Recognition()
+    recognition.continuous = true
+    recognition.interimResults = true
+    recognition.lang = 'en-PH'
+    voiceSearchStopRequestedRef.current = false
+    voiceSearchSilenceNoticeShownRef.current = false
+    recognition.onstart = () => {
+      if (voiceSearchRecognitionRef.current !== recognition || voiceSearchStopRequestedRef.current) return
+      setVoiceSearchError(null)
+      setIsVoiceSearching(true)
+      resetVoiceSearchSilenceTimeout(recognition)
+    }
+    recognition.onresult = (event) => {
+      if (voiceSearchRecognitionRef.current !== recognition) return
+      const spokenQuery = normalizeVoiceSearchQuery(event.results)
+      if (!spokenQuery) return
+      if (!voiceSearchStopRequestedRef.current) resetVoiceSearchSilenceTimeout(recognition)
+      const lastResult = event.results[event.results.length - 1]
+      applySearchQuery(spokenQuery, activeTabRef.current, lastResult[0].isFinal)
+    }
+    recognition.onerror = (event) => {
+      if (voiceSearchRecognitionRef.current !== recognition) return
+      clearVoiceSearchSilenceTimeout()
+      voiceSearchRecognitionRef.current = null
+      voiceSearchStopRequestedRef.current = false
+      setIsVoiceSearching(false)
+      if (event.error === 'no-speech') {
+        if (!voiceSearchSilenceNoticeShownRef.current) {
+          voiceSearchSilenceNoticeShownRef.current = true
+          toast.info('Voice search stopped after 5 seconds of silence.')
+        }
+        return
+      }
+      if (event.error !== 'aborted') {
+        const message = getVoiceSearchErrorMessage(event.error)
+        setVoiceSearchError(message)
+        toast.error(message)
+      }
+    }
+    recognition.onend = () => {
+      if (voiceSearchRecognitionRef.current !== recognition) return
+      clearVoiceSearchSilenceTimeout()
+      voiceSearchRecognitionRef.current = null
+      voiceSearchStopRequestedRef.current = false
+      setIsVoiceSearching(false)
+    }
+    voiceSearchRecognitionRef.current = recognition
+
+    setVoiceSearchError(null)
+    setIsVoiceSearching(true)
+    try {
+      recognition.start()
+    } catch (error) {
+      clearVoiceSearchSilenceTimeout()
+      if (voiceSearchRecognitionRef.current === recognition) {
+        voiceSearchRecognitionRef.current = null
+      }
+      voiceSearchStopRequestedRef.current = false
+      setIsVoiceSearching(false)
+      const message = error instanceof DOMException && error.name === 'NotAllowedError'
+        ? getVoiceSearchErrorMessage('not-allowed')
+        : getVoiceSearchErrorMessage('start-failed')
+      setVoiceSearchError(message)
+      toast.error(message)
+    }
+  }
+
   // Active location for each tab — null means "Any location" (no filter)
   const activeGigLocation = gigLocation
   const activeGigsterLocation = gigsterLocation
@@ -142,13 +500,22 @@ export function ExplorePage() {
     return () => document.removeEventListener('mousedown', onDown)
   }, [sortOpen])
 
-  const { data, isLoading, error } = useJobSearch(tab === 'gigs' ? {
-    q: deferredQuery,
+  const jobSearchParams = tab === 'gigs' ? {
+    q: searchQuery,
     category,
     ...filters,
     barangay: activeGigLocation?.barangay,
     city: activeGigLocation?.city,
-  } : null)
+  } : null
+  const jobCandidateParams = jobSearchParams && searchQuery ? { ...jobSearchParams, q: '' } : null
+  const { data, isLoading: gigsLoading, error: gigsError } = useJobSearch(jobSearchParams)
+  const {
+    data: jobCandidateData,
+    isLoading: jobCandidatesLoading,
+    error: jobCandidatesError,
+  } = useJobSearch(jobCandidateParams)
+  const isLoading = gigsLoading || jobCandidatesLoading
+  const error = gigsError ?? jobCandidatesError
 
   const { data: nearbyData } = useNearbyGigsters(
     tab === 'gigsters'
@@ -160,26 +527,84 @@ export function ExplorePage() {
         }
       : null,
   )
-  const { data: merchantData, isLoading: merchantsLoading, error: merchantsError } = useMerchants(
-    tab === 'merchant' ? {
-      q: deferredQuery,
+  const merchantSearchParams = tab === 'merchant' ? {
+      q: searchQuery,
       categories: merchantCategory,
       category: merchantCategory?.[0], // fallback for legacy
       barangay: activeMerchantLocation?.barangay,
       city: activeMerchantLocation?.city,
-    } : null,
-  )
-  const { data: serviceData, isLoading: servicesLoading, error: servicesError } = useServiceProviders(
-    tab === 'services' ? {
-      q: deferredQuery,
+      size: 50,
+    } : null
+  const merchantCandidateParams = merchantSearchParams && searchQuery
+    ? { ...merchantSearchParams, q: '' }
+    : null
+  const {
+    data: merchantData,
+    isLoading: merchantSearchLoading,
+    error: merchantSearchError,
+  } = useMerchants(merchantSearchParams)
+  const {
+    data: merchantCandidateData,
+    isLoading: merchantCandidatesLoading,
+    error: merchantCandidatesError,
+  } = useMerchants(merchantCandidateParams)
+  const merchantsLoading = merchantSearchLoading || merchantCandidatesLoading
+  const merchantsError = merchantSearchError ?? merchantCandidatesError
+
+  const serviceSearchParams = tab === 'services' ? {
+      q: searchQuery,
       category: serviceCategory,
       barangay: activeServiceLocation?.barangay,
       city: activeServiceLocation?.city,
-    } : null,
-  )
+      size: 50,
+    } : null
+  const serviceCandidateParams = serviceSearchParams && searchQuery
+    ? { ...serviceSearchParams, q: '' }
+    : null
+  const {
+    data: serviceData,
+    isLoading: serviceSearchLoading,
+    error: serviceSearchError,
+  } = useServiceProviders(serviceSearchParams)
+  const {
+    data: serviceCandidateData,
+    isLoading: serviceCandidatesLoading,
+    error: serviceCandidatesError,
+  } = useServiceProviders(serviceCandidateParams)
+  const servicesLoading = serviceSearchLoading || serviceCandidatesLoading
+  const servicesError = serviceSearchError ?? serviceCandidatesError
+
   const gigsters = nearbyData?.gigsters ?? []
-  const merchants = merchantData?.content ?? []
-  const providers = serviceData?.content ?? []
+  const merchants = useMemo(() => filterAndRankSearchResults(
+    mergeSearchResults(merchantData?.content ?? [], merchantCandidateData?.content ?? []),
+    searchQuery,
+    (merchant) => [
+      merchant.name,
+      merchant.tagline,
+      merchant.barangay,
+      merchant.city,
+      ...(merchant.categories ?? []).flatMap((category) => [category, MERCHANT_CATEGORY_LABELS[category]]),
+      ...(merchant.category ? [merchant.category, MERCHANT_CATEGORY_LABELS[merchant.category]] : []),
+      ...(merchant.products ?? []).flatMap((product) => [product.name, product.description]),
+    ],
+  ), [merchantCandidateData?.content, merchantData?.content, searchQuery])
+  const providers = useMemo(() => filterAndRankSearchResults(
+    mergeSearchResults(serviceData?.content ?? [], serviceCandidateData?.content ?? []),
+    searchQuery,
+    (provider) => [
+      provider.name,
+      provider.bio,
+      provider.barangay,
+      provider.city,
+      provider.category,
+      SERVICE_CATEGORY_LABELS[provider.category],
+      ...(provider.packages ?? []).flatMap((servicePackage) => [
+        servicePackage.name,
+        servicePackage.description,
+        servicePackage.estimatedDuration,
+      ]),
+    ],
+  ), [searchQuery, serviceCandidateData?.content, serviceData?.content])
 
   useEffect(() => {
     if (!inviteTargetGigster) {
@@ -197,7 +622,21 @@ setAppsByGig(map)
       cancelled = true
     }
   }, [inviteTargetGigster, openGigs])
-  const jobs = data?.content ?? []
+  const jobs = useMemo(() => filterAndRankSearchResults(
+    mergeSearchResults(data?.content ?? [], jobCandidateData?.content ?? []),
+    searchQuery,
+    (job) => [
+      job.title,
+      job.description,
+      job.category,
+      CATEGORY_LABELS[job.category],
+      job.barangay,
+      job.city,
+      job.landmark,
+      job.sourceType,
+      ...(job.orderItems?.flatMap((item) => [item.productName, item.notes]) ?? []),
+    ],
+  ), [data?.content, jobCandidateData?.content, searchQuery])
   const urgentCount = jobs.filter((j) => j.timing === 'URGENT').length
 
   const GLOBAL_MEAN_RATING = gigsters.length
@@ -209,14 +648,26 @@ setAppsByGig(map)
     return (v / (v + MIN_RATINGS)) * g.ratingAverage + (MIN_RATINGS / (v + MIN_RATINGS)) * GLOBAL_MEAN_RATING
   }
 
-  const needle = deferredQuery.trim().toLowerCase()
   const filteredGigsters = useMemo(() => gigsters
     .filter((g) => {
       if (category && !g.skills.includes(category)) return false
-      if (!needle) return true
-      return [g.fullName, g.barangay, g.city].some((f) => f.toLowerCase().includes(needle))
+      return getSearchMatchScore(searchQuery, [
+        g.fullName,
+        g.barangay,
+        g.city,
+        ...g.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
+      ]) !== undefined
     })
     .sort((a, b) => {
+      if (searchQuery) {
+        const scoreA = getSearchMatchScore(searchQuery, [
+          a.fullName, a.barangay, a.city, ...a.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
+        ]) ?? 0
+        const scoreB = getSearchMatchScore(searchQuery, [
+          b.fullName, b.barangay, b.city, ...b.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
+        ]) ?? 0
+        if (scoreA !== scoreB) return scoreB - scoreA
+      }
       if (gigsterSort === 'rating') {
         const weightedScore = (g: NearbyGigsterDTO) => ((g.ratingCount * g.ratingAverage) + (10 * 4.5)) / (g.ratingCount + 10)
         const diff = weightedScore(b) - weightedScore(a)
@@ -230,7 +681,7 @@ setAppsByGig(map)
       const scoreA = bayesianRating(a) * 20 + Math.sqrt(a.completedGigs)
       const scoreB = bayesianRating(b) * 20 + Math.sqrt(b.completedGigs)
       return scoreB - scoreA
-    }), [gigsters, category, needle, gigsterSort, GLOBAL_MEAN_RATING])
+    }), [gigsters, category, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
 
   const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = ([
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },
@@ -293,7 +744,13 @@ setAppsByGig(map)
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
+          <form
+            className="relative min-w-0 flex-1"
+            onSubmit={(event) => {
+              event.preventDefault()
+              applySearchQuery(query, tab, true)
+            }}
+          >
             <label htmlFor="explore-search" className="sr-only">Search gigs</label>
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground"
@@ -303,27 +760,51 @@ setAppsByGig(map)
               id="explore-search"
               type="search"
               value={query}
-              onChange={(e) => setQueries((current) => ({ ...current, [tab]: e.target.value }))}
+              maxLength={500}
+              onChange={(e) => {
+                setVoiceSearchError(null)
+                applySearchQuery(e.target.value, tab)
+              }}
               placeholder={
+                isVoiceSearching ? 'Listening...' :
                 tab === 'gigs' ? 'Search delivery, linis, tutor...' :
                 tab === 'gigsters' ? 'Search gigsters...' :
                 tab === 'merchant' ? 'Search stores and products...' : 'Search service providers...'
               }
               className="h-11 w-full rounded-xl border border-border bg-card pr-12 pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
-            {speechRecognitionSupported ? (
+            <div className="absolute top-1/2 right-1 -translate-y-1/2">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-lg"
-                aria-label="Create a gig by voice"
-                className="absolute top-1/2 right-1 min-h-[36px] min-w-[36px] -translate-y-1/2 rounded-lg text-muted-foreground hover:text-foreground"
-                onClick={() => openVoiceToGig()}
+                aria-label={isVoiceSearching ? 'Stop voice search' : 'Start voice search'}
+                aria-pressed={isVoiceSearching}
+                aria-describedby="explore-voice-search-status"
+                title={isVoiceSearching ? 'Stop voice search' : voiceSearchError ?? 'Start voice search'}
+                className={cn(
+                  'relative min-h-[36px] min-w-[36px] rounded-lg',
+                  isVoiceSearching
+                    ? 'border-2 border-destructive bg-destructive text-white shadow-md shadow-destructive/25 ring-4 ring-destructive/30 hover:bg-destructive/90'
+                    : voiceSearchError
+                      ? 'border border-destructive bg-destructive/10 text-destructive ring-1 ring-destructive/30 hover:bg-destructive/20'
+                      : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+                onClick={toggleVoiceSearch}
               >
                 <Mic className="size-4.5" aria-hidden="true" />
+                {isVoiceSearching && (
+                  <span
+                    className="absolute top-1 right-1 size-2 animate-pulse rounded-full bg-white ring-2 ring-white/40"
+                    aria-hidden="true"
+                  />
+                )}
               </Button>
-            ) : null}
-          </div>
+            </div>
+            <span id="explore-voice-search-status" className="sr-only" role="status" aria-live="polite">
+              {isVoiceSearching ? 'Listening for a search query' : voiceSearchError ?? ''}
+            </span>
+          </form>
           <div className="shrink-0">
               <FilterButton
                 filters={filters}
@@ -357,11 +838,6 @@ setAppsByGig(map)
               />
           </div>
         </div>
-        {!speechRecognitionSupported ? (
-          <p role="status" className="px-1 text-xs text-muted-foreground">
-            Voice input is not available in this browser. You can still search or post a gig by typing.
-          </p>
-        ) : null}
         {tab === 'gigs' || tab === 'gigsters' ? (
           <CategoryPills value={category} onChange={setCategory} />
         ) : tab === 'merchant' ? (
@@ -385,7 +861,7 @@ setAppsByGig(map)
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => selectExploreTab(id)}
               className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-1.5 text-[10px] font-bold transition sm:text-xs ${tab === id ? 'bg-background shadow' : 'text-muted-foreground'}`}
               aria-pressed={tab === id}
             >

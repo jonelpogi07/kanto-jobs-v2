@@ -435,23 +435,6 @@ export function PostJobModalContent() {
     <RequireAuth title="Log in to post a gig">
       <div className="flex flex-col min-h-0 flex-1">
       <ProgressStepper currentStep={currentStep} />
-      <div className="shrink-0 flex items-center justify-end px-4 pt-2">
-        {speechRecognitionSupported ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-[36px]"
-            onClick={() => openVoiceToGig(true)}
-          >
-            <Mic className="size-4" aria-hidden="true" />
-            Speak instead
-          </Button>
-        ) : (
-          <p role="status" className="text-xs text-muted-foreground">
-            Voice input isn&apos;t available in this browser.
-          </p>
-        )}
-      </div>
 
       <form id="post-gig-form" ref={scrollContainerRef} onSubmit={onSubmit} noValidate className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
         {currentStep === 'details' && (
@@ -472,6 +455,8 @@ export function PostJobModalContent() {
             errors={errors}
             err={err}
             isFormDisabled={isFormDisabled}
+            speechRecognitionSupported={speechRecognitionSupported}
+            onVoiceInput={() => openVoiceToGig(true)}
           />
         )}
 
@@ -743,6 +728,8 @@ function StepDetails({
   errors,
   err,
   isFormDisabled,
+  speechRecognitionSupported,
+  onVoiceInput,
 }: {
   title: string
   setTitle: (v: string) => void
@@ -760,22 +747,45 @@ function StepDetails({
   errors: Record<ErrorKey, string | null>
   err: (key: ErrorKey) => React.ReactNode
   isFormDisabled: boolean
+  speechRecognitionSupported: boolean
+  onVoiceInput: () => void
 }) {
   const MAX_IMAGES = 4
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="title">What do you need done?</Label>
-        <Input
-          ref={titleRef}
-          id="title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g. Pabili ng kape sa Upaya Cafe"
-          className="h-11 bg-card"
-          aria-invalid={showErrors && Boolean(errors.title)}
-          disabled={isFormDisabled}
-        />
+        <div className="relative">
+          <Input
+            ref={titleRef}
+            id="title"
+            value={title}
+            maxLength={500}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Pabili ng kape sa Upaya Cafe"
+            className="h-11 bg-card pr-12"
+            aria-invalid={showErrors && Boolean(errors.title)}
+            disabled={isFormDisabled}
+          />
+          {speechRecognitionSupported ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Speak your gig details"
+              title="Speak your gig details"
+              onClick={onVoiceInput}
+              disabled={isFormDisabled}
+              className="absolute top-1/2 right-1 size-10 min-h-[40px] min-w-[40px] -translate-y-1/2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Mic className="size-5" aria-hidden="true" />
+            </Button>
+          ) : (
+            <p role="status" className="mt-1 text-xs text-muted-foreground">
+              Voice input isn&apos;t available in this browser.
+            </p>
+          )}
+        </div>
         {err('title')}
       </div>
 

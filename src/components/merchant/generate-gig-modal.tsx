@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
+import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { useRefreshAll } from '@/hooks/use-api'
 import { LOCATIONS } from '@/lib/locations'
 import { manilaDateTimeInputToApi } from '@/lib/date-time'
@@ -63,6 +64,10 @@ export function GenerateGigModal({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!user || paymentMethods.length === 0 || products.length === 0 || !hasValidRunnerFee) return
+    if (timing === 'SCHEDULED' && !scheduledAt) {
+      toast.error('Pick a date and time.')
+      return
+    }
     const [barangay, city] = locationKey.split('|')
     setSubmitting(true)
     try {
@@ -154,7 +159,12 @@ export function GenerateGigModal({
                 {Object.entries(TIMING_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
               {timing === 'SCHEDULED' ? (
-                <Input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} required />
+                <ScheduledDateTime
+                  id="merchant-order-scheduled"
+                  value={scheduledAt}
+                  onChange={setScheduledAt}
+                  restrictPastDates={false}
+                />
               ) : null}
             </fieldset>
             <div className="flex flex-col gap-1.5">

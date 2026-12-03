@@ -27,9 +27,10 @@ export function BottomSheetModal({ isOpen, onClose, children, title, className }
             className
           )}
         >
-          <div className="relative flex items-center justify-center gap-2 px-4 py-3 border-b border-border shrink-0">
+          <div className="grid h-14 shrink-0 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-2 border-b border-border px-3">
+            <span className="size-10" aria-hidden="true" />
             {title && (
-              <h2 id="bottom-sheet-title" className="text-lg font-bold text-foreground">
+              <h2 id="bottom-sheet-title" className="col-start-2 truncate text-center text-lg font-bold text-foreground">
                 {title}
               </h2>
             )}
@@ -37,10 +38,10 @@ export function BottomSheetModal({ isOpen, onClose, children, title, className }
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="absolute right-3 top-1/2 -translate-y-1/2 size-8 rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="col-start-3 size-10 min-h-[40px] min-w-[40px] rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80"
               aria-label="Close"
             >
-              <X className="size-4" aria-hidden="true" />
+              <X className="size-5" aria-hidden="true" />
             </Button>
           </div>
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
