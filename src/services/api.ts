@@ -74,6 +74,15 @@ http.interceptors.response.use(
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
 
+export interface PolishGigText {
+  title: string
+  details: string
+}
+
+export function polishGigText(text: PolishGigText): Promise<PolishGigText> {
+  return data(http.post<PolishGigText>('/ai/polish-gig', text))
+}
+
 function mapUserDTO(backendUser: UserDTO): UserDTO {
   const avatarUrl = backendUser.avatarUrl ?? backendUser.profileImage ?? null
   return {

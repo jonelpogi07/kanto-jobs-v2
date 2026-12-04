@@ -40,7 +40,7 @@ import {
   TIMING_LABELS,
 } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { api } from '@/services/api'
+import { api, polishGigText } from '@/services/api'
 import { manilaDateTimeInputToApi, getManilaDateTimeParts } from '@/lib/date-time'
 import { uploadGigImage } from '@/lib/upload'
 import type { CompensationType, JobCategory, JobTiming, PaymentMethod } from '@/types'
@@ -109,6 +109,10 @@ export function PostJobModalContent() {
   const imagesScrollRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLFormElement | null>(null)
   const [showErrors, setShowErrors] = useState(false)
+  const [rawVoiceDraft, setRawVoiceDraft] = useState<{ title: string; description: string } | null>(null)
+  const [isPolishingVoiceText, setIsPolishingVoiceText] = useState(false)
+  const [voicePolishUnavailable, setVoicePolishUnavailable] = useState(false)
+  const voicePolishRequestRef = useRef(0)
 
   const titleRef = useRef<HTMLInputElement | null>(null)
   const categoryRef = useRef<HTMLFieldSetElement | null>(null)
@@ -168,6 +172,17 @@ export function PostJobModalContent() {
     if (!draft) return
     setTitle(draft.title)
     setDescription(draft.description)
+    const isVoiceDraft = draft.rawVoiceTitle !== undefined || draft.rawVoiceDescription !== undefined
+    const cleanTitle = draft.title
+    const cleanDescription = draft.description
+    setRawVoiceDraft(isVoiceDraft
+      ? {
+          title: draft.rawVoiceTitle ?? draft.title,
+          description: draft.rawVoiceDescription ?? draft.description,
+        }
+      : null)
+    setIsPolishingVoiceText(false)
+    setVoicePolishUnavailable(false)
     if (draft.category) setCategory(draft.category)
     if (draft.amount) setAmount(draft.amount)
     if (draft.paymentMethods) setPaymentMethods(draft.paymentMethods)
@@ -179,6 +194,26 @@ export function PostJobModalContent() {
     if (draft.landmark) setLandmark(draft.landmark)
     setCurrentStep('details')
     setShowErrors(false)
+
+    if (!isVoiceDraft) return
+    const requestId = ++voicePolishRequestRef.current
+    setIsPolishingVoiceText(true)
+    void polishGigText({ title: cleanTitle, details: cleanDescription })
+      .then((polished) => {
+        if (voicePolishRequestRef.current !== requestId) return
+        setTitle((current) => current === cleanTitle ? polished.title : current)
+        setDescription((current) => current === cleanDescription ? polished.details : current)
+      })
+      .catch(() => {
+        if (voicePolishRequestRef.current === requestId) setVoicePolishUnavailable(true)
+      })
+      .finally(() => {
+        if (voicePolishRequestRef.current === requestId) setIsPolishingVoiceText(false)
+      })
+
+    return () => {
+      voicePolishRequestRef.current += 1
+    }
   }, [draft])
 
   useEffect(() => {
@@ -439,6 +474,15 @@ export function PostJobModalContent() {
       </p>
     ) : null
 
+  function revertToRawVoiceText() {
+    if (!rawVoiceDraft) return
+    voicePolishRequestRef.current += 1
+    setIsPolishingVoiceText(false)
+    setVoicePolishUnavailable(false)
+    setTitle(rawVoiceDraft.title)
+    setDescription(rawVoiceDraft.description)
+  }
+
   return (
     <RequireAuth title="Log in to post a gig">
       <div className="flex flex-col min-h-0 flex-1">
@@ -465,6 +509,10 @@ export function PostJobModalContent() {
             isFormDisabled={isFormDisabled}
             speechRecognitionSupported={speechRecognitionSupported}
             autoShowVoiceTutorial={autoShowVoiceTutorial}
+            isPolishingVoiceText={isPolishingVoiceText}
+            voicePolishUnavailable={voicePolishUnavailable}
+            canRevertVoiceText={rawVoiceDraft !== null}
+            onRevertVoiceText={revertToRawVoiceText}
             onVoiceInput={() => openVoiceToGig(true)}
           />
         )}
@@ -739,6 +787,10 @@ function StepDetails({
   isFormDisabled,
   speechRecognitionSupported,
   autoShowVoiceTutorial,
+  isPolishingVoiceText,
+  voicePolishUnavailable,
+  canRevertVoiceText,
+  onRevertVoiceText,
   onVoiceInput,
 }: {
   title: string
@@ -759,6 +811,10 @@ function StepDetails({
   isFormDisabled: boolean
   speechRecognitionSupported: boolean
   autoShowVoiceTutorial: boolean
+  isPolishingVoiceText: boolean
+  voicePolishUnavailable: boolean
+  canRevertVoiceText: boolean
+  onRevertVoiceText: () => void
   onVoiceInput: () => void
 }) {
   const MAX_IMAGES = 4
@@ -767,13 +823,32 @@ function StepDetails({
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor="title">What do you need done?</Label>
-          <FeatureTutorialModal
-            tutorialId="post-gig"
-            title="Posting a Gig"
-            description="A quick guide to creating and publishing your gig."
-            steps={POST_GIG_TUTORIAL_STEPS}
-            autoShow
-          />
+          <div className="flex items-center gap-2">
+            {isPolishingVoiceText ? (
+              <span role="status" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                Polishing text…
+              </span>
+            ) : voicePolishUnavailable ? (
+              <span role="status" className="text-[11px] text-muted-foreground">Using cleaned text</span>
+            ) : null}
+            {canRevertVoiceText ? (
+              <button
+                type="button"
+                className="text-[11px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                onClick={onRevertVoiceText}
+              >
+                Revert to raw voice text
+              </button>
+            ) : null}
+            <FeatureTutorialModal
+              tutorialId="post-gig"
+              title="Posting a Gig"
+              description="A quick guide to creating and publishing your gig."
+              steps={POST_GIG_TUTORIAL_STEPS}
+              autoShow
+            />
+          </div>
         </div>
         <div className="relative">
           <Input
@@ -840,7 +915,17 @@ function StepDetails({
       </fieldset>
 
       <div className="space-y-1.5">
-        <Label htmlFor="description">Details</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="description">Details</Label>
+          {isPolishingVoiceText ? (
+            <span role="status" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+              <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+              Polishing text…
+            </span>
+          ) : voicePolishUnavailable ? (
+            <span role="status" className="text-[11px] text-muted-foreground">Using cleaned text</span>
+          ) : null}
+        </div>
         <Textarea
           id="description"
           value={description}

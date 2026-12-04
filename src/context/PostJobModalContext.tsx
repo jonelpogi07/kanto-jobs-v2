@@ -12,6 +12,8 @@ export interface PostJobModalDraft {
   isNegotiable?: boolean
   locationKey?: string
   landmark?: string
+  rawVoiceTitle?: string
+  rawVoiceDescription?: string
 }
 
 interface PostJobModalContextValue {
