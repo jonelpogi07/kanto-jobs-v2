@@ -24,17 +24,21 @@ function useVisibilityRevalidate(key: Key) {
   }, [key, mutate])
 }
 
-export function useJobSearch(params: JobSearchParams | null) {
+export function useJobSearch(params: JobSearchParams | null, options: { keepPreviousData?: boolean } = {}) {
   const full: JobSearchParams | null = params ? { ...params, size: 50 } : null
-  return useSWR(full ? ['/jobs', full] : null, () => api.jobs.search(full!), { keepPreviousData: true })
+  return useSWR(full ? ['/jobs', full] : null, () => api.jobs.search(full!), {
+    keepPreviousData: options.keepPreviousData ?? true,
+  })
 }
 
 export function useJob(id: number) {
   return useSWR(Number.isFinite(id) ? ['/jobs/:id', id] : null, () => api.jobs.getById(id))
 }
 
-export function useMerchants(params: CatalogSearchParams | null) {
-  return useSWR(params ? ['/merchants', params] : null, () => api.merchants.search(params!), { keepPreviousData: true })
+export function useMerchants(params: CatalogSearchParams | null, options: { keepPreviousData?: boolean } = {}) {
+  return useSWR(params ? ['/merchants', params] : null, () => api.merchants.search(params!), {
+    keepPreviousData: options.keepPreviousData ?? true,
+  })
 }
 
 export function useMerchant(id: number) {
@@ -50,8 +54,10 @@ export function useMyMerchant() {
   })
 }
 
-export function useServiceProviders(params: CatalogSearchParams | null) {
-  return useSWR(params ? ['/service-providers', params] : null, () => api.serviceProviders.search(params!), { keepPreviousData: true })
+export function useServiceProviders(params: CatalogSearchParams | null, options: { keepPreviousData?: boolean } = {}) {
+  return useSWR(params ? ['/service-providers', params] : null, () => api.serviceProviders.search(params!), {
+    keepPreviousData: options.keepPreviousData ?? true,
+  })
 }
 
 export function useServiceProvider(id: number | null) {

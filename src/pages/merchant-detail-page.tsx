@@ -63,7 +63,7 @@ export function MerchantDetailPage() {
           )}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4 pt-12 text-white">
             <div className="flex flex-wrap gap-1.5">
-              {(merchant.categories && merchant.categories.length > 0 ? merchant.categories : (merchant.category ? [merchant.category] : [])).map((cat) => (
+              {merchant.categories.map((cat) => (
                 <span key={cat} className="rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold uppercase">{MERCHANT_CATEGORY_LABELS[cat]}</span>
               ))}
             </div>

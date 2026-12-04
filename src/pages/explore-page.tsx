@@ -148,6 +148,17 @@ function normalizeSearchText(value: string) {
     .replace(/\s+/g, ' ')
 }
 
+function compactSearchText(value: string) {
+  return normalizeSearchText(value).replace(/\s/g, '')
+}
+
+function normalizePhoneticSearchText(value: string) {
+  return compactSearchText(value)
+    .replace(/ck/g, 'k')
+    .replace(/y/g, 'i')
+    .replace(/(.)\1+/g, '$1')
+}
+
 function getEditDistance(left: string, right: string, maxDistance: number) {
   const tooFar = maxDistance + 1
   if (Math.abs(left.length - right.length) > maxDistance) return tooFar
@@ -169,15 +180,33 @@ function getEditDistance(left: string, right: string, maxDistance: number) {
   return previous[right.length]
 }
 
+interface SearchMatch {
+  score: number
+  isFuzzy: boolean
+}
+
 function getSearchMatchScore(query: string, fields: readonly (string | null | undefined)[]) {
-  if (!query) return 0
+  if (!query) return { score: 0, isFuzzy: false } satisfies SearchMatch
   const words = query.split(' ').filter(Boolean)
   const normalizedFields = fields
     .filter((field): field is string => Boolean(field))
     .map(normalizeSearchText)
     .filter(Boolean)
   const tokens = normalizedFields.flatMap((field) => field.split(' '))
+  const compactQuery = compactSearchText(query)
+  const compactFields = normalizedFields.map((field) => field.replace(/\s/g, ''))
+  if (compactFields.some((field) => field.includes(compactQuery))) {
+    return { score: 2000 + compactQuery.length, isFuzzy: false }
+  }
+
+  const phoneticQuery = normalizePhoneticSearchText(query)
+  const phoneticFields = normalizedFields.map(normalizePhoneticSearchText)
+  if (phoneticFields.some((field) => field.includes(phoneticQuery))) {
+    return { score: 1500 + phoneticQuery.length, isFuzzy: true }
+  }
+
   let score = 0
+  let isFuzzy = false
 
   for (const word of words) {
     if (normalizedFields.some((field) => field.includes(word))) {
@@ -186,15 +215,24 @@ function getSearchMatchScore(query: string, fields: readonly (string | null | un
     }
     if (word.length < 4) return undefined
 
+    const phoneticWord = normalizePhoneticSearchText(word)
+    if (tokens.some((token) => normalizePhoneticSearchText(token).includes(phoneticWord))) {
+      score += 500
+      isFuzzy = true
+      continue
+    }
+
     const maxDistance = word.length <= 5 ? 1 : 2
     const bestDistance = tokens.reduce((best, token) => {
-      if (Math.abs(token.length - word.length) > maxDistance) return best
-      return Math.min(best, getEditDistance(word, token, maxDistance))
+      const phoneticToken = normalizePhoneticSearchText(token)
+      if (Math.abs(phoneticToken.length - phoneticWord.length) > maxDistance) return best
+      return Math.min(best, getEditDistance(phoneticWord, phoneticToken, maxDistance))
     }, maxDistance + 1)
     if (bestDistance > maxDistance) return undefined
     score += 100 - bestDistance * 10
+    isFuzzy = true
   }
-  return score
+  return { score, isFuzzy }
 }
 
 function mergeSearchResults<T extends { id: number }>(...groups: readonly (readonly T[])[]) {
@@ -211,16 +249,46 @@ function filterAndRankSearchResults<T>(
   items: readonly T[],
   query: string,
   getFields: (item: T) => readonly (string | null | undefined)[],
+  fallbackItems: readonly T[] = [],
 ) {
-  if (!query) return [...items]
-  const matches: { item: T; index: number; score: number }[] = []
-  items.forEach((item, index) => {
-    const score = getSearchMatchScore(query, getFields(item))
-    if (score !== undefined) matches.push({ item, index, score })
-  })
-  return matches
+  if (!query) return { items: [...items], mode: 'none' as const }
+  const collectMatches = (source: readonly T[]) => {
+    const exact: { item: T; index: number; score: number }[] = []
+    const fuzzy: { item: T; index: number; score: number }[] = []
+    source.forEach((item, index) => {
+      const match = getSearchMatchScore(query, getFields(item))
+      if (!match) return
+      const result = { item, index, score: match.score }
+      if (match.isFuzzy) fuzzy.push(result)
+      else exact.push(result)
+    })
+    return { exact, fuzzy }
+  }
+  const sortMatches = (matches: { item: T; index: number; score: number }[]) => matches
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map(({ item }) => item)
+  const scopedMatches = collectMatches(items)
+  if (scopedMatches.exact.length > 0) {
+    return { items: sortMatches(scopedMatches.exact), mode: 'exact' as const }
+  }
+  if (scopedMatches.fuzzy.length > 0) {
+    return { items: sortMatches(scopedMatches.fuzzy), mode: 'closest' as const }
+  }
+  const broaderMatches = collectMatches(fallbackItems)
+  const broadMatches = [...broaderMatches.exact, ...broaderMatches.fuzzy]
+  if (broadMatches.length > 0) {
+    return { items: sortMatches(broadMatches), mode: 'closest' as const }
+  }
+  return {
+    items: [...fallbackItems],
+    mode: fallbackItems.length > 0 ? 'fallback' as const : 'none' as const,
+  }
+}
+
+function getSearchNotice(mode: 'none' | 'exact' | 'closest' | 'fallback', query: string, availableLabel: string) {
+  if (mode === 'closest') return `Showing closest matches for "${query.trim()}"`
+  if (mode === 'fallback') return `No exact matches for "${query.trim()}" — showing available ${availableLabel}`
+  return null
 }
 
 function CatalogCategoryPills<Category extends string>({
@@ -288,6 +356,7 @@ export function ExplorePage() {
   const { data: systemSettings } = useSystemSettings()
   const [tab, setTab] = useState<ExploreTab>('gigs')
   const activeTabRef = useRef(tab)
+  const voiceSearchSourceTabRef = useRef<ExploreTab>(tab)
   const [isVoiceSearching, setIsVoiceSearching] = useState(false)
   const [voiceSearchError, setVoiceSearchError] = useState<string | null>(null)
   const voiceSearchRecognitionRef = useRef<VoiceSearchRecognition | null>(null)
@@ -296,6 +365,7 @@ export function ExplorePage() {
   const voiceSearchSilenceNoticeShownRef = useRef(false)
   const selectExploreTab = useCallback((nextTab: ExploreTab) => {
     activeTabRef.current = nextTab
+    if (voiceSearchRecognitionRef.current) voiceSearchSourceTabRef.current = nextTab
     setTab(nextTab)
   }, [])
 
@@ -425,6 +495,7 @@ export function ExplorePage() {
     recognition.continuous = true
     recognition.interimResults = true
     recognition.lang = 'en-PH'
+    voiceSearchSourceTabRef.current = activeTabRef.current
     voiceSearchStopRequestedRef.current = false
     voiceSearchSilenceNoticeShownRef.current = false
     recognition.onstart = () => {
@@ -439,7 +510,7 @@ export function ExplorePage() {
       if (!spokenQuery) return
       if (!voiceSearchStopRequestedRef.current) resetVoiceSearchSilenceTimeout(recognition)
       const lastResult = event.results[event.results.length - 1]
-      applySearchQuery(spokenQuery, activeTabRef.current, lastResult[0].isFinal)
+      applySearchQuery(spokenQuery, voiceSearchSourceTabRef.current, lastResult[0].isFinal)
     }
     recognition.onerror = (event) => {
       if (voiceSearchRecognitionRef.current !== recognition) return
@@ -511,16 +582,24 @@ export function ExplorePage() {
     city: activeGigLocation?.city,
   } : null
   const jobCandidateParams = jobSearchParams && searchQuery ? { ...jobSearchParams, q: '' } : null
-  const { data, isLoading: gigsLoading, error: gigsError } = useJobSearch(jobSearchParams)
+  const jobFallbackParams = tab === 'gigs' && searchQuery ? { q: '', size: 50 } : null
+  const { data, isLoading: jobSearchLoading, error: jobSearchError } = useJobSearch(jobSearchParams, { keepPreviousData: false })
   const {
     data: jobCandidateData,
     isLoading: jobCandidatesLoading,
     error: jobCandidatesError,
-  } = useJobSearch(jobCandidateParams)
-  const isLoading = gigsLoading || jobCandidatesLoading
-  const error = gigsError ?? jobCandidatesError
+  } = useJobSearch(jobCandidateParams, { keepPreviousData: false })
+  const {
+    data: jobFallbackData,
+    isLoading: jobFallbackLoading,
+    error: jobFallbackError,
+  } = useJobSearch(jobFallbackParams, { keepPreviousData: false })
 
-  const { data: nearbyData } = useNearbyGigsters(
+  const {
+    data: nearbyData,
+    isLoading: nearbyLoading,
+    error: nearbyError,
+  } = useNearbyGigsters(
     tab === 'gigsters'
       ? {
           category,
@@ -530,10 +609,14 @@ export function ExplorePage() {
         }
       : null,
   )
+  const {
+    data: gigsterFallbackData,
+    isLoading: gigsterFallbackLoading,
+    error: gigsterFallbackError,
+  } = useNearbyGigsters(tab === 'gigsters' && searchQuery ? { anyLocation: true } : null)
   const merchantSearchParams = tab === 'merchant' ? {
       q: searchQuery,
       categories: merchantCategory,
-      category: merchantCategory?.[0], // fallback for legacy
       barangay: activeMerchantLocation?.barangay,
       city: activeMerchantLocation?.city,
       size: 50,
@@ -541,18 +624,22 @@ export function ExplorePage() {
   const merchantCandidateParams = merchantSearchParams && searchQuery
     ? { ...merchantSearchParams, q: '' }
     : null
+  const merchantFallbackParams = tab === 'merchant' && searchQuery ? { q: '', size: 50 } : null
   const {
     data: merchantData,
     isLoading: merchantSearchLoading,
     error: merchantSearchError,
-  } = useMerchants(merchantSearchParams)
+  } = useMerchants(merchantSearchParams, { keepPreviousData: false })
   const {
     data: merchantCandidateData,
     isLoading: merchantCandidatesLoading,
     error: merchantCandidatesError,
-  } = useMerchants(merchantCandidateParams)
-  const merchantsLoading = merchantSearchLoading || merchantCandidatesLoading
-  const merchantsError = merchantSearchError ?? merchantCandidatesError
+  } = useMerchants(merchantCandidateParams, { keepPreviousData: false })
+  const {
+    data: merchantFallbackData,
+    isLoading: merchantFallbackLoading,
+    error: merchantFallbackError,
+  } = useMerchants(merchantFallbackParams, { keepPreviousData: false })
 
   const serviceSearchParams = tab === 'services' ? {
       q: searchQuery,
@@ -564,21 +651,25 @@ export function ExplorePage() {
   const serviceCandidateParams = serviceSearchParams && searchQuery
     ? { ...serviceSearchParams, q: '' }
     : null
+  const serviceFallbackParams = tab === 'services' && searchQuery ? { q: '', size: 50 } : null
   const {
     data: serviceData,
     isLoading: serviceSearchLoading,
     error: serviceSearchError,
-  } = useServiceProviders(serviceSearchParams)
+  } = useServiceProviders(serviceSearchParams, { keepPreviousData: false })
   const {
     data: serviceCandidateData,
     isLoading: serviceCandidatesLoading,
     error: serviceCandidatesError,
-  } = useServiceProviders(serviceCandidateParams)
-  const servicesLoading = serviceSearchLoading || serviceCandidatesLoading
-  const servicesError = serviceSearchError ?? serviceCandidatesError
+  } = useServiceProviders(serviceCandidateParams, { keepPreviousData: false })
+  const {
+    data: serviceFallbackData,
+    isLoading: serviceFallbackLoading,
+    error: serviceFallbackError,
+  } = useServiceProviders(serviceFallbackParams, { keepPreviousData: false })
 
   const gigsters = nearbyData?.gigsters ?? []
-  const merchants = useMemo(() => filterAndRankSearchResults(
+  const merchantSearchResults = useMemo(() => filterAndRankSearchResults(
     mergeSearchResults(merchantData?.content ?? [], merchantCandidateData?.content ?? []),
     searchQuery,
     (merchant) => [
@@ -587,11 +678,17 @@ export function ExplorePage() {
       merchant.barangay,
       merchant.city,
       ...(merchant.categories ?? []).flatMap((category) => [category, MERCHANT_CATEGORY_LABELS[category]]),
-      ...(merchant.category ? [merchant.category, MERCHANT_CATEGORY_LABELS[merchant.category]] : []),
       ...(merchant.products ?? []).flatMap((product) => [product.name, product.description]),
     ],
-  ), [merchantCandidateData?.content, merchantData?.content, searchQuery])
-  const providers = useMemo(() => filterAndRankSearchResults(
+    merchantFallbackData?.content ?? [],
+  ), [merchantCandidateData?.content, merchantData?.content, merchantFallbackData?.content, searchQuery])
+  const merchants = merchantSearchResults.items
+  const merchantsLoading = merchantSearchLoading || merchantCandidatesLoading ||
+    (Boolean(searchQuery) && !['exact', 'closest'].includes(merchantSearchResults.mode) && merchantFallbackLoading)
+  const merchantsError = merchantSearchError ?? merchantCandidatesError ??
+    (Boolean(searchQuery) && !['exact', 'closest'].includes(merchantSearchResults.mode) ? merchantFallbackError : undefined)
+  const merchantsNotice = getSearchNotice(merchantSearchResults.mode, deferredQuery, 'stores')
+  const providerSearchResults = useMemo(() => filterAndRankSearchResults(
     mergeSearchResults(serviceData?.content ?? [], serviceCandidateData?.content ?? []),
     searchQuery,
     (provider) => [
@@ -607,7 +704,14 @@ export function ExplorePage() {
         servicePackage.estimatedDuration,
       ]),
     ],
-  ), [searchQuery, serviceCandidateData?.content, serviceData?.content])
+    serviceFallbackData?.content ?? [],
+  ), [searchQuery, serviceCandidateData?.content, serviceData?.content, serviceFallbackData?.content])
+  const providers = providerSearchResults.items
+  const servicesLoading = serviceSearchLoading || serviceCandidatesLoading ||
+    (Boolean(searchQuery) && !['exact', 'closest'].includes(providerSearchResults.mode) && serviceFallbackLoading)
+  const servicesError = serviceSearchError ?? serviceCandidatesError ??
+    (Boolean(searchQuery) && !['exact', 'closest'].includes(providerSearchResults.mode) ? serviceFallbackError : undefined)
+  const servicesNotice = getSearchNotice(providerSearchResults.mode, deferredQuery, 'services')
 
   useEffect(() => {
     if (!inviteTargetGigster) {
@@ -625,7 +729,7 @@ setAppsByGig(map)
       cancelled = true
     }
   }, [inviteTargetGigster, openGigs])
-  const jobs = useMemo(() => filterAndRankSearchResults(
+  const jobSearchResults = useMemo(() => filterAndRankSearchResults(
     mergeSearchResults(data?.content ?? [], jobCandidateData?.content ?? []),
     searchQuery,
     (job) => [
@@ -639,8 +743,37 @@ setAppsByGig(map)
       job.sourceType,
       ...(job.orderItems?.flatMap((item) => [item.productName, item.notes]) ?? []),
     ],
-  ), [data?.content, jobCandidateData?.content, searchQuery])
+    jobFallbackData?.content ?? [],
+  ), [data?.content, jobCandidateData?.content, jobFallbackData?.content, searchQuery])
+  const jobs = jobSearchResults.items
+  const gigsLoading = jobSearchLoading || jobCandidatesLoading ||
+    (Boolean(searchQuery) && !['exact', 'closest'].includes(jobSearchResults.mode) && jobFallbackLoading)
+  const gigsError = jobSearchError ?? jobCandidatesError ??
+    (Boolean(searchQuery) && !['exact', 'closest'].includes(jobSearchResults.mode) ? jobFallbackError : undefined)
+  const gigsNotice = getSearchNotice(jobSearchResults.mode, deferredQuery, 'gigs')
   const urgentCount = jobs.filter((j) => j.timing === 'URGENT').length
+
+  const gigsterSearchResults = useMemo(() => {
+    const categoryMatches = gigsters.filter((gigster) => !category || gigster.skills.includes(category))
+    return filterAndRankSearchResults(
+      categoryMatches,
+      searchQuery,
+      (gigster) => [
+        gigster.fullName,
+        gigster.barangay,
+        gigster.city,
+        ...gigster.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
+      ],
+      gigsterFallbackData?.gigsters ?? [],
+    )
+  }, [category, gigsters, gigsterFallbackData?.gigsters, searchQuery])
+  const gigstersLoading = searchQuery
+    ? !['exact', 'closest'].includes(gigsterSearchResults.mode) && gigsterFallbackLoading
+    : nearbyLoading
+  const gigstersError = searchQuery && !['exact', 'closest'].includes(gigsterSearchResults.mode)
+    ? gigsterFallbackError
+    : nearbyError
+  const gigstersNotice = getSearchNotice(gigsterSearchResults.mode, deferredQuery, 'gigsters')
 
   const GLOBAL_MEAN_RATING = gigsters.length
     ? gigsters.reduce((s, g) => s + g.ratingAverage, 0) / gigsters.length
@@ -651,24 +784,15 @@ setAppsByGig(map)
     return (v / (v + MIN_RATINGS)) * g.ratingAverage + (MIN_RATINGS / (v + MIN_RATINGS)) * GLOBAL_MEAN_RATING
   }
 
-  const filteredGigsters = useMemo(() => gigsters
-    .filter((g) => {
-      if (category && !g.skills.includes(category)) return false
-      return getSearchMatchScore(searchQuery, [
-        g.fullName,
-        g.barangay,
-        g.city,
-        ...g.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
-      ]) !== undefined
-    })
+  const filteredGigsters = useMemo(() => gigsterSearchResults.items
     .sort((a, b) => {
       if (searchQuery) {
         const scoreA = getSearchMatchScore(searchQuery, [
           a.fullName, a.barangay, a.city, ...a.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
-        ]) ?? 0
+        ])?.score ?? 0
         const scoreB = getSearchMatchScore(searchQuery, [
           b.fullName, b.barangay, b.city, ...b.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
-        ]) ?? 0
+        ])?.score ?? 0
         if (scoreA !== scoreB) return scoreB - scoreA
       }
       if (gigsterSort === 'rating') {
@@ -684,7 +808,7 @@ setAppsByGig(map)
       const scoreA = bayesianRating(a) * 20 + Math.sqrt(a.completedGigs)
       const scoreB = bayesianRating(b) * 20 + Math.sqrt(b.completedGigs)
       return scoreB - scoreA
-    }), [gigsters, category, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
+    }), [gigsterSearchResults.items, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
 
   const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = ([
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },
@@ -892,7 +1016,7 @@ setAppsByGig(map)
         <section aria-labelledby="feed-heading" className="flex flex-col gap-3 px-4 pt-4">
           <div className="flex items-center justify-between gap-2">
             <h2 id="feed-heading" className="text-base font-extrabold whitespace-nowrap shrink-0">
-              {isLoading
+              {gigsLoading
                 ? 'Finding gigs...'
                 : jobs.length === 1
                   ? '1 gig nearby'
@@ -905,18 +1029,24 @@ setAppsByGig(map)
             ) : null}
           </div>
 
-          {error ? (
-            <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
-              {error.message}
+          {gigsNotice && (
+            <p role="status" aria-live="polite" className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              {gigsNotice}
             </p>
-          ) : isLoading ? (
+          )}
+          {gigsError && (
+            <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+              {gigsError.message}
+            </p>
+          )}
+          {gigsLoading ? (
             <>
               <JobCardSkeleton />
               <JobCardSkeleton />
               <JobCardSkeleton />
             </>
           ) : jobs.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+            gigsError ? null : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
               <p className="font-semibold">No gigs match yet</p>
               <p className="text-sm text-muted-foreground">Try another category or barangay, or post your own.</p>
@@ -935,7 +1065,9 @@ setAppsByGig(map)
         <section aria-labelledby="gigsters-heading" className="flex flex-col gap-3 px-4 pt-4">
           <div className="flex min-w-0 items-center justify-between gap-3">
             <h2 id="gigsters-heading" className="min-w-0 flex-1 truncate text-base font-extrabold">
-              {filteredGigsters.length === 1
+              {gigstersLoading
+                ? 'Finding gigsters...'
+                : filteredGigsters.length === 1
                 ? '1 gigster nearby'
                 : `${filteredGigsters.length} gigsters nearby`}
             </h2>
@@ -988,8 +1120,20 @@ setAppsByGig(map)
               ) : null}
             </div>
           </div>
-          {filteredGigsters.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+          {gigstersNotice && (
+            <p role="status" aria-live="polite" className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              {gigstersNotice}
+            </p>
+          )}
+          {gigstersError && (
+            <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+              {gigstersError.message}
+            </p>
+          )}
+          {gigstersLoading ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Looking for available gigsters…</p>
+          ) : filteredGigsters.length === 0 ? (
+            gigstersError ? null : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
               <p className="font-semibold">No gigsters found nearby</p>
               <p className="text-sm text-muted-foreground">Try changing your barangay or category, or check back later.</p>
@@ -1048,17 +1192,23 @@ setAppsByGig(map)
           <h2 id="merchant-heading" className="text-base font-extrabold">
             {merchantsLoading ? 'Finding stores...' : `${merchants.length} stores nearby`}
           </h2>
-          {merchantsError ? (
+          {merchantsNotice && (
+            <p role="status" aria-live="polite" className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              {merchantsNotice}
+            </p>
+          )}
+          {merchantsError && (
             <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
               {merchantsError.message}
             </p>
-          ) : merchantsLoading ? (
+          )}
+          {merchantsLoading ? (
             <>
               <MerchantCardSkeleton />
               <MerchantCardSkeleton />
             </>
           ) : merchants.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+            merchantsError ? null : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <Store className="size-8 text-muted-foreground" aria-hidden="true" />
               <p className="font-semibold">No stores match yet</p>
               <p className="text-sm text-muted-foreground">Try another category or location.</p>
@@ -1076,18 +1226,24 @@ setAppsByGig(map)
           <h2 id="services-heading" className="text-base font-extrabold">
             {servicesLoading ? 'Finding providers...' : `${providers.length} service providers nearby`}
           </h2>
-          {servicesError ? (
+          {servicesNotice && (
+            <p role="status" aria-live="polite" className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              {servicesNotice}
+            </p>
+          )}
+          {servicesError && (
             <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
               {servicesError.message}
             </p>
-          ) : servicesLoading ? (
+          )}
+          {servicesLoading ? (
             <>
               <ServiceCardSkeleton />
               <ServiceCardSkeleton />
               <ServiceCardSkeleton />
             </>
           ) : providers.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+            servicesError ? null : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <Wrench className="size-8 text-muted-foreground" aria-hidden="true" />
               <p className="font-semibold">No service providers match yet</p>
               <p className="text-sm text-muted-foreground">Try another category or location.</p>

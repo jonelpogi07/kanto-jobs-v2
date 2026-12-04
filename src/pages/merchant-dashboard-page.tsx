@@ -50,7 +50,7 @@ export function MerchantDashboardPage() {
     setName(merchant.name)
     setTagline(merchant.tagline ?? '')
     setBannerImage(merchant.bannerImage ?? '')
-    setCategories(merchant.categories && merchant.categories.length > 0 ? merchant.categories : (merchant.category ? [merchant.category] : ['FOOD']))
+    setCategories(merchant.categories.length > 0 ? merchant.categories : ['FOOD'])
     setLocationKey(`${merchant.barangay}|${merchant.city}`)
     setIsOpen(merchant.isOpen)
     setPrepTimeMin(String(merchant.prepTimeMin))
@@ -82,7 +82,6 @@ export function MerchantDashboardPage() {
         tagline: tagline.trim() || null,
         bannerImage: image,
         categories,
-        category: categories[0], // fallback for legacy
         barangay,
         city,
         isOpen,
