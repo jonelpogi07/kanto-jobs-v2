@@ -164,7 +164,8 @@ const springBootApi: KantoApi = {
       data(http.post<{ gigsters: import('@/types').NearbyGigsterDTO[]; count: number }>('/jobs/search-nearby-gigsters', req)),
   },
   merchants: {
-    search: (params: CatalogSearchParams) => data(http.get<Page<MerchantDTO>>('/merchants', { params })),
+    search: (params: CatalogSearchParams) =>
+      data(http.get<Page<MerchantDTO>>('/merchants', { params, paramsSerializer: { indexes: null } })),
     getById: (id: number) => data(http.get<MerchantDTO>(`/merchants/${id}`)),
     mine: () => data(http.get<MerchantDTO | null>('/merchants/me')),
     create: (req: MerchantProfileRequest) => data(http.post<MerchantDTO>('/merchants', req)),
