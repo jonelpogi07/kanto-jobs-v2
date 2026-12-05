@@ -819,6 +819,8 @@ export interface SystemSettingsDTO {
   gcashAccountName: string | null
   /** Optional GCash mobile number shown on the top-up screen. */
   gcashMobileNumber: string | null
+  /** Manually cropped Display QR image URL configured by the admin (nullable). */
+  displayQrUrl: string | null
   updatedAt: string
   updatedBy: string | null
 }
@@ -832,6 +834,7 @@ export interface UpdateSystemSettingsRequest {
   gcashQrUrl?: string | null
   gcashAccountName?: string | null
   gcashMobileNumber?: string | null
+  displayQrUrl?: string | null
 }
 
 export interface UpdateCompletionDeductionRequest {

@@ -30,6 +30,10 @@ export function AdminSettingsTab() {
   const [qrPending, setQrPending] = useState<string | null | undefined>(undefined)
   const [qrPreview, setQrPreview] = useState<string | null>(null)
   const [uploadingQr, setUploadingQr] = useState(false)
+  const [displayQrFileInput, setDisplayQrFileInput] = useState<HTMLInputElement | null>(null)
+  const [displayQrPending, setDisplayQrPending] = useState<string | null | undefined>(undefined)
+  const [displayQrPreview, setDisplayQrPreview] = useState<string | null>(null)
+  const [uploadingDisplayQr, setUploadingDisplayQr] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -46,6 +50,7 @@ export function AdminSettingsTab() {
           gcashQrUrl: value.gcashQrUrl ?? undefined,
           gcashAccountName: value.gcashAccountName ?? undefined,
           gcashMobileNumber: value.gcashMobileNumber ?? undefined,
+          displayQrUrl: value.displayQrUrl ?? undefined,
         })
         setNumberInputs({
           newAccountFreeGigCoins: String(value.newAccountFreeGigCoins),
@@ -53,6 +58,7 @@ export function AdminSettingsTab() {
           standardScreeningUnlockCost: String(value.standardScreeningUnlockCost),
         })
         setQrPreview(value.gcashQrUrl ?? null)
+        setDisplayQrPreview(value.displayQrUrl ?? null)
       })
       .catch((cause) => toast.error('Could not load settings', {
         description: cause instanceof Error ? cause.message : 'Please try again.',
@@ -73,6 +79,9 @@ export function AdminSettingsTab() {
       if (qrPending !== undefined) {
         sanitizedForm.gcashQrUrl = qrPending
       }
+      if (displayQrPending !== undefined) {
+        sanitizedForm.displayQrUrl = displayQrPending
+      }
       const updated = await api.admin.updateSettings(sanitizedForm)
       setSettings(updated)
       setForm({
@@ -92,6 +101,8 @@ export function AdminSettingsTab() {
       })
       setQrPending(undefined)
       setQrPreview(updated.gcashQrUrl ?? null)
+      setDisplayQrPending(undefined)
+      setDisplayQrPreview(updated.displayQrUrl ?? null)
       toast.success('Settings saved')
     } catch (cause) {
       toast.error('Failed to save settings', {
@@ -124,6 +135,28 @@ export function AdminSettingsTab() {
   function clearQr() {
     setQrPending('')
     setQrPreview(settings?.gcashQrUrl ?? null)
+  }
+
+  async function onPickDisplayQr(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setUploadingDisplayQr(true)
+    try {
+      const url = await uploadTopupProof(file)
+      setDisplayQrPending(url)
+      setDisplayQrPreview(url)
+      toast.success('Display QR uploaded')
+    } catch (cause) {
+      toast.error('Could not upload Display QR', { description: cause instanceof Error ? cause.message : 'Please try again.' })
+    } finally {
+      setUploadingDisplayQr(false)
+      event.target.value = ''
+    }
+  }
+
+  function clearDisplayQr() {
+    setDisplayQrPending('')
+    setDisplayQrPreview(settings?.displayQrUrl ?? null)
   }
 
   function setNumber(field: NumericSettingField, value: string) {
@@ -235,6 +268,24 @@ export function AdminSettingsTab() {
               />
             </div>
             {uploadingQr && <p className="text-xs text-muted-foreground">Uploading QR image...</p>}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="display-qr">Display QR (cropped)</Label>
+            <div className="flex items-center gap-3">
+              {displayQrPreview ? (
+                <>
+                  <img src={displayQrPreview} alt="Display QR" className="size-24 rounded border border-border object-contain bg-white" />
+                  <div className="flex flex-col gap-1.5">
+                    <Button variant="outline" size="sm" onClick={() => displayQrFileInput?.click()} disabled={uploadingDisplayQr}>Change image</Button>
+                    <Button variant="destructive" size="sm" onClick={clearDisplayQr} disabled={uploadingDisplayQr}>Clear image</Button>
+                  </div>
+                </>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => displayQrFileInput?.click()} disabled={uploadingDisplayQr}>Upload Display QR</Button>
+              )}
+              <input ref={el => setDisplayQrFileInput(el)} id="display-qr-file" type="file" accept="image/*" className="hidden" onChange={onPickDisplayQr} />
+            </div>
+            {uploadingDisplayQr && <p className="text-xs text-muted-foreground">Uploading Display QR...</p>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">

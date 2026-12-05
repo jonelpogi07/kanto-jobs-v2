@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Coins, Copy, Download, Loader2, Paperclip, QrCode, Smartphone } from 'lucide-react'
+import { ArrowLeft, Check, Coins, Copy, Download, Loader2, Paperclip, Smartphone } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ export function TopUpSheet() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const fileRef = useRef<HTMLInputElement>(null)
+  const requestsRef = useRef<HTMLElement>(null)
   const { mutate } = useSWRConfig()
   const [amount, setAmount] = useState('')
   const [referenceNumber, setReferenceNumber] = useState('')
@@ -28,22 +29,24 @@ export function TopUpSheet() {
   const [proofFileName, setProofFileName] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null)
-  const [settings, setSettings] = useState<{ gcashQrUrl: string | null; gcashAccountName: string | null; gcashMobileNumber: string | null } | null>(null)
+  const [settings, setSettings] = useState<{ gcashQrUrl: string | null; displayQrUrl: string | null; gcashAccountName: string | null; gcashMobileNumber: string | null } | null>(null)
   const [topups, setTopups] = useState<GigcoinTopupRequestDTO[]>([])
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null)
   const [downloadState, setDownloadState] = useState<'idle' | 'downloading' | 'downloaded'>('idle')
+  const [qrFullscreen, setQrFullscreen] = useState(false)
 
   const gigCoins = user?.gigCoins ?? 0
   const parsedAmount = Number.parseInt(amount, 10)
+  const qrSrc = settings?.displayQrUrl || settings?.gcashQrUrl || null
 
   useEffect(() => {
     let active = true
-    api.settings.get().then((s) => { if (active) setSettings({ gcashQrUrl: s.gcashQrUrl ?? null, gcashAccountName: s.gcashAccountName ?? null, gcashMobileNumber: s.gcashMobileNumber ?? null }) }).catch(() => {})
+    api.settings.get().then((s) => { if (active) setSettings({ gcashQrUrl: s.gcashQrUrl ?? null, displayQrUrl: s.displayQrUrl ?? null, gcashAccountName: s.gcashAccountName ?? null, gcashMobileNumber: s.gcashMobileNumber ?? null }) }).catch(() => {})
     api.topups.mine().then((list) => { if (active) setTopups(list) }).catch(() => {})
     return () => { active = false }
   }, [])
 
-  const isConfigured = Boolean(settings?.gcashQrUrl || settings?.gcashAccountName || settings?.gcashMobileNumber)
+  const isConfigured = Boolean(settings?.gcashQrUrl || settings?.gcashAccountName || settings?.gcashMobileNumber || settings?.displayQrUrl)
   function selectAmount(value: number) { setSelectedAmount(value); setAmount(String(value)) }
   function onAmountChange(value: string) { const digits = value.replace(/\D/g, ''); setAmount(digits === '' ? '' : digits); setSelectedAmount(null) }
   async function onPickProof(event: React.ChangeEvent<HTMLInputElement>) {
@@ -85,22 +88,17 @@ export function TopUpSheet() {
   }
 
   async function downloadQrCode() {
-    const qrUrl = settings?.gcashQrUrl
+    const qrUrl = qrSrc
     if (!qrUrl) return
-
     setDownloadState('downloading')
     try {
       const response = await fetch(qrUrl)
       if (!response.ok) throw new Error('Failed to fetch QR code')
       const blob = await response.blob()
-
-      // Determine file extension from URL or default to png
       const urlPath = new URL(qrUrl).pathname
       const ext = urlPath.split('.').pop()?.toLowerCase()
       const validExt = ['png', 'jpg', 'jpeg', 'webp', 'svg'].includes(ext || '') ? ext : 'png'
       const filename = `kanto-jobs-gcash-qr.${validExt}`
-
-      // Create download link
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -109,12 +107,10 @@ export function TopUpSheet() {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
-
       setDownloadState('downloaded')
       toast.success('QR code downloaded')
       setTimeout(() => setDownloadState('idle'), 2000)
     } catch (error) {
-      // Fallback: open in new tab if cross-origin fetch is blocked
       try {
         window.open(qrUrl, '_blank', 'noopener,noreferrer')
         toast.info('Opened QR code in new tab (download blocked by browser)')
@@ -126,23 +122,18 @@ export function TopUpSheet() {
   }
 
   function openGCash() {
-    // Try to open GCash app via deep link
     const gcashUrl = 'gcash://'
     const fallbackUrl = 'https://www.gcash.com/'
-    
     let opened = false
     const timeout = setTimeout(() => {
       if (!opened) {
         toast.info('If GCash didn\'t open, switch to your GCash app manually and scan your saved QR.')
       }
     }, 1500)
-
     try {
       window.location.href = gcashUrl
       opened = true
     } catch {}
-
-    // Fallback: open GCash website if app not installed
     setTimeout(() => {
       if (!opened) {
         window.open(fallbackUrl, '_blank', 'noopener,noreferrer')
@@ -155,38 +146,80 @@ export function TopUpSheet() {
     return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold leading-4 whitespace-nowrap ${status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : status === 'REJECTED' ? 'bg-destructive/10 text-destructive' : 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300'}`}>{status}</span>
   }
 
+  function scrollToRequests() { requestsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+
   return (
     <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background px-4 py-3">
-        <Button variant="ghost" size="sm" onClick={() => navigate(-1)} aria-label="Back">
-          <ArrowLeft className="size-4" />
-        </Button>
-        <h1 className="text-lg font-semibold">Top Up GigCoins</h1>
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background px-4 py-3">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} aria-label="Back">
+            <ArrowLeft className="size-4" />
+          </Button>
+          <h1 className="text-lg font-semibold">Top Up GigCoins</h1>
+        </div>
+        <Button variant="outline" size="sm" onClick={scrollToRequests}>My requests</Button>
       </header>
       <main className="mx-auto w-full max-w-2xl p-4 space-y-4 pb-8">
         {settings == null ? (
           <div className="flex justify-center py-8"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
         ) : (
           <>
-            <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3">
-              <div className="flex flex-col gap-0.5">
-                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Current Balance</p>
-                <p className="text-base font-bold">{gigCoins} GigCoin{gigCoins !== 1 ? 's' : ''}</p>
-              </div>
-              <div className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-ink)]">
+            <div className="rounded-xl border border-border bg-card p-4">
+              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">GIG COIN WALLET</p>
+              <h2 className="text-xl font-bold mt-1">Top up your GigCoins</h2>
+              <p className="text-xs text-muted-foreground mt-1">1 GigCoin = ₱1 · 1 PHP = 1 GIG coin</p>
+              <div className="mt-3 flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-ink)] w-fit">
                 <Coins className="size-3.5" aria-hidden="true" />
-                1 GigCoin = ₱1
+                Balance: {gigCoins} GigCoin{gigCoins !== 1 ? 's' : ''}
               </div>
             </div>
 
-            <section className="rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <QrCode className="size-4 shrink-0" aria-hidden="true" />
-                <span className="font-semibold">Pay via GCash</span>
+            <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center justify-center size-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">01</span>
+                <div>
+                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">TOP UP</p>
+                  <h3 className="font-semibold">Choose an amount</h3>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {QUICK_AMOUNTS.map((value) => {
+                  const active = selectedAmount === value || amount === String(value)
+                  return (
+                    <Button key={value} type="button" variant={active ? 'default' : 'outline'} size="sm" className={cn('relative justify-center text-xs font-semibold', active ? 'bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 hover:bg-primary/90' : 'border-border text-foreground hover:bg-muted hover:text-foreground')} onClick={() => selectAmount(value)}>
+                      {value === 100 && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-white">POPULAR</span>}
+                      {formatPeso(value)}
+                      <span className="block text-[9px] opacity-80">{value} GigCoins</span>
+                    </Button>
+                  )
+                })}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="topup-amount">Custom amount (pesos)</Label>
+                <Input id="topup-amount" type="text" inputMode="numeric" min="1" value={amount} onChange={(event) => { setSelectedAmount(null); onAmountChange(event.target.value) }} placeholder="e.g. 100" />
+              </div>
+              {Number.isFinite(parsedAmount) && parsedAmount > 0 && (
+                <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-xs font-medium">
+                  <span>You'll receive</span>
+                  <span className="text-[var(--accent-ink)] font-bold">{parsedAmount} GigCoin{parsedAmount !== 1 ? 's' : ''} (1 PHP = 1 GIG coin)</span>
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center justify-center size-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">02</span>
+                <div>
+                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">PAYMENT</p>
+                  <h3 className="font-semibold">Pay with GCash</h3>
+                </div>
               </div>
               <div className="flex flex-col items-center gap-3">
-                {settings.gcashQrUrl ? (
+                {qrSrc ? (
                   <>
+                    <button type="button" onClick={() => setQrFullscreen(true)} className="rounded-lg border border-border p-2 bg-white">
+                      <img src={qrSrc} alt="GCash QR code" className="size-44 object-contain" />
+                    </button>
                     <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                       <Button variant="outline" size="sm" onClick={downloadQrCode} disabled={downloadState === 'downloading'} className="w-full sm:w-auto gap-1.5">
                         {downloadState === 'downloading' && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
@@ -202,9 +235,10 @@ export function TopUpSheet() {
                     {settings.gcashMobileNumber && (
                       <div className="flex items-center justify-center gap-2">
                         <span className="text-xs text-muted-foreground break-all">{settings.gcashMobileNumber}</span>
-                        <button type="button" onClick={() => copyMobileNumber(settings.gcashMobileNumber!)} disabled={copiedNumber === settings.gcashMobileNumber} className={cn('flex items-center justify-center size-7 rounded border border-input text-[var(--accent-ink)] hover:bg-secondary disabled:opacity-60', copiedNumber === settings.gcashMobileNumber ? 'bg-[var(--accent-soft)]' : 'bg-background')} aria-label={copiedNumber === settings.gcashMobileNumber ? 'Copied' : 'Copy mobile number'}>
+                        <button type="button" onClick={() => copyMobileNumber(settings.gcashMobileNumber!)} disabled={copiedNumber === settings.gcashMobileNumber} className={cn('flex items-center justify-center size-7 rounded border border-input text-[var(--accent-ink)] hover:bg-secondary disabled:opacity-60', copiedNumber === settings.gcashMobileNumber ? 'bg-[var(--accent-soft)]' : 'bg-background')} aria-label={copiedNumber === settings.gcashMobileNumber ? 'Copied' : 'Copy GCash number'}>
                           {copiedNumber === settings.gcashMobileNumber ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
                         </button>
+                        {copiedNumber === settings.gcashMobileNumber && <span className="text-xs text-emerald-600">Copied</span>}
                       </div>
                     )}
                   </>
@@ -218,38 +252,13 @@ export function TopUpSheet() {
               </div>
             </section>
 
-            <section className="rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Coins className="size-4 shrink-0" aria-hidden="true" />
-                <span className="font-semibold">Select Amount</span>
-              </div>
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {QUICK_AMOUNTS.map((value) => {
-                    const active = selectedAmount === value || amount === String(value)
-                    return (
-                      <Button key={value} type="button" variant={active ? 'default' : 'outline'} size="sm" className={cn('justify-center text-xs font-semibold', active ? 'bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 hover:bg-primary/90' : 'border-border text-foreground hover:bg-muted hover:text-foreground')} onClick={() => selectAmount(value)}>
-                        {formatPeso(value)}
-                      </Button>
-                    )
-                  })}
+            <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center justify-center size-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">03</span>
+                <div>
+                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">CONFIRMATION</p>
+                  <h3 className="font-semibold">Submit your reference</h3>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="topup-amount">Custom amount (pesos)</Label>
-                  <Input id="topup-amount" type="text" inputMode="numeric" min="1" value={amount} onChange={(event) => { setSelectedAmount(null); onAmountChange(event.target.value) }} placeholder="e.g. 100" />
-                </div>
-                {Number.isFinite(parsedAmount) && parsedAmount > 0 && (
-                  <p className="flex items-center gap-1 text-xs font-medium text-foreground">
-                    <span className="text-[var(--accent-ink)]">+{parsedAmount}</span> GigCoin{parsedAmount !== 1 ? 's' : ''} added to your wallet
-                  </p>
-                )}
-              </div>
-            </section>
-
-            <section className="rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Paperclip className="size-4 shrink-0" aria-hidden="true" />
-                <span className="font-semibold">Proof of Payment</span>
               </div>
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -268,15 +277,15 @@ export function TopUpSheet() {
                   </div>
                 </div>
               </div>
+              <Button disabled={submitting || !qrSrc || !amount || Number.parseInt(amount, 10) < 1 || !referenceNumber.trim()} onClick={() => void submit()} className="w-full font-bold">
+                {submitting ? <Loader2 className="animate-spin mr-2 size-4" aria-hidden="true" /> : null}
+                Submit top-up request{Number.isFinite(parsedAmount) && parsedAmount >= 1 ? ` · ${formatPeso(parsedAmount)}` : ''}
+              </Button>
+              <p className="text-xs text-muted-foreground">Your request will be pending admin review.</p>
             </section>
 
-            <Button disabled={submitting || !settings?.gcashQrUrl || !amount || Number.parseInt(amount, 10) < 1 || !referenceNumber.trim()} onClick={() => void submit()} className="w-full font-bold">
-              {submitting ? <Loader2 className="animate-spin mr-2 size-4" aria-hidden="true" /> : null}
-              Submit Top-Up{Number.isFinite(parsedAmount) && parsedAmount >= 1 ? ` · ${formatPeso(parsedAmount)}` : ''}
-            </Button>
-
-            <section className="rounded-xl border border-border bg-card p-4 pb-6">
-              <h3 className="text-sm font-semibold">My Top-Up Requests</h3>
+            <section ref={requestsRef} className="rounded-xl border border-border bg-card p-4 pb-6">
+              <h3 className="text-sm font-semibold">My requests ({topups.length})</h3>
               <div className="mt-3 space-y-1">
                 {topups.length === 0 ? <p className="text-xs text-muted-foreground">No top-up requests yet.</p> : (
                   <div className="flex flex-col gap-1.5">
@@ -300,9 +309,24 @@ export function TopUpSheet() {
                 )}
               </div>
             </section>
+
+            <section className="rounded-xl border border-border bg-card p-4">
+              <h3 className="text-sm font-semibold">How it works</h3>
+              <ol className="mt-2 space-y-1 text-xs text-muted-foreground list-decimal pl-4">
+                <li>Choose how many GIG coins to top up</li>
+                <li>Send the matching amount through GCash</li>
+                <li>Submit your receipt reference for review</li>
+              </ol>
+              <p className="mt-2 text-xs text-muted-foreground">Verification note: requests are reviewed by admin before GigCoins are credited.</p>
+            </section>
           </>
         )}
       </main>
+      {qrFullscreen && qrSrc && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setQrFullscreen(false)}>
+          <img src={qrSrc} alt="GCash QR code fullscreen" className="max-w-full max-h-full object-contain" />
+        </div>
+      )}
     </div>
   )
 }
