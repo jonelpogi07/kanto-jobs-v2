@@ -19,7 +19,6 @@ import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
 import type { JobTiming, MerchantDTO, PaymentMethod } from '@/types'
 import type { ProductSelection } from './product-picker'
-import { useSystemSettings } from '@/hooks/use-system-settings'
 
 export function GenerateGigModal({
   open,
@@ -33,8 +32,6 @@ export function GenerateGigModal({
   selection: Record<number, ProductSelection>
 }) {
   const { user } = useAuth()
-  const { data: systemSettings } = useSystemSettings()
-  const catalogPostCost = merchant.gigPostCost ?? systemSettings?.standardGigPostCost ?? 1
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
   const profileLocation = LOCATIONS.find((item) => item.barangay === user?.barangay && item.city === user?.city) ?? LOCATIONS[0]
@@ -188,12 +185,12 @@ export function GenerateGigModal({
               </div>
               {paymentMethods.length === 0 ? <p className="text-xs text-destructive">Choose at least one payment method.</p> : null}
             </fieldset>
-            <p className="text-xs text-muted-foreground">Posting this gig uses {catalogPostCost} GigCoin{catalogPostCost !== 1 ? 's' : ''}. Item cost is an estimate; the runner fee is your offer and can be negotiated if selected.</p>
+            <p className="text-xs text-muted-foreground">Posting is free (0 GigCoins). Screening is charged once only after an applicant applies. Item cost is an estimate; the runner fee is your offer and can be negotiated if selected.</p>
           </div>
           <div className="border-t border-border p-4">
-            <Button className="h-12 w-full font-bold" type="submit" disabled={submitting || paymentMethods.length === 0 || products.length === 0 || !hasValidRunnerFee || user.gigCoins < catalogPostCost}>
+            <Button className="h-12 w-full font-bold" type="submit" disabled={submitting || paymentMethods.length === 0 || products.length === 0 || !hasValidRunnerFee}>
               {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-              {user.gigCoins < catalogPostCost ? 'Not enough GigCoins' : 'Post delivery gig'}
+              Post delivery gig
             </Button>
           </div>
         </form>

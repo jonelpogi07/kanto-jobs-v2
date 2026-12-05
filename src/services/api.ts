@@ -43,6 +43,8 @@ import type {
   UpdateSystemSettingsRequest,
   UpdateCompletionDeductionRequest,
   UpdateGigPostCostRequest,
+  UpdateScreeningUnlockCostRequest,
+  ScreeningUnlockResponse,
 } from '@/types'
 import type { KantoApi } from './contract'
 import { ApiError, tokenStorage } from './token'
@@ -162,6 +164,7 @@ const springBootApi: KantoApi = {
     mine: (page = 0, size = 20) =>
       data(http.get<Page<JobPostDTO>>('/jobs/mine', { params: { page, size } })),
     complete: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/complete`)),
+    screen: (id) => data(http.post<ScreeningUnlockResponse>(`/jobs/${id}/screen`)),
     cancel: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/cancel`)),
     reportNoShow: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/report-no-show`)),
     applications: (jobId, page = 0, size = 20) =>
@@ -238,6 +241,8 @@ const springBootApi: KantoApi = {
       data(http.patch<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}/completion-deduction`, req)),
     updateMerchantGigPostCost: (id: number, req: UpdateGigPostCostRequest) =>
       data(http.patch<AdminCatalogPartnerDTO>(`/admin/merchants/${id}/gig-post-cost`, req)),
+    updateMerchantScreeningUnlockCost: (id: number, req: UpdateScreeningUnlockCostRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/merchants/${id}/screening-unlock-cost`, req)),
     updateServiceProviderGigPostCost: (id: number, req: UpdateGigPostCostRequest) =>
       data(http.patch<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}/gig-post-cost`, req)),
     applications: (params: AdminApplicationSearchParams) =>

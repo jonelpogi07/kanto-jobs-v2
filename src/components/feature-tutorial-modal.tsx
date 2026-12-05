@@ -475,8 +475,8 @@ export const POST_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
     ),
   },
   {
-    title: 'Review your gig and GigCoins',
-    description: 'Check the full gig summary and GigCoins summary, including the posting fee and your remaining balance. When everything looks right, tap Publish gig.',
+    title: 'Review your free gig post',
+    description: 'Posting a regular gig is free. Screening is charged once only after an applicant applies and you unlock their profiles.',
     icon: Coins,
     visual: (
       <div className="space-y-2 rounded-2xl border border-border bg-muted/50 p-4">
@@ -487,14 +487,14 @@ export const POST_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
         <div className="rounded-xl border border-[var(--accent-border)] bg-primary-soft p-3">
           <p className="flex items-center gap-2 text-sm font-bold text-[var(--accent-ink)]">
             <Coins className="size-4" aria-hidden="true" />
-            GigCoins summary
+            Free to post
           </p>
           <div className="mt-2 space-y-1 text-xs text-foreground">
-            <p className="flex justify-between gap-3"><span>Posting fee</span><span>Shown before publish</span></p>
-            <p className="flex justify-between gap-3"><span>Remaining balance</span><span>After the fee</span></p>
+            <p className="flex justify-between gap-3"><span>Posting fee</span><span>0 GigCoins</span></p>
+            <p className="flex justify-between gap-3"><span>Screening fee</span><span>After applicants apply</span></p>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">Publish only after you have checked both summaries.</p>
+        <p className="text-xs text-muted-foreground">Publish when your gig details are ready.</p>
       </div>
     ),
   },

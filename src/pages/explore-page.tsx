@@ -719,7 +719,9 @@ export function ExplorePage() {
       return
     }
     let cancelled = false
-    Promise.all(openGigs.map(async (g) => [g.id, await api.jobs.applications(g.id)] as const)).then((results) => {
+    Promise.all(openGigs
+      .filter((gig) => gig.sourceType === 'SERVICE' || gig.isScreened)
+      .map(async (gig) => [gig.id, await api.jobs.applications(gig.id)] as const)).then((results) => {
       if (cancelled) return
       const map: Record<number, ApplicationDTO[]> = {}
       for (const [id, page] of results) map[id] = page.content

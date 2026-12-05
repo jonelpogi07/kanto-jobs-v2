@@ -52,6 +52,8 @@ import type {
   UpdateSystemSettingsRequest,
   UpdateCompletionDeductionRequest,
   UpdateGigPostCostRequest,
+  UpdateScreeningUnlockCostRequest,
+  ScreeningUnlockResponse,
 } from '@/types'
 
 /**
@@ -94,6 +96,8 @@ export interface KantoApi {
     mine(page?: number, size?: number): Promise<Page<JobPostDTO>>
     /** POST /jobs/{id}/complete */
     complete(id: number): Promise<JobPostDTO>
+    /** POST /jobs/{id}/screen — charges once to unlock applicant screening. */
+    screen(id: number): Promise<ScreeningUnlockResponse>
     /** GET /applications/job/{jobId}  (poster only) */
     applications(jobId: number, page?: number, size?: number): Promise<Page<ApplicationDTO>>
     /** POST /jobs/{id}/applications */
@@ -140,7 +144,7 @@ export interface KantoApi {
   applications: {
     /** GET /applications/mine */
     mine(page?: number, size?: number): Promise<Page<ApplicationDTO>>
-    /** POST /applications/{id}/screen — unlocks chat & contact details. */
+    /** POST /applications/{id}/screen — opens screening chat after the gig is unlocked. */
     screen(id: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/accept */
     accept(id: number): Promise<ApplicationDTO>
@@ -173,6 +177,7 @@ export interface KantoApi {
     updateMerchantCompletionDeduction(id: number, req: UpdateCompletionDeductionRequest): Promise<AdminCatalogPartnerDTO>
     updateServiceProviderCompletionDeduction(id: number, req: UpdateCompletionDeductionRequest): Promise<AdminCatalogPartnerDTO>
     updateMerchantGigPostCost(id: number, req: UpdateGigPostCostRequest): Promise<AdminCatalogPartnerDTO>
+    updateMerchantScreeningUnlockCost(id: number, req: UpdateScreeningUnlockCostRequest): Promise<AdminCatalogPartnerDTO>
     updateServiceProviderGigPostCost(id: number, req: UpdateGigPostCostRequest): Promise<AdminCatalogPartnerDTO>
     /** GET /admin/applications */
     applications(params: AdminApplicationSearchParams): Promise<Page<AdminApplicationDTO>>

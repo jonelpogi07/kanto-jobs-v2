@@ -80,17 +80,19 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
     const trimmed = raw.trim()
     const parsed = trimmed === '' ? null : Number(trimmed)
     if (parsed !== null && !Number.isFinite(parsed)) return
-    const gigPostCost = parsed === null ? null : Math.max(0, Math.min(100, Math.floor(parsed)))
+    const cost = parsed === null
+      ? null
+      : Math.max(0, Math.min(kind === 'merchants' ? 1000 : 100, Math.floor(parsed)))
     setBusyId(partner.id)
     try {
       if (kind === 'merchants') {
-        await api.admin.updateMerchantGigPostCost(partner.id, { gigPostCost })
+        await api.admin.updateMerchantScreeningUnlockCost(partner.id, { screeningUnlockCost: cost })
       } else {
-        await api.admin.updateServiceProviderGigPostCost(partner.id, { gigPostCost })
+        await api.admin.updateServiceProviderGigPostCost(partner.id, { gigPostCost: cost })
       }
-      toast.success('Gig post cost updated')
+      toast.success(kind === 'merchants' ? 'Screening unlock cost updated' : 'Service posting cost updated')
       dirtyRef.current.postCost = false
-      setDraftPostCost(gigPostCost == null ? '' : String(gigPostCost))
+      setDraftPostCost(cost == null ? '' : String(cost))
       await Promise.all([mutatePartners(), mutateDetails()])
     } catch (cause) {
       toast.error('Could not update gig post cost', {
@@ -177,7 +179,9 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
 
   const activePartner = rows.find((partner) => partner.id === expandedId) ?? null
   const serverDeduction = details?.completionGigCoinsDeduction ?? activePartner?.completionGigCoinsDeduction ?? 0
-  const serverPostCost = details?.gigPostCost ?? activePartner?.gigPostCost ?? null
+  const serverPostCost = kind === 'merchants'
+    ? details?.screeningUnlockCost ?? activePartner?.screeningUnlockCost ?? null
+    : details?.gigPostCost ?? activePartner?.gigPostCost ?? null
 
   useEffect(() => {
     dirtyRef.current = { deduction: false, postCost: false }
@@ -316,19 +320,23 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                         </p>
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs">Gig Post Cost (GigCoins)</Label>
+                        <Label className="text-xs">
+                          {kind === 'merchants' ? 'Screening Unlock Cost (GigCoins)' : 'Direct Service Posting Cost (GigCoins)'}
+                        </Label>
                         <Input
                           type="number"
                           min="0"
-                          max="100"
+                          max={kind === 'merchants' ? 1000 : 100}
                           className="w-full"
-                          placeholder="Standard"
+                          placeholder={kind === 'merchants' ? 'Standard screening cost' : 'Standard service cost'}
                           value={draftPostCost}
                           onChange={(event) => onPostCostChange(partner, event.target.value)}
                           onBlur={() => onPostCostBlur(partner)}
                         />
                         <p className="text-xs text-muted-foreground">
-                          Charged to post a gig for this {partnerLabel}. Leave blank to use the standard cost.
+                          {kind === 'merchants'
+                            ? 'Leave blank to use the standard screening cost. Charged once after an applicant applies.'
+                            : 'Charged when a client books a direct service. Leave blank to use the standard service cost.'}
                         </p>
                       </div>
                     </div>

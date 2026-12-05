@@ -158,6 +158,16 @@ export interface JobPostDTO {
   orderItems?: OrderItemDTO[]
   itemSubtotal?: number
   serviceFee?: number
+  isScreened?: boolean
+  screeningUnlockCost?: number | null
+  screeningFeePaid?: number | null
+  screeningUnlockedAt?: string | null
+}
+
+export interface ScreeningUnlockResponse {
+  job: JobPostDTO
+  currentBalance: number
+  screeningFee: number
 }
 
 export interface OrderItemDTO {
@@ -197,6 +207,7 @@ export interface MerchantDTO {
   prepTimeMax: number
   /** Per-merchant gig post cost override; null falls back to the standard gig post cost. */
   gigPostCost: number | null
+  screeningUnlockCost: number | null
   createdAt: string
   updatedAt: string
   products: MerchantProductDTO[]
@@ -788,6 +799,7 @@ export interface AdminCatalogPartnerDTO {
   completionGigCoinsDeduction: number
   gigCoinsBalance: number
   gigPostCost: number | null
+  screeningUnlockCost: number | null
 }
 
 export interface UpdateAdminCatalogModerationRequest {
@@ -798,6 +810,7 @@ export interface UpdateAdminCatalogModerationRequest {
 export interface SystemSettingsDTO {
   newAccountFreeGigCoins: number
   standardGigPostCost: number
+  standardScreeningUnlockCost: number
   merchantsEnabled: boolean
   servicesEnabled: boolean
   updatedAt: string
@@ -807,6 +820,7 @@ export interface SystemSettingsDTO {
 export interface UpdateSystemSettingsRequest {
   newAccountFreeGigCoins?: number
   standardGigPostCost?: number
+  standardScreeningUnlockCost?: number
   merchantsEnabled?: boolean
   servicesEnabled?: boolean
 }
@@ -818,6 +832,10 @@ export interface UpdateCompletionDeductionRequest {
 export interface UpdateGigPostCostRequest {
   /** Per-partner gig post cost; null clears the override and falls back to the standard gig post cost. */
   gigPostCost: number | null
+}
+
+export interface UpdateScreeningUnlockCostRequest {
+  screeningUnlockCost: number | null
 }
 
 export interface AdminReportSearchParams {

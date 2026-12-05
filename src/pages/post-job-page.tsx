@@ -8,7 +8,6 @@ import {
   Search,
   AlertCircle,
   CheckCircle2,
-  Coins,
   X,
   ChevronLeft,
   Check,
@@ -27,7 +26,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { useRefreshAll } from '@/hooks/use-api'
-import { useSystemSettings } from '@/hooks/use-system-settings'
 import { useAuth } from '@/lib/auth'
 import { RequireAuth } from '@/components/require-auth'
 import { LOCATIONS } from '@/lib/locations'
@@ -86,8 +84,6 @@ export function PostJobModalContent() {
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
   const { user } = useAuth()
-  const { data: systemSettings } = useSystemSettings()
-  const standardPostCost = systemSettings?.standardGigPostCost ?? 1
 
   const [currentStep, setCurrentStep] = useState<StepId>('details')
   const [title, setTitle] = useState(draft?.title ?? '')
@@ -157,9 +153,6 @@ export function PostJobModalContent() {
     pastDate: timing === 'SCHEDULED' && scheduledAt && scheduledAt < minDateTimeLocal ? 'Cannot schedule a gig in the past.' : null,
   }
   const hasErrors = Object.values(errors).some(Boolean)
-  const userGigCoins = user?.gigCoins ?? 0
-  const hasInsufficientCoins = userGigCoins < standardPostCost
-
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep)
 
   useEffect(() => {
@@ -561,9 +554,6 @@ export function PostJobModalContent() {
             duration={duration}
             images={images}
             isNegotiable={isNegotiable}
-            userGigCoins={userGigCoins}
-            hasInsufficientCoins={hasInsufficientCoins}
-            postingCost={standardPostCost}
           />
         )}
       </form>
@@ -612,7 +602,7 @@ export function PostJobModalContent() {
               type="button"
               onClick={handlePublishGig}
               className="flex-1"
-              disabled={isFormDisabled || hasInsufficientCoins}
+              disabled={isFormDisabled}
             >
               <Check aria-hidden="true" />
               Publish gig
@@ -659,15 +649,8 @@ export function PostJobModalContent() {
                   ) : (
                     <span className="block text-muted-foreground">You can still publish your gig so gigsters can discover and apply.</span>
                   )}
-                  <span className="flex items-center gap-2 p-3 rounded-xl bg-muted/50 border border-border">
-                    <Coins className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
-                    <span className="block">
-                      <span className="block font-medium">Do you want to publish your gig post? <strong>({standardPostCost} GigCoin{standardPostCost !== 1 ? 's' : ''})</strong></span>
-                      <span className="block text-xs text-muted-foreground">
-                        Your balance: <strong>{userGigCoins} GigCoin{userGigCoins !== 1 ? 's' : ''}</strong>
-                        {hasInsufficientCoins && <span className="text-destructive ml-2">(Insufficient balance)</span>}
-                      </span>
-                    </span>
+                  <span className="block rounded-xl border border-border bg-muted/50 p-3 text-sm font-medium">
+                    Publishing is free (0 GigCoins). A one-time screening fee applies only after an applicant applies.
                   </span>
                 </DialogDescription>
               </>
@@ -698,19 +681,10 @@ export function PostJobModalContent() {
               </Button>
               <Button
                 onClick={handleConfirmPost}
-                disabled={hasInsufficientCoins || isUploading}
+                disabled={isUploading}
                 className="flex-1 whitespace-nowrap"
               >
-                {hasInsufficientCoins ? (
-                  <>
-                    <AlertCircle className="size-3.5 mr-1.5" aria-hidden="true" />
-                    Insufficient GigCoins
-                  </>
-                ) : (
-                  <>
-                    Post
-                  </>
-                )}
+                Post
               </Button>
             </DialogFooter>
           )}
@@ -1204,9 +1178,6 @@ function StepReview({
   duration,
   images,
   isNegotiable,
-  userGigCoins,
-  hasInsufficientCoins,
-  postingCost,
 }: {
   title: string
   category: JobCategory
@@ -1221,9 +1192,6 @@ function StepReview({
   duration: string
   images: GigImage[]
   isNegotiable: boolean
-  userGigCoins: number
-  hasInsufficientCoins: boolean
-  postingCost: number
 }) {
   const loc = LOCATIONS.find((o) => `${o.barangay}|${o.city}` === locationKey) ?? LOCATIONS[0]
   const compensationLabel = compensationType === 'HOURLY' ? `${formatPeso(amount)}/hr` : formatPeso(amount)
@@ -1297,30 +1265,11 @@ function StepReview({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
-        <h3 className="text-lg font-bold text-foreground">GigCoins summary</h3>
-        <div className="space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Posting fee</span>
-            <span className="font-medium text-foreground">{postingCost} GigCoin{postingCost !== 1 ? 's' : ''}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Total</span>
-            <span className="font-semibold text-foreground">{postingCost} GigCoin{postingCost !== 1 ? 's' : ''}</span>
-          </div>
-          <div className="border-t border-border pt-2 flex justify-between">
-            <span className="text-muted-foreground">Balance after posting</span>
-            <span className="font-bold text-foreground">
-              {userGigCoins - postingCost} GigCoin{userGigCoins - postingCost !== 1 ? 's' : ''}
-            </span>
-          </div>
-        </div>
-        {hasInsufficientCoins && (
-          <p className="text-sm text-destructive flex items-center gap-1.5">
-            <AlertCircle className="size-4" aria-hidden="true" />
-            Insufficient GigCoins balance. You need at least {postingCost} GigCoin{postingCost !== 1 ? 's' : ''} to post.
-          </p>
-        )}
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <h3 className="text-lg font-bold text-foreground">Posting cost</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Free to publish (0 GigCoins). The screening fee is charged once only when you unlock applicants after someone applies.
+        </p>
       </div>
     </div>
 

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
-import { CheckCircle2, ChevronDown, Inbox, Loader2, Lock, MapPin, MessageCircle, Star, UserCheck, X } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Coins, Inbox, Loader2, Lock, MapPin, MessageCircle, Star, UserCheck, X } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -14,6 +14,7 @@ import { RatingInline } from '@/components/rating'
 import { RequireAuth } from '@/components/require-auth'
 import { ReportNoShowModal } from '@/components/report-no-show-modal'
 import { ReviewDialog } from '@/components/review-dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { UserAvatar } from '@/components/user-avatar'
 import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY, useMyServiceProvider } from '@/hooks/use-api'
 import { APPLICATION_STATUS_LABELS, formatPay, formatSchedule, timeAgo, CATEGORY_LABELS } from '@/lib/format'
@@ -227,7 +228,15 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
   const [reporting, setReporting] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
-  const { data: applicationsPage, isLoading } = useJobApplications(job.id, true)
+  const [confirmScreening, setConfirmScreening] = useState(false)
+  const [unlockingScreening, setUnlockingScreening] = useState(false)
+  const { user } = useAuth()
+  const isDirectService = job.sourceType === 'SERVICE'
+  const screeningUnlocked = isDirectService || Boolean(job.isScreened)
+  const { data: applicationsPage, isLoading } = useJobApplications(
+    job.id,
+    isExpanded && screeningUnlocked,
+  )
   const applications = applicationsPage?.content ?? []
   const accepted = applications.find((a) => a.status === 'ACCEPTED')
   // When the gigster cancels an accepted gig, the application becomes CANCELLED and the job becomes CANCELLED.
@@ -244,11 +253,15 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
   const refreshAll = useRefreshAll()
   const canCancel = job.status === 'OPEN' || job.status === 'IN_PROGRESS'
   const applicationsList = applications
-  // Derive the header count from the same loaded list rendered in the expanded section
-  // (excludes rejected) so invites/pending applicants are counted too.
-  const applicantCount = applicationsList.filter((a) => a.status !== 'REJECTED').length
-  const hasApplicants = applicationsList.length > 0
-  const screened = applicationsList.some((a) => a.status === 'SCREENING' || a.status === 'ACCEPTED')
+  const applicantCount = isExpanded && screeningUnlocked
+    ? applicationsList.filter((a) => a.status !== 'REJECTED').length
+    : job.applicantCount ?? 0
+  const hasApplicants = applicantCount > 0
+  const screeningFee = job.screeningUnlockCost ?? 25
+  const currentBalance = user?.gigCoins ?? 0
+  const insufficientScreeningBalance = currentBalance < screeningFee
+  const noShowRefund = !isDirectService && job.screeningFeePaid != null ? job.screeningFeePaid : 1
+  const noShowRefundLabel = `${noShowRefund} GigCoin${noShowRefund === 1 ? '' : 's'}`
   const appealDeadline = parseManilaDateTime(job.appealDeadline)
   const reportWindowOpen = appealDeadline ? appealDeadline.getTime() > Date.now() : false
 
@@ -259,8 +272,8 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
       const refunded = Boolean(updated.gigCoinRefunded)
       toast.success('Gig cancelled', {
         description: refunded
-          ? 'No applicants &mdash; 1 GigCoin has been refunded to your balance.'
-          : 'Applicants have been notified. You can post a new gig anytime.',
+          ? 'The applicable GigCoin refund has been returned to your balance.'
+          : 'Applicants have been notified. No posting fee was charged for this gig.',
       })
       setConfirmCancel(false)
       await refreshAll()
@@ -268,6 +281,22 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
       toast.error('Could not cancel gig', { description: e instanceof Error ? e.message : 'Please try again.' })
     } finally {
       setCancelling(false)
+    }
+  }
+
+  async function unlockScreening() {
+    setUnlockingScreening(true)
+    try {
+      const result = await api.jobs.screen(job.id)
+      setConfirmScreening(false)
+      toast.success('Applicant screening unlocked', {
+        description: `${result.screeningFee} GigCoin${result.screeningFee === 1 ? '' : 's'} charged. You can now review applicants.`,
+      })
+      await refreshAll()
+    } catch (e) {
+      toast.error('Could not unlock screening', { description: e instanceof Error ? e.message : 'Please try again.' })
+    } finally {
+      setUnlockingScreening(false)
     }
   }
 
@@ -332,9 +361,30 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
         <ChevronDown className={cn('size-4 transition-transform', isExpanded && 'rotate-180')} aria-hidden="true" />
       </button>
 
+      {!isDirectService && !job.isScreened && applicantCount > 0 ? (
+        <div className="flex items-center justify-between gap-3 border-t border-border bg-primary-soft/40 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Unlock applicant screening</p>
+            <p className="text-xs text-muted-foreground">
+              One-time fee: {screeningFee} GigCoin{screeningFee === 1 ? '' : 's'}
+            </p>
+          </div>
+          <Button className="shrink-0" onClick={() => setConfirmScreening(true)}>
+            <Coins className="size-4" aria-hidden="true" />
+            Screen
+          </Button>
+        </div>
+      ) : null}
+
       {isExpanded ? (
         <div id={panelId} className="flex flex-col gap-3 border-t border-border p-4">
-          {isLoading ? (
+          {!screeningUnlocked ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              {applicantCount > 0
+                ? `There ${applicantCount === 1 ? 'is' : 'are'} ${applicantCount} applicant${applicantCount === 1 ? '' : 's'}. Unlock screening to view profiles and review applicants.`
+                : 'No applicants yet. Screening is not available until someone applies.'}
+            </p>
+          ) : isLoading ? (
             <Loading />
           ) : !applications.length ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
@@ -364,7 +414,7 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
                ) : null}
                {canReport && job.status === 'IN_PROGRESS' ? (
                  <p className="text-xs text-muted-foreground">
-                   Reporting starts a 24-hour appeal window for the gigster. If no appeal is filed, 1 GigCoin is refunded to your balance.
+                   Reporting starts a 24-hour appeal window. If the no-show is confirmed, {noShowRefundLabel} will be refunded to your balance.
                  </p>
                ) : null}
                {canReport && job.status === 'CANCELLED' && !job.reportId ? (
@@ -374,7 +424,7 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
                ) : null}
                {canReport && job.status === 'CANCELLED' && !job.reportId ? (
                  <p className="text-xs text-muted-foreground">
-                   Reporting the gigster starts a 24-hour appeal window. If no appeal is filed, 1 GigCoin is refunded to your balance.
+                   Reporting starts a 24-hour appeal window. If the no-show is confirmed, {noShowRefundLabel} will be refunded to your balance.
                  </p>
                ) : null}
                {canReport && job.status === 'CANCELLED' && job.reportId ? (
@@ -403,15 +453,21 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
               <div className="text-xs leading-relaxed">
                 {!hasApplicants ? (
                   <p className="text-success dark:text-emerald-400">
-                    0 applicants &mdash; 1 GigCoin will be refunded to your balance immediately.
+                    {isDirectService
+                      ? 'This direct service booking was charged at posting; its booking terms still apply.'
+                      : 'This gig was free to post; there is no unfilled-posting refund.'}
                   </p>
-                ) : screened ? (
+                ) : isDirectService ? (
+                  <p className="text-muted-foreground">
+                    Direct service bookings are paid at posting and do not use applicant screening.
+                  </p>
+                ) : job.isScreened ? (
                   <p className="text-amber-700 dark:text-amber-300 font-medium">
-                    This gig has applicants and an applicant has already been screened &mdash; the GigCoin cannot be retrieved or refunded.
+                    Screening has been unlocked for this gig. The screening fee is not refunded on cancellation.
                   </p>
                 ) : (
                   <p className="text-muted-foreground">
-                    Applicants have pitched this gig. Once an applicant is screened, the GigCoin can no longer be refunded.
+                    Posting is free. A screening fee is charged only if you unlock applicant reviews.
                   </p>
                 )}
               </div>
@@ -451,6 +507,49 @@ onSubmit={async (_reason, _note) => {
         loading={cancelling}
         onConfirm={cancel}
       />
+      <Dialog open={confirmScreening} onOpenChange={(open) => !unlockingScreening && setConfirmScreening(open)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Unlock applicant screening?</DialogTitle>
+            <DialogDescription>
+              This one-time fee unlocks applicant profiles and lets you screen applicants for this gig.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 rounded-xl bg-muted/50 p-3 text-sm">
+            <div className="flex justify-between gap-3">
+              <span>Screening fee</span>
+              <strong>{screeningFee} GigCoin{screeningFee === 1 ? '' : 's'}</strong>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span>Current balance</span>
+              <strong>{currentBalance} GigCoin{currentBalance === 1 ? '' : 's'}</strong>
+            </div>
+          </div>
+          {insufficientScreeningBalance ? (
+            <p className="text-sm text-destructive" role="alert">
+              Insufficient balance. Top up your GigCoins before screening this gig.
+            </p>
+          ) : null}
+          <DialogFooter className="flex flex-row gap-2">
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => setConfirmScreening(false)}
+              disabled={unlockingScreening}
+            >
+              Cancel
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={() => void unlockScreening()}
+              disabled={unlockingScreening || insufficientScreeningBalance}
+            >
+              {unlockingScreening ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+              Confirm &amp; Screen
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </article>
   )
 }

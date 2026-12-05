@@ -10,6 +10,7 @@ import type { SystemSettingsDTO, UpdateSystemSettingsRequest } from '@/types'
 type NumericSettingField =
   | 'newAccountFreeGigCoins'
   | 'standardGigPostCost'
+  | 'standardScreeningUnlockCost'
 
 const sanitizeNumber = (value: string | number | undefined) =>
   Math.max(0, Math.floor(Number(value) || 0))
@@ -20,6 +21,7 @@ export function AdminSettingsTab() {
   const [numberInputs, setNumberInputs] = useState<Record<NumericSettingField, string>>({
     newAccountFreeGigCoins: '',
     standardGigPostCost: '',
+    standardScreeningUnlockCost: '',
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -33,12 +35,14 @@ export function AdminSettingsTab() {
         setForm({
           newAccountFreeGigCoins: value.newAccountFreeGigCoins,
           standardGigPostCost: value.standardGigPostCost,
+          standardScreeningUnlockCost: value.standardScreeningUnlockCost,
           merchantsEnabled: value.merchantsEnabled,
           servicesEnabled: value.servicesEnabled,
         })
         setNumberInputs({
           newAccountFreeGigCoins: String(value.newAccountFreeGigCoins),
           standardGigPostCost: String(value.standardGigPostCost),
+          standardScreeningUnlockCost: String(value.standardScreeningUnlockCost),
         })
       })
       .catch((cause) => toast.error('Could not load settings', {
@@ -55,18 +59,21 @@ export function AdminSettingsTab() {
         ...form,
         newAccountFreeGigCoins: sanitizeNumber(numberInputs.newAccountFreeGigCoins),
         standardGigPostCost: sanitizeNumber(numberInputs.standardGigPostCost),
+        standardScreeningUnlockCost: sanitizeNumber(numberInputs.standardScreeningUnlockCost),
       }
       const updated = await api.admin.updateSettings(sanitizedForm)
       setSettings(updated)
       setForm({
         newAccountFreeGigCoins: updated.newAccountFreeGigCoins,
         standardGigPostCost: updated.standardGigPostCost,
+        standardScreeningUnlockCost: updated.standardScreeningUnlockCost,
         merchantsEnabled: updated.merchantsEnabled,
         servicesEnabled: updated.servicesEnabled,
       })
       setNumberInputs({
         newAccountFreeGigCoins: String(updated.newAccountFreeGigCoins),
         standardGigPostCost: String(updated.standardGigPostCost),
+        standardScreeningUnlockCost: String(updated.standardScreeningUnlockCost),
       })
       toast.success('Settings saved')
     } catch (cause) {
@@ -108,12 +115,20 @@ export function AdminSettingsTab() {
               onBlur={() => normalizeNumber('newAccountFreeGigCoins')} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="standard-cost">Standard Gig Post Cost</Label>
+            <Label htmlFor="standard-cost">Standard Direct Service Posting Cost (GigCoins)</Label>
             <Input id="standard-cost" type="text" inputMode="numeric" min="0" max="100"
               value={numberInputs.standardGigPostCost}
               onChange={(event) => setNumber('standardGigPostCost', event.target.value)}
               onBlur={() => normalizeNumber('standardGigPostCost')} />
-            <p className="text-xs text-muted-foreground">Default cost for standard gigs and fallback for merchants/services without a custom post cost.</p>
+            <p className="text-xs text-muted-foreground">Charged when a client books a direct service. Regular and merchant gigs are free to post.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="standard-screening-cost">Standard Screening Unlock Cost (GigCoins)</Label>
+            <Input id="standard-screening-cost" type="text" inputMode="numeric" min="0" max="1000"
+              value={numberInputs.standardScreeningUnlockCost}
+              onChange={(event) => setNumber('standardScreeningUnlockCost', event.target.value)}
+              onBlur={() => normalizeNumber('standardScreeningUnlockCost')} />
+            <p className="text-xs text-muted-foreground">Default GigCoins charged to unlock applicant screening for regular gigs, and fallback for merchants without a custom screening cost.</p>
           </div>
         </div>
       </section>
