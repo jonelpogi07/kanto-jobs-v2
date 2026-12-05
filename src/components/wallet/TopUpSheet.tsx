@@ -39,6 +39,7 @@ export function TopUpSheet() {
   const gigCoins = user?.gigCoins ?? 0
   const parsedAmount = Number.parseInt(amount, 10)
   const qrSrc = settings?.displayQrUrl || settings?.gcashQrUrl || null
+  const downloadQrUrl = settings?.gcashQrUrl || settings?.displayQrUrl || null
 
   useEffect(() => {
     let active = true
@@ -89,7 +90,7 @@ export function TopUpSheet() {
   }
 
   async function downloadQrCode() {
-    const qrUrl = qrSrc
+    const qrUrl = downloadQrUrl
     if (!qrUrl) return
     setDownloadState('downloading')
     try {
