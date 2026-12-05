@@ -125,8 +125,10 @@ export function TopUpSheet() {
   function openGCash() {
     setGcashHint(null)
 
-    // Direct scheme only — no Play Store fallback that opens the market when GCash is installed.
-    const gcashUrl = 'gcash://'
+    const isAndroid = /android/i.test(navigator.userAgent)
+    const gcashUrl = isAndroid
+      ? 'intent://gcash#Intent;package=com.globe.gcash.android;scheme=gcash;end'
+      : 'gcash://'
 
     const link = document.createElement('a')
     link.href = gcashUrl
