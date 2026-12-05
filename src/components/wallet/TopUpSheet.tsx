@@ -124,12 +124,10 @@ export function TopUpSheet() {
 
   function openGCash() {
     setGcashHint(null)
-    const isAndroid = /android/i.test(navigator.userAgent)
-    const gcashUrl = isAndroid
-      ? 'intent://gcash#Intent;package=com.globe.gcash.android;scheme=gcash;end'
-      : 'gcash://'
 
-    // Navigate synchronously during the click so mobile browsers honor the custom scheme.
+    // Direct scheme only — no Play Store fallback that opens the market when GCash is installed.
+    const gcashUrl = 'gcash://'
+
     const link = document.createElement('a')
     link.href = gcashUrl
     link.style.display = 'none'
@@ -137,9 +135,8 @@ export function TopUpSheet() {
     link.click()
     document.body.removeChild(link)
 
-    // If GCash did not switch the app open within ~1.5s, show inline fallback guidance.
     setTimeout(() => {
-      setGcashHint('GCash did not open. Open the GCash app manually, then scan or upload your downloaded QR.')
+      setGcashHint('If GCash didn\'t open, switch to the GCash app and scan or upload your QR.')
     }, 1500)
   }
 
