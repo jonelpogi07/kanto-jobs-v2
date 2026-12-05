@@ -15,6 +15,7 @@ import { ProfilePage } from '@/pages/profile-page'
 import { ServiceDetailPage } from '@/pages/service-detail-page'
 import { ServiceDashboardPage } from '@/pages/service-dashboard-page'
 import { NotFound } from '@/pages/not-found-page'
+import { usePreventZoom } from '@/hooks/use-prevent-zoom'
 
 const router = createBrowserRouter([
   {
@@ -92,5 +93,7 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
+  usePreventZoom()
+
   return <RouterProvider router={router} />
 }
