@@ -34,6 +34,7 @@ export function TopUpSheet() {
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null)
   const [downloadState, setDownloadState] = useState<'idle' | 'downloading' | 'downloaded'>('idle')
   const [qrFullscreen, setQrFullscreen] = useState(false)
+  const [gcashHint, setGcashHint] = useState<string | null>(null)
 
   const gigCoins = user?.gigCoins ?? 0
   const parsedAmount = Number.parseInt(amount, 10)
@@ -122,24 +123,24 @@ export function TopUpSheet() {
   }
 
   function openGCash() {
-    const gcashUrl = 'gcash://'
-    const fallbackUrl = 'https://www.gcash.com/'
-    let opened = false
-    const timeout = setTimeout(() => {
-      if (!opened) {
-        toast.info('If GCash didn\'t open, switch to your GCash app manually and scan your saved QR.')
-      }
-    }, 1500)
-    try {
-      window.location.href = gcashUrl
-      opened = true
-    } catch {}
+    setGcashHint(null)
+    const isAndroid = /android/i.test(navigator.userAgent)
+    const gcashUrl = isAndroid
+      ? 'intent://gcash#Intent;package=com.globe.gcash.android;scheme=gcash;end'
+      : 'gcash://'
+
+    // Navigate synchronously during the click so mobile browsers honor the custom scheme.
+    const link = document.createElement('a')
+    link.href = gcashUrl
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+
+    // If GCash did not switch the app open within ~1.5s, show inline fallback guidance.
     setTimeout(() => {
-      if (!opened) {
-        window.open(fallbackUrl, '_blank', 'noopener,noreferrer')
-      }
-      clearTimeout(timeout)
-    }, 500)
+      setGcashHint('GCash did not open. Open the GCash app manually, then scan or upload your downloaded QR.')
+    }, 1500)
   }
 
   function statusPill(status: GigcoinTopupRequestDTO['status']) {
@@ -231,6 +232,11 @@ export function TopUpSheet() {
                         Open GCash
                       </Button>
                     </div>
+                    {gcashHint && (
+                      <p className="text-xs text-muted-foreground text-center">
+                        {gcashHint}
+                      </p>
+                    )}
                     {settings.gcashAccountName && <p className="text-sm font-medium text-center">GCash: {settings.gcashAccountName}</p>}
                     {settings.gcashMobileNumber && (
                       <div className="flex items-center justify-center gap-2">
