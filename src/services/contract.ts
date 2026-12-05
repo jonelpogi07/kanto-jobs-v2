@@ -12,6 +12,7 @@ import type {
   AdminOverviewDTO,
   AdminReportDTO,
   AdminReportSearchParams,
+  AdminTopupRequestDTO,
   AdminUserDTO,
   AdminUserSearchParams,
   AuthResponse,
@@ -19,6 +20,7 @@ import type {
   ChatThreadDTO,
   CreateApplicationRequest,
   CreateChatReportRequest,
+  CreateGigcoinTopupRequest,
   CreateJobPostRequest,
   CreateMerchantGigRequest,
   CreateServiceGigRequest,
@@ -33,6 +35,7 @@ import type {
   ServicePackageRequest,
   CreateReviewRequest,
   ForgotPasswordRequest,
+  GigcoinTopupRequestDTO,
   JobPostDTO,
   JobSearchParams,
   LoginRequest,
@@ -41,9 +44,11 @@ import type {
   ReportDTO,
   ResolveReportRequest,
   ReviewDTO,
+  ReviewGigcoinTopupRequest,
   SearchNearbyGigstersRequest,
   SearchNearbyGigstersResponse,
   SendMessageRequest,
+  TopupStatus,
   UpdateJobPostRequest,
   UpdateUserRequest,
   UpdateAdminCatalogModerationRequest,
@@ -137,6 +142,13 @@ export interface KantoApi {
     removePackage(id: number, packageId: number): Promise<void>
     setPackageActive(id: number, packageId: number, isActive: boolean): Promise<ServicePackageDTO>
   }
+  /** POST /api/v1/topups  (authenticated user) */
+  topups: {
+    /** POST /api/v1/topups — creates a PENDING GCash top-up request. */
+    create(req: CreateGigcoinTopupRequest): Promise<GigcoinTopupRequestDTO>
+    /** GET /api/v1/topups/mine — the caller's top-up requests, newest first. */
+    mine(): Promise<GigcoinTopupRequestDTO[]>
+  }
   /** POST /reports/{reportId}/appeal */
   appeals: {
     submit(reportId: number, req: { reason: string; evidence: AppealEvidence[] }): Promise<AppealDTO>
@@ -211,5 +223,11 @@ export interface KantoApi {
     report(id: number): Promise<AdminReportDTO>
     /** POST /admin/reports/{reportId}/resolve */
     resolveReport(reportId: number, req: ResolveReportRequest): Promise<AdminReportDTO>
+    /** GET /admin/topups?status=&page=&size= */
+    topups(params?: { status?: TopupStatus | 'ALL'; page?: number; size?: number }): Promise<Page<AdminTopupRequestDTO>>
+    /** POST /admin/topups/{id}/approve */
+    approveTopup(id: number): Promise<GigcoinTopupRequestDTO>
+    /** POST /admin/topups/{id}/reject */
+    rejectTopup(id: number, req: ReviewGigcoinTopupRequest): Promise<GigcoinTopupRequestDTO>
   }
 }

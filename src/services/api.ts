@@ -10,6 +10,7 @@ import type {
   AdminOverviewDTO,
   AdminReportDTO,
   AdminReportSearchParams,
+  AdminTopupRequestDTO,
   AdminUserDTO,
   AdminUserSearchParams,
   ApiErrorDTO,
@@ -19,8 +20,10 @@ import type {
   ChatMessageDTO,
   ChatThreadDTO,
   CatalogSearchParams,
+  CreateGigcoinTopupRequest,
   CreateMerchantGigRequest,
   CreateServiceGigRequest,
+  GigcoinTopupRequestDTO,
   JobPostDTO,
   LoginRequest,
   MerchantDTO,
@@ -32,11 +35,13 @@ import type {
   ReportDTO,
   ResolveReportRequest,
   ReviewDTO,
+  ReviewGigcoinTopupRequest,
   SearchNearbyGigstersRequest,
   ServicePackageDTO,
   ServicePackageRequest,
   ServiceProviderDTO,
   ServiceProviderProfileRequest,
+  TopupStatus,
   UpdateAdminCatalogModerationRequest,
   UserDTO,
   SystemSettingsDTO,
@@ -209,6 +214,11 @@ const springBootApi: KantoApi = {
     setPackageActive: (id: number, packageId: number, isActive: boolean) =>
       data(http.put<ServicePackageDTO>(`/service-providers/${id}/packages/${packageId}/active`, { isActive })),
   },
+  topups: {
+    create: (req: CreateGigcoinTopupRequest) =>
+      data(http.post<GigcoinTopupRequestDTO>('/topups', req)),
+    mine: () => data(http.get<GigcoinTopupRequestDTO[]>('/topups/mine')),
+  },
   appeals: {
     submit: (reportId, req) => data(http.post<AppealDTO>(`/reports/${reportId}/appeal`, req)),
   },
@@ -269,6 +279,12 @@ const springBootApi: KantoApi = {
     report: (id) => data(http.get<AdminReportDTO>(`/admin/reports/${id}`)),
     resolveReport: (reportId, req: ResolveReportRequest) =>
       data(http.post<AdminReportDTO>(`/admin/reports/${reportId}/resolve`, req)),
+    topups: (params?: { status?: TopupStatus | 'ALL'; page?: number; size?: number }) =>
+      data(http.get<Page<AdminTopupRequestDTO>>('/admin/topups', { params })),
+    approveTopup: (id: number) =>
+      data(http.post<GigcoinTopupRequestDTO>(`/admin/topups/${id}/approve`)),
+    rejectTopup: (id: number, req: ReviewGigcoinTopupRequest) =>
+      data(http.post<GigcoinTopupRequestDTO>(`/admin/topups/${id}/reject`, req)),
   },
 }
 

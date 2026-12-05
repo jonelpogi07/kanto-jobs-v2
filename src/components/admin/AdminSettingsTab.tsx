@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { api } from '@/services/api'
+import { uploadTopupProof } from '@/lib/upload'
 import type { SystemSettingsDTO, UpdateSystemSettingsRequest } from '@/types'
 
 type NumericSettingField =
@@ -25,6 +26,10 @@ export function AdminSettingsTab() {
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [qrFileInput, setQrFileInput] = useState<HTMLInputElement | null>(null)
+  const [qrPending, setQrPending] = useState<string | null | undefined>(undefined)
+  const [qrPreview, setQrPreview] = useState<string | null>(null)
+  const [uploadingQr, setUploadingQr] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -38,12 +43,16 @@ export function AdminSettingsTab() {
           standardScreeningUnlockCost: value.standardScreeningUnlockCost,
           merchantsEnabled: value.merchantsEnabled,
           servicesEnabled: value.servicesEnabled,
+          gcashQrUrl: value.gcashQrUrl ?? undefined,
+          gcashAccountName: value.gcashAccountName ?? undefined,
+          gcashMobileNumber: value.gcashMobileNumber ?? undefined,
         })
         setNumberInputs({
           newAccountFreeGigCoins: String(value.newAccountFreeGigCoins),
           standardGigPostCost: String(value.standardGigPostCost),
           standardScreeningUnlockCost: String(value.standardScreeningUnlockCost),
         })
+        setQrPreview(value.gcashQrUrl ?? null)
       })
       .catch((cause) => toast.error('Could not load settings', {
         description: cause instanceof Error ? cause.message : 'Please try again.',
@@ -55,11 +64,14 @@ export function AdminSettingsTab() {
   async function handleSave() {
     setSaving(true)
     try {
-      const sanitizedForm = {
+      const sanitizedForm: UpdateSystemSettingsRequest = {
         ...form,
         newAccountFreeGigCoins: sanitizeNumber(numberInputs.newAccountFreeGigCoins),
         standardGigPostCost: sanitizeNumber(numberInputs.standardGigPostCost),
         standardScreeningUnlockCost: sanitizeNumber(numberInputs.standardScreeningUnlockCost),
+      }
+      if (qrPending !== undefined) {
+        sanitizedForm.gcashQrUrl = qrPending
       }
       const updated = await api.admin.updateSettings(sanitizedForm)
       setSettings(updated)
@@ -69,12 +81,17 @@ export function AdminSettingsTab() {
         standardScreeningUnlockCost: updated.standardScreeningUnlockCost,
         merchantsEnabled: updated.merchantsEnabled,
         servicesEnabled: updated.servicesEnabled,
+        gcashQrUrl: updated.gcashQrUrl ?? undefined,
+        gcashAccountName: updated.gcashAccountName ?? undefined,
+        gcashMobileNumber: updated.gcashMobileNumber ?? undefined,
       })
       setNumberInputs({
         newAccountFreeGigCoins: String(updated.newAccountFreeGigCoins),
         standardGigPostCost: String(updated.standardGigPostCost),
         standardScreeningUnlockCost: String(updated.standardScreeningUnlockCost),
       })
+      setQrPending(undefined)
+      setQrPreview(updated.gcashQrUrl ?? null)
       toast.success('Settings saved')
     } catch (cause) {
       toast.error('Failed to save settings', {
@@ -83,6 +100,30 @@ export function AdminSettingsTab() {
     } finally {
       setSaving(false)
     }
+  }
+
+  async function onPickQr(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setUploadingQr(true)
+    try {
+      const url = await uploadTopupProof(file)
+      setQrPending(url)
+      setQrPreview(url)
+      toast.success('QR code uploaded')
+    } catch (cause) {
+      toast.error('Could not upload QR code', {
+        description: cause instanceof Error ? cause.message : 'Please try again.',
+      })
+    } finally {
+      setUploadingQr(false)
+      event.target.value = ''
+    }
+  }
+
+  function clearQr() {
+    setQrPending('')
+    setQrPreview(settings?.gcashQrUrl ?? null)
   }
 
   function setNumber(field: NumericSettingField, value: string) {
@@ -97,6 +138,8 @@ export function AdminSettingsTab() {
     setNumberInputs((current) => ({ ...current, [field]: normalized }))
     setForm((current) => ({ ...current, [field]: sanitizeNumber(normalized) }))
   }
+
+  const hasQr = Boolean(settings?.gcashQrUrl || qrPreview)
 
   if (loading) return <p className="px-4 py-6 text-sm text-muted-foreground">Loading settings...</p>
   if (!settings) return <p className="px-4 py-6 text-sm text-destructive">Could not load settings.</p>
@@ -129,6 +172,91 @@ export function AdminSettingsTab() {
               onChange={(event) => setNumber('standardScreeningUnlockCost', event.target.value)}
               onBlur={() => normalizeNumber('standardScreeningUnlockCost')} />
             <p className="text-xs text-muted-foreground">Default GigCoins charged to unlock applicant screening for regular gigs, and fallback for merchants without a custom screening cost.</p>
+          </div>
+        </div>
+      </section>
+      <section className="rounded-2xl border border-border bg-card p-4 space-y-4">
+        <h3 className="text-sm font-semibold">GCash Top-Up Settings</h3>
+        <p className="text-xs text-muted-foreground">
+          GCash QR code and receiving details shown to users topping up GigCoins (1 GigCoin = ₱1). Users pay the
+          displayed GCash account and submit a reference number; an admin approves or rejects each request manually.
+        </p>
+        <div className="space-y-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="gcash-qr">GCash QR Code Image</Label>
+            <div className="flex items-center gap-3">
+              {qrPreview ? (
+                <>
+                  <img
+                    id="gcash-qr-preview"
+                    src={qrPreview}
+                    alt="GCash QR code"
+                    className="size-24 rounded border border-border object-contain bg-white"
+                  />
+                  <div className="flex flex-col gap-1.5">
+                    <Button
+                      id="gcash-qr-change"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => qrFileInput?.click()}
+                      disabled={uploadingQr}
+                    >
+                      Change image
+                    </Button>
+                    <Button
+                      id="gcash-qr-clear"
+                      variant="destructive"
+                      size="sm"
+                      onClick={clearQr}
+                      disabled={!hasQr || uploadingQr}
+                    >
+                      Clear image
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <Button
+                  id="gcash-qr-upload"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => qrFileInput?.click()}
+                  disabled={uploadingQr}
+                >
+                  Upload QR code image
+                </Button>
+              )}
+              <input
+                ref={el => setQrFileInput(el)}
+                id="gcash-qr-file"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={onPickQr}
+              />
+            </div>
+            {uploadingQr && <p className="text-xs text-muted-foreground">Uploading QR image...</p>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="gcash-account-name">GCash Account Name (optional)</Label>
+              <Input
+                id="gcash-account-name"
+                value={form.gcashAccountName ?? ''}
+                onChange={(event) => setForm((current) => ({ ...current, gcashAccountName: event.target.value }))}
+                placeholder="e.g. Juan Dela Cruz"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="gcash-mobile-number">GCash Mobile Number (optional)</Label>
+              <Input
+                id="gcash-mobile-number"
+                type="tel"
+                inputMode="tel"
+                value={form.gcashMobileNumber ?? ''}
+                onChange={(event) => setForm((current) => ({ ...current, gcashMobileNumber: event.target.value }))}
+                placeholder="e.g. 0917 123 4567"
+              />
+            </div>
           </div>
         </div>
       </section>

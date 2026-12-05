@@ -7,6 +7,7 @@ import { AdminApplicationsTab } from '@/components/admin/AdminApplicationsTab'
 import { AdminDisputesTab } from '@/components/admin/AdminDisputesTab'
 import { AdminGigsTab, type AdminGigsFilterState } from '@/components/admin/AdminGigsTab'
 import { AdminUsersTab, type AdminUsersFilterState } from '@/components/admin/AdminUsersTab'
+import { AdminTopUpsTab } from '@/components/admin/AdminTopUpsTab'
 import type { AdminGigsShortcut, AdminUsersShortcut, ApplicationStatus, ReportStatus } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab'
@@ -87,6 +88,9 @@ export function AdminPage() {
             <TabsTrigger value="users" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
               Users
             </TabsTrigger>
+            <TabsTrigger value="topups" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
+              Top-Ups
+            </TabsTrigger>
             <TabsTrigger value="merchants" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
               Merchants
             </TabsTrigger>
@@ -117,6 +121,9 @@ export function AdminPage() {
         </TabsContent>
         <TabsContent value="users">
           <AdminUsersTab filters={usersFilters} onFiltersChange={setUsersFilters} />
+        </TabsContent>
+        <TabsContent value="topups">
+          <AdminTopUpsTab />
         </TabsContent>
         <TabsContent value="merchants">
           <AdminCatalogPartnersTab kind="merchants" />

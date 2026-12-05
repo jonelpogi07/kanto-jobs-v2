@@ -12,6 +12,7 @@ import { MessagesPage } from '@/pages/messages-page'
 import { MyGigsPage } from '@/pages/my-gigs-page'
 import { EditJobPage } from '@/pages/edit-job-page'
 import { ProfilePage } from '@/pages/profile-page'
+import { TopUpPage } from '@/pages/top-up-page'
 import { ServiceDetailPage } from '@/pages/service-detail-page'
 import { ServiceDashboardPage } from '@/pages/service-dashboard-page'
 import { NotFound } from '@/pages/not-found-page'
@@ -77,6 +78,7 @@ const router = createBrowserRouter([
       { path: '/messages', element: <MessagesPage /> },
       { path: '/messages/:threadId', element: <ChatPage /> },
       { path: '/profile', element: <ProfilePage /> },
+      { path: '/top-up', element: <RequireAuth title="Log in to top up"><TopUpPage /></RequireAuth> },
       {
         path: '/admin',
         element: (

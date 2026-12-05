@@ -45,6 +45,7 @@ export function AppShell() {
 function AppShellInner() {
   const { pathname } = useLocation()
   const isAdminRoute = pathname.startsWith('/admin')
+  const isSubPage = pathname === '/top-up'
 
   return (
     <div className="min-h-dvh overflow-x-hidden bg-background sm:py-6">
@@ -58,7 +59,7 @@ function AppShellInner() {
           <Outlet />
         </main>
         <InstallPwaPrompt />
-        <BottomNav />
+        {!isSubPage && <BottomNav />}
         <PostJobModal />
         <VoiceToGigModal />
       </div>

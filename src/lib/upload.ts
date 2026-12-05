@@ -81,3 +81,19 @@ export async function uploadAppealEvidence(file: File): Promise<string> {
   const data = await res.json();
   return data.url;
 }
+
+export async function uploadTopupProof(file: File): Promise<string> {
+  assertImageSize(file);
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch(`${API_BASE_URL}/uploads/topup`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${tokenStorage.get() ?? ''}`,
+    },
+    body: formData,
+  });
+  if (!res.ok) throw new Error('Upload failed');
+  const data = await res.json();
+  return data.url;
+}

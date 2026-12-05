@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   Calendar,
   Camera,
@@ -44,6 +44,7 @@ import { uploadProfileImage } from '@/lib/upload'
 import type { UserDTO } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 
+
 export function ProfilePage() {
   useDocumentTitle('Profile')
   return (
@@ -62,6 +63,7 @@ function ProfileContent() {
   const { data: serviceProvider } = useMyServiceProvider()
   const { mutate } = useSWRConfig()
   const { accent, setAccent, presets } = useAccent()
+  const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -132,17 +134,20 @@ function ProfileContent() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-            {memberSince ? (
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="size-3.5" aria-hidden="true" />
-                Member since {memberSince}
-              </span>
-            ) : null}
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-semibold text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]">
+          {memberSince ? (
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Calendar className="size-3.5" aria-hidden="true" />
+              Member since {memberSince}
+            </p>
+          ) : null}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-1.5 font-semibold text-[var(--accent-ink)] whitespace-nowrap">
               <Coins className="size-3.5" aria-hidden="true" />
               {gigCoins} GigCoin{gigCoins !== 1 ? 's' : ''}
             </span>
+            <Button size="sm" className="shrink-0 text-xs font-semibold bg-[var(--accent-ink)] text-white hover:opacity-90" onClick={() => navigate('/top-up')}>
+              Top Up
+            </Button>
           </div>
 
           {user.bio ? (

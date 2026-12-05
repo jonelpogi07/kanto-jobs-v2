@@ -813,6 +813,12 @@ export interface SystemSettingsDTO {
   standardScreeningUnlockCost: number
   merchantsEnabled: boolean
   servicesEnabled: boolean
+  /** GCash QR code image URL configured by the admin (nullable). */
+  gcashQrUrl: string | null
+  /** Optional GCash account name shown on the top-up screen. */
+  gcashAccountName: string | null
+  /** Optional GCash mobile number shown on the top-up screen. */
+  gcashMobileNumber: string | null
   updatedAt: string
   updatedBy: string | null
 }
@@ -823,6 +829,9 @@ export interface UpdateSystemSettingsRequest {
   standardScreeningUnlockCost?: number
   merchantsEnabled?: boolean
   servicesEnabled?: boolean
+  gcashQrUrl?: string | null
+  gcashAccountName?: string | null
+  gcashMobileNumber?: string | null
 }
 
 export interface UpdateCompletionDeductionRequest {
@@ -849,4 +858,56 @@ export interface AdminReportSearchParams {
   timeEndInclusive?: boolean
   page?: number
   size?: number
+}
+
+// ---------- GCash GigCoin top-up ----------
+
+export type TopupStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export const TOPUP_STATUS_LABELS: Record<TopupStatus, string> = {
+  PENDING: 'Pending',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+}
+
+export const TOPUP_STATUS_TONES: Record<TopupStatus, 'gray' | 'green' | 'blue' | 'amber' | 'red'> = {
+  PENDING: 'amber',
+  APPROVED: 'green',
+  REJECTED: 'red',
+}
+
+/** A manual GCash GigCoin top-up request (returned to the requesting user). */
+export interface GigcoinTopupRequestDTO {
+  id: number
+  userId: number
+  gigcoinsAmount: number
+  amountPhp: number
+  paymentMethod: string
+  referenceNumber: string
+  proofUrl: string | null
+  status: TopupStatus
+  adminNote: string | null
+  createdAt: string | null
+  reviewedAt: string | null
+}
+
+/** Admin projection of a top-up request with the requesting user's details. */
+export interface AdminTopupRequestDTO extends GigcoinTopupRequestDTO {
+  userName: string | null
+  userEmail: string | null
+  userPhone: string | null
+  reviewedByName: string | null
+}
+
+/** POST /api/v1/topups body. */
+export interface CreateGigcoinTopupRequest {
+  gigcoinsAmount: number
+  amountPhp: number
+  referenceNumber: string
+  proofUrl?: string | null
+}
+
+/** POST /api/v1/admin/topups/{id}/reject body. */
+export interface ReviewGigcoinTopupRequest {
+  note?: string
 }
