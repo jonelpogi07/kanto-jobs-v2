@@ -884,11 +884,12 @@ setAppsByGig(map)
                 className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
-              <Input
+               <Input
                 id="explore-search"
                 type="search"
                 value={query}
                 maxLength={500}
+                spellCheck={false}
                 onChange={(e) => {
                   setVoiceSearchError(null)
                   applySearchQuery(e.target.value, tab)
@@ -899,7 +900,7 @@ setAppsByGig(map)
                   tab === 'gigsters' ? 'Search gigsters...' :
                   tab === 'merchant' ? 'Search stores and products...' : 'Search service providers...'
                 }
-                className="h-11 w-full rounded-xl border border-border bg-card pr-24 pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-card pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
               <FeatureTutorialModal
                 tutorialId="voice-search"
@@ -912,7 +913,19 @@ setAppsByGig(map)
                 triggerIcon={HelpCircle}
                 triggerClassName="absolute top-1/2 right-11 z-10 h-9 w-9 min-h-[36px] min-w-[36px] -translate-y-1/2 rounded-lg border border-border bg-card p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
               />
-              <div className="absolute top-1/2 right-1 -translate-y-1/2">
+               <div className="absolute top-1/2 right-1 -translate-y-1/2 flex shrink-0 items-center gap-1">
+                {query && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label="Clear search"
+                    className="min-h-[36px] min-w-[36px] shrink-0 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                    onClick={() => applySearchQuery('', tab)}
+                  >
+                    <X className="size-4.5" aria-hidden="true" />
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="ghost"
