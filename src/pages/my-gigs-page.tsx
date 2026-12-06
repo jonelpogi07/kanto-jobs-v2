@@ -228,14 +228,16 @@ function applicantRank(app: ApplicationDTO) {
   switch (app.status) {
     case 'INVITED':
       return 0
-    case 'ACCEPTED':
+    case 'OFFERED':
       return 1
-    case 'SCREENING':
+    case 'ACCEPTED':
       return 2
-    case 'PENDING':
+    case 'SCREENING':
       return 3
-    default:
+    case 'PENDING':
       return 4
+    default:
+      return 5
   }
 }
 
@@ -581,6 +583,7 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
   const [confirmDecline, setConfirmDecline] = useState(false)
   const [confirmScreen, setConfirmScreen] = useState(false)
   const isInvited = app.status === 'INVITED'
+  const isOffered = app.status === 'OFFERED'
   const isScreening = app.status === 'SCREENING'
   const isAccepted = app.status === 'ACCEPTED'
   const contactUnlocked = isAccepted
@@ -639,8 +642,8 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
     setAccepting(true)
     try {
       await api.applications.accept(app.id)
-      toast.success(`${app.applicant.fullName.split(' ')[0]} is hired!`, {
-        description: 'Contact details are now unlocked so you can coordinate.',
+      toast.success(`Offer sent to ${app.applicant.fullName.split(' ')[0]}`, {
+        description: 'They have to accept it before the gig starts.',
       })
       await refreshAll()
     } catch (e) {
@@ -716,10 +719,12 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
            <MessageCircle aria-hidden="true" />
            Message
          </button>
-       ) : isInvited && job.status === 'OPEN' ? (
+       ) : (isInvited || isOffered) && job.status === 'OPEN' ? (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-muted-foreground">
-             🔒 Invite is still not accepted by the Gigster, please wait.
+             {isOffered
+               ? '🔒 Offer sent — waiting for the gigster to accept.'
+               : '🔒 Invitation sent — waiting for the gigster to accept it.'}
           </p>
            <div className="grid grid-cols-[1fr_1.35fr] gap-2">
              <Button
@@ -729,7 +734,7 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
                disabled={declining}
              >
                <X className="size-4 shrink-0" />
-               Cancel Invite
+               {isOffered ? 'Cancel Offer' : 'Cancel Invite'}
              </Button>
              <Button
                className="h-10 px-3 text-xs font-bold whitespace-nowrap sm:text-sm bg-muted text-muted-foreground"
@@ -792,7 +797,7 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
             ) : (
               <UserCheck className="size-4 shrink-0" aria-hidden="true" />
             )}
-            Accept Applicant
+            Send Offer
           </Button>
         </div>
       ) : null}
@@ -961,18 +966,22 @@ function AppliedTab() {
                  ) : (
                    <ContactBar contact={app.posterContact} name={app.job.poster?.fullName ?? 'Client'} />
                  )
-               ) : app.status === 'INVITED' ? (
+               ) : app.status === 'INVITED' || app.status === 'OFFERED' ? (
                  <>
                    <p className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
-                     The client invited you to join this gig.
+                     {app.status === 'OFFERED' ? 'The client offered you this gig.' : 'The client invited you to apply.'}
                    </p>
-                   <p className="text-xs text-muted-foreground">Accept the invitation to take the gig and unlock verified contact details.</p>
+                   <p className="text-xs text-muted-foreground">
+                     {app.status === 'OFFERED'
+                       ? 'Accept the offer to take the gig and unlock verified contact details.'
+                       : 'Accept the invitation and your application goes to their screening.'}
+                   </p>
                  </>
                ) : app.status === 'PENDING' ? (
                  <p className="text-xs text-muted-foreground">🔒 Messaging & contact details unlock once the client screens or accepts your application.</p>
                ) : null}
                <div className="flex flex-col gap-2">
-                 {app.status === 'INVITED' ? (
+                 {app.status === 'INVITED' || app.status === 'OFFERED' ? (
                    <div className="grid w-full grid-cols-2 gap-2">
                      <Button
                        variant="destructive"
@@ -997,7 +1006,7 @@ function AppliedTab() {
                        ) : (
                          <UserCheck className="size-4" />
                        )}
-                       Accept Invitation
+                       {app.status === 'OFFERED' ? 'Accept Offer' : 'Accept Invitation'}
                      </Button>
                    </div>
                  ) : null}

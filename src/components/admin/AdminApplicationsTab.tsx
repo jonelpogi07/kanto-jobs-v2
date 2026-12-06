@@ -25,6 +25,7 @@ const APPLICATION_BADGE_STYLES: Record<ApplicationStatus, string> = {
   INVITED: 'bg-primary-soft text-[var(--accent-ink)]',
   PENDING: 'bg-warning-soft text-warning-ink',
   SCREENING: 'bg-info-soft text-info-ink',
+  OFFERED: 'bg-warning-soft text-warning-ink',
   ACCEPTED: 'bg-success-soft text-success-ink',
   REJECTED: 'bg-destructive/10 text-destructive',
   CANCELLED: 'bg-secondary text-muted-foreground',

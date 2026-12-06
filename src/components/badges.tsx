@@ -69,6 +69,7 @@ const APP_STATUS_STYLES: Record<ApplicationStatus, string> = {
   INVITED: 'bg-primary-soft text-[var(--accent-ink)]',
   PENDING: 'bg-secondary text-foreground',
   SCREENING: 'bg-info-soft text-info-ink',
+  OFFERED: 'bg-warning-soft text-warning-ink',
   ACCEPTED: 'bg-success-soft text-success-ink',
   REJECTED: 'bg-secondary text-muted-foreground',
   CANCELLED: 'bg-secondary text-muted-foreground',

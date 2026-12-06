@@ -289,21 +289,25 @@ export function JobDetailsPage() {
               <ApplicationStatusBadge status={myApplication.status} />
             </div>
             <p className="text-sm text-muted-foreground italic">{`"${myApplication.pitch}"`}</p>
-            {myApplication.status === 'INVITED' ? (
+            {myApplication.status === 'INVITED' || myApplication.status === 'OFFERED' ? (
               <p className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
-                The client invited you to join this gig.
+                {myApplication.status === 'OFFERED'
+                  ? 'The client offered you this gig.'
+                  : 'The client invited you to apply.'}
               </p>
             ) : null}
             {(myApplication.status === 'SCREENING' || myApplication.status === 'ACCEPTED') && myApplication.posterContact ? (
               <ContactBar contact={myApplication.posterContact} name={job.poster.fullName} />
             ) : myApplication.status !== 'SCREENING' && myApplication.status !== 'ACCEPTED' ? (
               <p className="text-xs text-muted-foreground">
-                {myApplication.status === 'INVITED'
-                  ? 'Accept the invitation to take this gig and unlock verified contact details.'
-                  : 'Messaging & contact details unlock once the client screens or accepts your application.'}
+                {myApplication.status === 'OFFERED'
+                  ? 'Accept the offer to take this gig and unlock verified contact details.'
+                  : myApplication.status === 'INVITED'
+                    ? 'Accept the invitation to go through the client\u2019s screening.'
+                    : 'Messaging & contact details unlock once the client screens or accepts your application.'}
               </p>
             ) : null}
-            {myApplication.status === 'INVITED' ? (
+            {myApplication.status === 'INVITED' || myApplication.status === 'OFFERED' ? (
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="destructive"
@@ -320,7 +324,7 @@ export function JobDetailsPage() {
                   disabled={responding !== null}
                 >
                   {responding === 'accept' ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
-                  Accept Invitation
+                  {myApplication.status === 'OFFERED' ? 'Accept Offer' : 'Accept Invitation'}
                 </Button>
               </div>
             ) : null}

@@ -105,6 +105,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   INVITED: 'Invited',
   PENDING: 'Pending',
   SCREENING: 'Screening',
+  OFFERED: 'Offer',
   ACCEPTED: 'Accepted',
   REJECTED: 'Declined',
   CANCELLED: 'Cancelled',
