@@ -13,6 +13,7 @@ type NumericSettingField =
   | 'standardGigPostCost'
   | 'standardScreeningUnlockCost'
   | 'minGigRate'
+  | 'gcashGigCoinsPerPhp'
 
 const sanitizeNumber = (value: string | number | undefined) =>
   Math.max(0, Math.floor(Number(value) || 0))
@@ -25,6 +26,7 @@ export function AdminSettingsTab() {
     standardGigPostCost: '',
     standardScreeningUnlockCost: '',
     minGigRate: '',
+    gcashGigCoinsPerPhp: '',
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -48,6 +50,7 @@ export function AdminSettingsTab() {
           standardGigPostCost: value.standardGigPostCost,
           standardScreeningUnlockCost: value.standardScreeningUnlockCost,
           minGigRate: value.minGigRate,
+          gcashGigCoinsPerPhp: value.gcashGigCoinsPerPhp,
           merchantsEnabled: value.merchantsEnabled,
           servicesEnabled: value.servicesEnabled,
           gcashQrUrl: value.gcashQrUrl ?? undefined,
@@ -60,6 +63,7 @@ export function AdminSettingsTab() {
           standardGigPostCost: String(value.standardGigPostCost),
           standardScreeningUnlockCost: String(value.standardScreeningUnlockCost),
           minGigRate: String(value.minGigRate),
+          gcashGigCoinsPerPhp: String(value.gcashGigCoinsPerPhp),
         })
         setQrPreview(value.gcashQrUrl ?? null)
         setDisplayQrPreview(value.displayQrUrl ?? null)
@@ -80,6 +84,7 @@ export function AdminSettingsTab() {
         standardGigPostCost: sanitizeNumber(numberInputs.standardGigPostCost),
         standardScreeningUnlockCost: sanitizeNumber(numberInputs.standardScreeningUnlockCost),
         minGigRate: sanitizeNumber(numberInputs.minGigRate),
+        gcashGigCoinsPerPhp: Math.max(1, sanitizeNumber(numberInputs.gcashGigCoinsPerPhp)),
       }
       if (qrPending !== undefined) {
         sanitizedForm.gcashQrUrl = qrPending
@@ -94,6 +99,7 @@ export function AdminSettingsTab() {
         standardGigPostCost: updated.standardGigPostCost,
         standardScreeningUnlockCost: updated.standardScreeningUnlockCost,
         minGigRate: updated.minGigRate,
+        gcashGigCoinsPerPhp: updated.gcashGigCoinsPerPhp,
         merchantsEnabled: updated.merchantsEnabled,
         servicesEnabled: updated.servicesEnabled,
         gcashQrUrl: updated.gcashQrUrl ?? undefined,
@@ -105,6 +111,7 @@ export function AdminSettingsTab() {
         standardGigPostCost: String(updated.standardGigPostCost),
         standardScreeningUnlockCost: String(updated.standardScreeningUnlockCost),
         minGigRate: String(updated.minGigRate),
+        gcashGigCoinsPerPhp: String(updated.gcashGigCoinsPerPhp),
       })
       setQrPending(undefined)
       setQrPreview(updated.gcashQrUrl ?? null)
@@ -229,9 +236,18 @@ export function AdminSettingsTab() {
       <section className="rounded-2xl border border-border bg-card p-4 space-y-4">
         <h3 className="text-sm font-semibold">GCash Top-Up Settings</h3>
         <p className="text-xs text-muted-foreground">
-          GCash QR code and receiving details shown to users topping up GigCoins (1 GigCoin = ₱1). Users pay the
-          displayed GCash account and submit a reference number; an admin approves or rejects each request manually.
+          GCash QR code and receiving details shown to users topping up GigCoins. Users pay the displayed GCash
+          account and submit a reference number; an admin approves or rejects each request manually. Top-up credits
+          are priced by the server at the rate below.
         </p>
+        <div className="max-w-xs space-y-1.5">
+          <Label htmlFor="gcash-rate">GCash GigCoins per ₱1</Label>
+          <Input id="gcash-rate" type="text" inputMode="numeric" min="1" max="1000"
+            value={numberInputs.gcashGigCoinsPerPhp}
+            onChange={(event) => setNumber('gcashGigCoinsPerPhp', event.target.value)}
+            onBlur={() => normalizeNumber('gcashGigCoinsPerPhp')} />
+          <p className="text-xs text-muted-foreground">GigCoins credited for every ₱1 a user pays. Minimum 1.</p>
+        </div>
         <div className="space-y-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="gcash-qr">GCash QR Code Image</Label>

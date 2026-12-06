@@ -37,17 +37,26 @@ export function ReviewDialog({
   async function submit() {
     setSubmitting(true)
     try {
-      await api.jobs.complete(job.id)
-      await api.jobs.review(job.id, { rating, comment })
+      // Completing is idempotent enough: if it is already completed (or the caller is not the
+      // completer) the review below is what matters, so its result is reported on its own.
+      try {
+        await api.jobs.complete(job.id)
+      } catch {
+        // Ignore here — `/review` rejects with a clear message if the gig is genuinely not reviewable.
+      }
+      try {
+        await api.jobs.review(job.id, { rating, comment })
+      } catch (e) {
+        toast.error('Could not submit review', {
+          description: e instanceof Error ? e.message : 'Please try again in a moment.',
+        })
+        return
+      }
       toast.success('Gig completed', {
         description: `Thanks for reviewing ${worker.fullName.split(' ')[0]}.`,
       })
       onOpenChange(false)
       await refreshAll()
-    } catch (e) {
-      toast.error('Could not complete gig', {
-        description: e instanceof Error ? e.message : 'Please try again in a moment.',
-      })
     } finally {
       setSubmitting(false)
     }

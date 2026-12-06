@@ -30,7 +30,7 @@ export function TopUpSheet() {
   const [proofFileName, setProofFileName] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null)
-  const [settings, setSettings] = useState<{ gcashQrUrl: string | null; displayQrUrl: string | null; gcashAccountName: string | null; gcashMobileNumber: string | null } | null>(null)
+  const [settings, setSettings] = useState<{ gcashQrUrl: string | null; displayQrUrl: string | null; gcashAccountName: string | null; gcashMobileNumber: string | null; gcashGigCoinsPerPhp: number } | null>(null)
   const [topups, setTopups] = useState<GigcoinTopupRequestDTO[]>([])
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null)
   const [downloadState, setDownloadState] = useState<'idle' | 'downloading' | 'downloaded'>('idle')
@@ -39,12 +39,15 @@ export function TopUpSheet() {
 
   const gigCoins = user?.gigCoins ?? 0
   const parsedAmount = Number.parseInt(amount, 10)
+  // Server-priced: the admin decides how many GigCoins ₱1 buys. 1 is the floor.
+  const rate = Math.max(1, settings?.gcashGigCoinsPerPhp ?? 1)
+  const creditedCoins = Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount * rate : 0
   const qrSrc = settings?.displayQrUrl || settings?.gcashQrUrl || null
   const downloadQrUrl = settings?.gcashQrUrl || settings?.displayQrUrl || null
 
   useEffect(() => {
     let active = true
-    api.settings.get().then((s) => { if (active) setSettings({ gcashQrUrl: s.gcashQrUrl ?? null, displayQrUrl: s.displayQrUrl ?? null, gcashAccountName: s.gcashAccountName ?? null, gcashMobileNumber: s.gcashMobileNumber ?? null }) }).catch(() => {})
+    api.settings.get().then((s) => { if (active) setSettings({ gcashQrUrl: s.gcashQrUrl ?? null, displayQrUrl: s.displayQrUrl ?? null, gcashAccountName: s.gcashAccountName ?? null, gcashMobileNumber: s.gcashMobileNumber ?? null, gcashGigCoinsPerPhp: Math.max(1, s.gcashGigCoinsPerPhp ?? 1) }) }).catch(() => {})
     api.topups.mine().then((list) => { if (active) setTopups(list) }).catch(() => {})
     return () => { active = false }
   }, [])
@@ -72,13 +75,13 @@ export function TopUpSheet() {
     }
     setSubmitting(true)
     try {
-      await api.topups.create({ gigcoinsAmount: parsed, amountPhp: parsed, referenceNumber: ref, proofUrl: finalProofUrl || undefined })
+      await api.topups.create({ gigcoinsAmount: creditedCoins, amountPhp: parsed, referenceNumber: ref, proofUrl: finalProofUrl || undefined })
       await api.topups.mine().then((list) => setTopups(list))
       void mutate([ME_KEY, tokenStorage.get()])
-      toast.success('Top-up request submitted', { description: `${parsed} GigCoin${parsed === 1 ? '' : 's'} (${formatPeso(parsed)}) is pending admin review.` })
+      toast.success('Top-up request submitted', { description: `${creditedCoins} GigCoin${creditedCoins === 1 ? '' : 's'} (${formatPeso(parsed)}) is pending admin review.` })
       setAmount(''); setSelectedAmount(null); setReferenceNumber(''); setProofUrl(null); setProofFileName(''); setProofFile(null)
     } catch (cause: any) {
-      toast.error('Could not submit top-up request', { description: cause?.response?.data?.message || (cause instanceof Error ? cause.message : 'Please try again.') })
+      toast.error('Could not submit top-up request', { description: cause instanceof Error ? cause.message : 'Please try again.' })
     } finally { setSubmitting(false) }
   }
   async function copyMobileNumber(number: string) {
@@ -171,7 +174,9 @@ export function TopUpSheet() {
             <div className="rounded-xl border border-border bg-card p-4">
               <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">GIG COIN WALLET</p>
               <h2 className="text-xl font-bold mt-1">Top up your GigCoins</h2>
-              <p className="text-xs text-muted-foreground mt-1">1 GigCoin = ₱1 · 1 PHP = 1 GIG coin</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {formatPeso(1)} = {rate} GigCoin{rate === 1 ? '' : 's'}. GCash top-ups are credited at this rate.
+              </p>
               <GigCoinBadge disabled={true} ariaLabel={`Current balance: ${gigCoins} GigCoins`} className="mt-3" />
             </div>
 
@@ -190,7 +195,7 @@ export function TopUpSheet() {
                     <Button key={value} type="button" variant={active ? 'default' : 'outline'} size="sm" className={cn('relative justify-center text-xs font-semibold', active ? 'bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 hover:bg-primary/90' : 'border-border text-foreground hover:bg-muted hover:text-foreground')} onClick={() => selectAmount(value)}>
                       {value === 100 && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-white">POPULAR</span>}
                       {formatPeso(value)}
-                      <span className="block text-[9px] opacity-80">{value} GigCoins</span>
+                      <span className="block text-[9px] opacity-80">{value * rate} GigCoins</span>
                     </Button>
                   )
                 })}
@@ -202,7 +207,7 @@ export function TopUpSheet() {
               {Number.isFinite(parsedAmount) && parsedAmount > 0 && (
                 <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-xs font-medium">
                   <span>You'll receive</span>
-                  <span className="text-[var(--accent-ink)] font-bold">{parsedAmount} GigCoin{parsedAmount !== 1 ? 's' : ''} (1 PHP = 1 GIG coin)</span>
+                  <span className="text-[var(--accent-ink)] font-bold">{creditedCoins} GigCoin{creditedCoins === 1 ? '' : 's'} ({formatPeso(1)} = {rate})</span>
                 </div>
               )}
             </section>

@@ -444,14 +444,9 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
                    Reporting starts a 24-hour appeal window. If the no-show is confirmed, {noShowRefundLabel} will be refunded to your balance.
                  </p>
                ) : null}
-               {canReport && job.status === 'CANCELLED' && job.reportId ? (
-                 <Button variant="destructive" className="h-10 font-semibold" onClick={() => setReportOpen(true)}>
-                   Report Cancelled / Gigster No-Show
-                 </Button>
-               ) : null}
-                {canReport && job.status === 'CANCELLED' && job.reportId ? (
+                {job.reportId && !job.reportedByMe ? (
                   <p className="text-xs text-muted-foreground">
-                    The gigster has already reported you. You can still file a counter-report within the appeal window.
+                    A report is already open for this gig. Follow it in your messages.
                   </p>
                 ) : null}
             </>
@@ -508,6 +503,10 @@ onSubmit={async (_reason, _note) => {
               toast.success('Report submitted')
               setReportOpen(false)
               await refreshAll()
+            } catch (cause) {
+              toast.error('Could not submit report', {
+                description: cause instanceof Error ? cause.message : 'Please try again.',
+              })
             } finally {
               setReporting(false)
             }

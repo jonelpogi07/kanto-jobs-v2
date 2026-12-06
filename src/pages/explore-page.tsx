@@ -15,7 +15,7 @@ import { cn, initials } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
-import type { JobCategory, ApplicationDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory } from '@/types'
+import type { JobCategory, ApplicationDTO, JobPostDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory } from '@/types'
 import { UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { RatingInline } from '@/components/rating'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -598,6 +598,32 @@ export function ExplorePage() {
     error: jobFallbackError,
   } = useJobSearch(jobFallbackParams, { keepPreviousData: false })
 
+  // The server caps a page at 50, so older gigs beyond page 0 need an explicit fetch.
+  const [moreGigs, setMoreGigs] = useState<JobPostDTO[]>([])
+  const [moreGigsPages, setMoreGigsPages] = useState(0)
+  const [loadingMoreGigs, setLoadingMoreGigs] = useState(false)
+  useEffect(() => {
+    setMoreGigs([])
+    setMoreGigsPages(0)
+  }, [searchQuery, category, JSON.stringify(filters)])
+  const jobTotalPages = data?.totalPages ?? 1
+  const hasMoreGigs = Boolean(jobSearchParams) && moreGigsPages + 1 < jobTotalPages
+  async function loadMoreGigs() {
+    if (!jobSearchParams || loadingMoreGigs) return
+    setLoadingMoreGigs(true)
+    try {
+      const next = await api.jobs.search({ ...jobSearchParams, page: moreGigsPages + 1 })
+      setMoreGigs((current) => mergeSearchResults(current, next.content))
+      setMoreGigsPages((current) => current + 1)
+    } catch (cause) {
+      toast.error('Could not load more gigs', {
+        description: cause instanceof Error ? cause.message : 'Please try again.',
+      })
+    } finally {
+      setLoadingMoreGigs(false)
+    }
+  }
+
   const {
     data: nearbyData,
     isLoading: nearbyLoading,
@@ -735,7 +761,7 @@ setAppsByGig(map)
     }
   }, [inviteTargetGigster, openGigs])
   const jobSearchResults = useMemo(() => filterAndRankSearchResults(
-    mergeSearchResults(data?.content ?? [], jobCandidateData?.content ?? []),
+    mergeSearchResults(data?.content ?? [], moreGigs, jobCandidateData?.content ?? []),
     searchQuery,
     (job) => [
       job.title,
@@ -749,7 +775,7 @@ setAppsByGig(map)
       ...(job.orderItems?.flatMap((item) => [item.productName, item.notes]) ?? []),
     ],
     jobFallbackData?.content ?? [],
-  ), [data?.content, jobCandidateData?.content, jobFallbackData?.content, searchQuery])
+  ), [data?.content, moreGigs, jobCandidateData?.content, jobFallbackData?.content, searchQuery])
   const jobs = jobSearchResults.items
   const gigsLoading = jobSearchLoading || jobCandidatesLoading ||
     (Boolean(searchQuery) && !['exact', 'closest'].includes(jobSearchResults.mode) && jobFallbackLoading)
@@ -1078,13 +1104,25 @@ setAppsByGig(map)
               <p className="text-sm text-muted-foreground">Try another category or barangay, or post your own.</p>
             </div>
           ) : (
-            <ul className="flex flex-col gap-3 pb-4">
-              {jobs.map((job) => (
-                <li key={job.id}>
-                  <JobCard job={job} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="flex flex-col gap-3 pb-4">
+                {jobs.map((job) => (
+                  <li key={job.id}>
+                    <JobCard job={job} />
+                  </li>
+                ))}
+              </ul>
+              {hasMoreGigs ? (
+                <Button
+                  variant="outline"
+                  className="mx-auto mb-4"
+                  onClick={() => void loadMoreGigs()}
+                  disabled={loadingMoreGigs}
+                >
+                  {loadingMoreGigs ? 'Loading…' : 'Load more gigs'}
+                </Button>
+              ) : null}
+            </>
           )}
         </section>
       ) : tab === 'gigsters' ? (

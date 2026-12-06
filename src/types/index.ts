@@ -821,6 +821,8 @@ export interface SystemSettingsDTO {
   gcashAccountName: string | null
   /** Optional GCash mobile number shown on the top-up screen. */
   gcashMobileNumber: string | null
+  /** GigCoins credited per ₱1 paid through GCash (server-priced, defaults to 1). */
+  gcashGigCoinsPerPhp: number
   /** Manually cropped Display QR image URL configured by the admin (nullable). */
   displayQrUrl: string | null
   updatedAt: string
@@ -837,6 +839,7 @@ export interface UpdateSystemSettingsRequest {
   gcashQrUrl?: string | null
   gcashAccountName?: string | null
   gcashMobileNumber?: string | null
+  gcashGigCoinsPerPhp?: number
   displayQrUrl?: string | null
 }
 

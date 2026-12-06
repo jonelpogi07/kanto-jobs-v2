@@ -172,7 +172,7 @@ export interface KantoApi {
   chat: {
     /** GET /chat/threads — conversations the caller is part of. */
     threads(): Promise<ChatThreadDTO[]>
-    /** GET /chat/threads/{id}/messages?afterId= — also marks the thread as read. */
+    /** GET /chat/threads/{id}/messages?afterId= — newest 200 without afterId; does not mark the thread read. */
     messages(threadId: number, afterId?: number): Promise<ChatMessageDTO[]>
     /** POST /chat/threads/{id}/messages */
     send(threadId: number, req: SendMessageRequest): Promise<ChatMessageDTO>

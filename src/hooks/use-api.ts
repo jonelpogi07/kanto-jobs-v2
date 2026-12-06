@@ -1,8 +1,8 @@
-import useSWR, { useSWRConfig, type Key } from 'swr'
+import useSWR, { unstable_serialize, useSWRConfig, type Key } from 'swr'
 import { useCallback, useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
-import type { CatalogSearchParams, JobSearchParams, SearchNearbyGigstersRequest } from '@/types'
+import type { CatalogSearchParams, ChatMessageDTO, JobSearchParams, SearchNearbyGigstersRequest } from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
 
@@ -117,7 +117,7 @@ export const CHAT_THREADS_KEY = '/chat/threads'
 export function useChatThreads(options?: { refreshInterval?: number }) {
   const { isAuthenticated } = useAuth()
   const { mutate } = useSWRConfig()
-  const baseInterval = options?.refreshInterval ?? 5_000
+  const baseInterval = options?.refreshInterval ?? 15_000
 
   useEffect(() => {
     if (!isAuthenticated) return
@@ -135,14 +135,17 @@ export function useChatThreads(options?: { refreshInterval?: number }) {
   }, [isAuthenticated, mutate])
 
   return useSWR(isAuthenticated ? CHAT_THREADS_KEY : null, () => api.chat.threads(), {
-    refreshInterval: () => (document.hidden ? 30_000 : baseInterval),
+    refreshInterval: () => (document.hidden ? 60_000 : baseInterval),
     revalidateOnFocus: true,
   })
 }
 
-/** Conversation messages. Polls for live updates; the API marks the thread read. */
+/**
+ * Conversation messages. Polls incrementally with `afterId` so a long thread is not
+ * re-downloaded on every tick, and appends only what is new.
+ */
 export function useChatMessages(threadId: number | null) {
-  const { mutate } = useSWRConfig()
+  const { mutate, cache } = useSWRConfig()
   const key = threadId ? ['/chat/threads/:id/messages', threadId] : null
 
   useEffect(() => {
@@ -162,10 +165,23 @@ export function useChatMessages(threadId: number | null) {
     }
   }, [threadId, mutate])
 
-  return useSWR(key, () => api.chat.messages(threadId!), {
-    refreshInterval: () => (document.hidden ? 30_000 : 3_000),
-    revalidateOnFocus: true,
-  })
+  return useSWR(
+    key,
+    async () => {
+      const cached = (key ? cache.get(unstable_serialize(key))?.data : undefined) as ChatMessageDTO[] | undefined
+      const lastId = cached?.length ? cached[cached.length - 1].id : undefined
+      const fresh = await api.chat.messages(threadId!, lastId)
+      if (!cached?.length) return fresh
+      // An id at or below the cached tail means the server sent a full window again.
+      if (fresh.length === 0) return cached
+      if (fresh[0].id <= lastId!) return fresh
+      return [...cached, ...fresh]
+    },
+    {
+      refreshInterval: () => (document.hidden ? 30_000 : 3_000),
+      revalidateOnFocus: true,
+    },
+  )
 }
 
 /** Revalidates every cached query after a write. Small app, so a broad refresh keeps things simple. */
