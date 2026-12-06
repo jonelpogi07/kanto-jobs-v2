@@ -12,6 +12,7 @@ type NumericSettingField =
   | 'newAccountFreeGigCoins'
   | 'standardGigPostCost'
   | 'standardScreeningUnlockCost'
+  | 'minGigRate'
 
 const sanitizeNumber = (value: string | number | undefined) =>
   Math.max(0, Math.floor(Number(value) || 0))
@@ -23,6 +24,7 @@ export function AdminSettingsTab() {
     newAccountFreeGigCoins: '',
     standardGigPostCost: '',
     standardScreeningUnlockCost: '',
+    minGigRate: '',
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -45,6 +47,7 @@ export function AdminSettingsTab() {
           newAccountFreeGigCoins: value.newAccountFreeGigCoins,
           standardGigPostCost: value.standardGigPostCost,
           standardScreeningUnlockCost: value.standardScreeningUnlockCost,
+          minGigRate: value.minGigRate,
           merchantsEnabled: value.merchantsEnabled,
           servicesEnabled: value.servicesEnabled,
           gcashQrUrl: value.gcashQrUrl ?? undefined,
@@ -56,6 +59,7 @@ export function AdminSettingsTab() {
           newAccountFreeGigCoins: String(value.newAccountFreeGigCoins),
           standardGigPostCost: String(value.standardGigPostCost),
           standardScreeningUnlockCost: String(value.standardScreeningUnlockCost),
+          minGigRate: String(value.minGigRate),
         })
         setQrPreview(value.gcashQrUrl ?? null)
         setDisplayQrPreview(value.displayQrUrl ?? null)
@@ -75,6 +79,7 @@ export function AdminSettingsTab() {
         newAccountFreeGigCoins: sanitizeNumber(numberInputs.newAccountFreeGigCoins),
         standardGigPostCost: sanitizeNumber(numberInputs.standardGigPostCost),
         standardScreeningUnlockCost: sanitizeNumber(numberInputs.standardScreeningUnlockCost),
+        minGigRate: sanitizeNumber(numberInputs.minGigRate),
       }
       if (qrPending !== undefined) {
         sanitizedForm.gcashQrUrl = qrPending
@@ -88,6 +93,7 @@ export function AdminSettingsTab() {
         newAccountFreeGigCoins: updated.newAccountFreeGigCoins,
         standardGigPostCost: updated.standardGigPostCost,
         standardScreeningUnlockCost: updated.standardScreeningUnlockCost,
+        minGigRate: updated.minGigRate,
         merchantsEnabled: updated.merchantsEnabled,
         servicesEnabled: updated.servicesEnabled,
         gcashQrUrl: updated.gcashQrUrl ?? undefined,
@@ -98,6 +104,7 @@ export function AdminSettingsTab() {
         newAccountFreeGigCoins: String(updated.newAccountFreeGigCoins),
         standardGigPostCost: String(updated.standardGigPostCost),
         standardScreeningUnlockCost: String(updated.standardScreeningUnlockCost),
+        minGigRate: String(updated.minGigRate),
       })
       setQrPending(undefined)
       setQrPreview(updated.gcashQrUrl ?? null)
@@ -206,6 +213,17 @@ export function AdminSettingsTab() {
               onBlur={() => normalizeNumber('standardScreeningUnlockCost')} />
             <p className="text-xs text-muted-foreground">Default GigCoins charged to unlock applicant screening for regular gigs, and fallback for merchants without a custom screening cost.</p>
           </div>
+        </div>
+      </section>
+      <section className="rounded-2xl border border-border bg-card p-4 space-y-4">
+        <h3 className="text-sm font-semibold">Gig Settings</h3>
+        <div className="max-w-xs space-y-1.5">
+          <Label htmlFor="min-gig-rate">Minimum Gig Rate (₱)</Label>
+          <Input id="min-gig-rate" type="text" inputMode="numeric" min="1" max="1000000"
+            value={numberInputs.minGigRate}
+            onChange={(event) => setNumber('minGigRate', event.target.value)}
+            onBlur={() => normalizeNumber('minGigRate')} />
+          <p className="text-xs text-muted-foreground">Lowest amount a client can set when posting a gig. The rate is required on the Pay &amp; location step.</p>
         </div>
       </section>
       <section className="rounded-2xl border border-border bg-card p-4 space-y-4">

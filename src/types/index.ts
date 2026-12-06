@@ -811,6 +811,8 @@ export interface SystemSettingsDTO {
   newAccountFreeGigCoins: number
   standardGigPostCost: number
   standardScreeningUnlockCost: number
+  /** Minimum peso amount a client may set when posting a gig. */
+  minGigRate: number
   merchantsEnabled: boolean
   servicesEnabled: boolean
   /** GCash QR code image URL configured by the admin (nullable). */
@@ -829,6 +831,7 @@ export interface UpdateSystemSettingsRequest {
   newAccountFreeGigCoins?: number
   standardGigPostCost?: number
   standardScreeningUnlockCost?: number
+  minGigRate?: number
   merchantsEnabled?: boolean
   servicesEnabled?: boolean
   gcashQrUrl?: string | null

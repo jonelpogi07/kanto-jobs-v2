@@ -26,6 +26,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { useRefreshAll } from '@/hooks/use-api'
+import { useSystemSettings } from '@/hooks/use-system-settings'
 import { useAuth } from '@/lib/auth'
 import { RequireAuth } from '@/components/require-auth'
 import { LOCATIONS } from '@/lib/locations'
@@ -84,6 +85,7 @@ export function PostJobModalContent() {
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
   const { user } = useAuth()
+  const { data: systemSettings } = useSystemSettings()
 
   const [currentStep, setCurrentStep] = useState<StepId>('details')
   const [title, setTitle] = useState(draft?.title ?? '')
@@ -138,6 +140,9 @@ export function PostJobModalContent() {
   const autoShowVoiceTutorial = useMemo(() => hasSeenTutorial('post-gig'), [])
 
   const amountNum = amount.trim() === '' ? NaN : Number(amount)
+  // Admin-configurable floor (System Settings → Gig Settings), default ₱20.
+  const minGigAmount = systemSettings?.minGigRate ?? 20
+  const amountRequiredMessage = `Please enter a rate or budget (minimum ₱${minGigAmount}) before continuing.`
 
   const nowManila = new Date()
   const manilaParts = getManilaDateTimeParts(nowManila)
@@ -147,7 +152,7 @@ export function PostJobModalContent() {
   const errors = {
     title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
     category: !category ? 'Pick a category.' : null,
-    amount: Number.isNaN(amountNum) || amountNum < 20 ? 'Enter an amount of at least ₱20.' : null,
+    amount: Number.isNaN(amountNum) || amountNum < minGigAmount ? amountRequiredMessage : null,
     payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
     schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
     pastDate: timing === 'SCHEDULED' && scheduledAt && scheduledAt < minDateTimeLocal ? 'Cannot schedule a gig in the past.' : null,
@@ -364,7 +369,7 @@ export function PostJobModalContent() {
     }
     if (currentStep === 'pay-location') {
       const stepErrors = {
-        amount: Number.isNaN(amountNum) || amountNum < 20 ? 'Enter an amount of at least ₱20.' : null,
+        amount: Number.isNaN(amountNum) || amountNum < minGigAmount ? amountRequiredMessage : null,
         payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
         schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
         pastDate: timing === 'SCHEDULED' && scheduledAt && scheduledAt < minDateTimeLocal ? 'Cannot schedule a gig in the past.' : null,
@@ -388,8 +393,10 @@ export function PostJobModalContent() {
   function goToNextStep() {
     if (!validateCurrentStep()) return
     if (currentStepIndex < STEPS.length - 1) {
-      setCurrentStep(STEPS[currentStepIndex + 1].id)
-      setShowErrors(false)
+      const nextStep = STEPS[currentStepIndex + 1].id
+      setCurrentStep(nextStep)
+      // The rate is required, so its warning shows as soon as the pay step opens.
+      setShowErrors(nextStep === 'pay-location')
     }
   }
 
@@ -449,7 +456,7 @@ export function PostJobModalContent() {
       return title.trim().length >= 5 && Boolean(category)
     }
     if (step === 'pay-location') {
-      const amountValid = !Number.isNaN(amountNum) && amountNum >= 20
+      const amountValid = !Number.isNaN(amountNum) && amountNum >= minGigAmount
       const paymentValid = paymentMethods.length > 0
       const scheduleValid = timing !== 'SCHEDULED' || Boolean(scheduledAt && scheduledAt >= minDateTimeLocal)
       return amountValid && paymentValid && scheduleValid
@@ -466,6 +473,10 @@ export function PostJobModalContent() {
         {errors[key]}
       </p>
     ) : null
+
+  function handleAmountBlur() {
+    if (Number.isNaN(amountNum) || amountNum < minGigAmount) setShowErrors(true)
+  }
 
   function revertToRawVoiceText() {
     if (!rawVoiceDraft) return
@@ -516,6 +527,7 @@ export function PostJobModalContent() {
             setCompensationType={setCompensationType}
             amount={amount}
             setAmount={setAmount}
+            minGigAmount={minGigAmount}
             paymentMethods={paymentMethods}
             togglePayment={togglePayment}
             locationKey={locationKey}
@@ -531,6 +543,7 @@ export function PostJobModalContent() {
             isNegotiable={isNegotiable}
             setIsNegotiable={setIsNegotiable}
             amountRef={amountRef}
+            onAmountBlur={handleAmountBlur}
             paymentRef={paymentRef}
             showErrors={showErrors}
             errors={errors}
@@ -976,6 +989,7 @@ function StepPayLocation({
   setCompensationType,
   amount,
   setAmount,
+  minGigAmount,
   paymentMethods,
   togglePayment,
   locationKey,
@@ -991,6 +1005,7 @@ function StepPayLocation({
   isNegotiable,
   setIsNegotiable,
   amountRef,
+  onAmountBlur,
   paymentRef,
   showErrors,
   errors,
@@ -1001,6 +1016,7 @@ function StepPayLocation({
   setCompensationType: (v: CompensationType) => void
   amount: string
   setAmount: (v: string) => void
+  minGigAmount: number
   paymentMethods: PaymentMethod[]
   togglePayment: (m: PaymentMethod) => void
   locationKey: string
@@ -1016,6 +1032,7 @@ function StepPayLocation({
   isNegotiable: boolean
   setIsNegotiable: (v: boolean) => void
   amountRef: React.RefObject<HTMLInputElement | null>
+  onAmountBlur: () => void
   paymentRef: React.RefObject<HTMLFieldSetElement | null>
   showErrors: boolean
   errors: Record<ErrorKey, string | null>
@@ -1041,7 +1058,7 @@ function StepPayLocation({
           ))}
         </div>
         <Label htmlFor="amount" className="sr-only">
-          Amount in pesos
+          Amount in pesos (required)
         </Label>
         <div className="relative">
           <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-lg font-bold text-muted-foreground">
@@ -1053,8 +1070,12 @@ function StepPayLocation({
             inputMode="numeric"
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            onBlur={onAmountBlur}
             placeholder={compensationType === 'HOURLY' ? '150' : '500'}
-            className="h-12 bg-card pr-16 pl-8 text-lg font-bold"
+            className={cn(
+              'h-12 bg-card pr-16 pl-8 text-lg font-bold',
+              showErrors && errors.amount && 'border-destructive focus-visible:ring-destructive/40',
+            )}
             aria-invalid={showErrors && Boolean(errors.amount)}
             disabled={isFormDisabled}
           />
@@ -1062,7 +1083,10 @@ function StepPayLocation({
             {compensationType === 'HOURLY' ? '/ hour' : 'total'}
           </span>
         </div>
-        {err('amount')}
+        {err('amount') ??
+          (amount === '' ? (
+            <p className="text-xs text-muted-foreground">Required · minimum ₱{minGigAmount}</p>
+          ) : null)}
         <div className="flex items-center justify-between gap-3 pt-1">
           <span id="post-negotiable-label" className="text-sm font-medium">Negotiable rate</span>
           <ToggleSwitch

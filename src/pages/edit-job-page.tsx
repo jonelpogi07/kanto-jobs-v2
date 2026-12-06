@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { useRefreshAll } from '@/hooks/use-api'
+import { useSystemSettings } from '@/hooks/use-system-settings'
 import { LOCATIONS } from '@/lib/locations'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -30,6 +31,7 @@ export function EditJobPage() {
   const jobId = Number(id)
   const navigate = useNavigate()
   const refreshAll = useRefreshAll()
+  const { data: systemSettings } = useSystemSettings()
   const { user, isLoading: authLoading } = useAuth()
 
   const [job, setJob] = useState<JobPostDTO | null>(null)
@@ -109,10 +111,11 @@ export function EditJobPage() {
   if (!job) return null
 
   const amountNum = Number(amount)
+  const minGigAmount = systemSettings?.minGigRate ?? 20
   const errors = {
     title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
     category: !category ? 'Pick a category.' : null,
-    amount: !amountNum || amountNum < 20 ? 'Enter an amount of at least ₱20.' : null,
+    amount: !amountNum || amountNum < minGigAmount ? `Enter an amount of at least ₱${minGigAmount}.` : null,
     payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
     schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
   }
