@@ -25,6 +25,7 @@ import { parseManilaDateTime } from '@/lib/date-time'
 import { api } from '@/services/api'
 import type { ApplicationDTO, ApplicationStatus, ChatThreadDTO, JobPostDTO } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { usePostJobModal } from '@/context/PostJobModalContext'
 
 export function MyGigsPage() {
   const { user } = useAuth()
@@ -88,21 +89,40 @@ function Loading() {
   )
 }
 
-function Empty({ title, body, cta, to }: { title: string; body: string; cta: string; to: string }) {
+function Empty({
+  title,
+  body,
+  cta,
+  to,
+  onClick,
+}: {
+  title: string
+  body: string
+  cta: string
+  to?: string
+  onClick?: () => void
+}) {
   return (
     <div className="mx-4 mt-4 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
       <Inbox className="size-8 text-muted-foreground" aria-hidden="true" />
       <p className="font-semibold">{title}</p>
       <p className="text-sm text-muted-foreground">{body}</p>
-      <Link to={to} className={cn(buttonVariants(), 'mt-2')}>
-        {cta}
-      </Link>
+      {onClick ? (
+        <Button className="mt-2" onClick={onClick}>
+          {cta}
+        </Button>
+      ) : to ? (
+        <Link to={to} className={cn(buttonVariants(), 'mt-2')}>
+          {cta}
+        </Link>
+      ) : null}
     </div>
   )
 }
 
 function PostedTab() {
   const { data, isLoading } = useMyJobs()
+  const { open: openPostJob } = usePostJobModal()
   const { mutate: globalMutate } = useSWRConfig()
   const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'>('ALL')
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
@@ -121,7 +141,7 @@ function PostedTab() {
   if (isLoading) return <Loading />
   const jobs = data?.content ?? []
   if (jobs.length === 0) {
-    return <Empty title="No gigs posted yet" body="Need help with an errand or repair?" cta="Post a gig" to="/post-job" />
+    return <Empty title="No gigs posted yet" body="Need help with an errand or repair?" cta="Post a gig" onClick={() => openPostJob()} />
   }
   const filteredJobs = filter === 'ALL' ? jobs : jobs.filter((j) => j.status === filter)
 

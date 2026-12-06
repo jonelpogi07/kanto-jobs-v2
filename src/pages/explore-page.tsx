@@ -6,7 +6,7 @@ import { CategoryPills, FilterButton, type FeedFilters } from '@/components/expl
 import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { Input } from '@/components/ui/input'
 import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useMerchants, useServiceProviders } from '@/hooks/use-api'
@@ -25,6 +25,7 @@ import { ServiceCard } from '@/components/service/service-card'
 import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { FeatureTutorialModal, VOICE_SEARCH_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
+import { usePostJobModal } from '@/context/PostJobModalContext'
 
 interface VoiceSearchResultLike {
   readonly 0: { transcript: string; isFinal: boolean }
@@ -354,6 +355,7 @@ function CatalogCategoryPills<Category extends string>({
 
 export function ExplorePage() {
   const { user } = useAuth()
+  const { open: openPostJob } = usePostJobModal()
   const { data: systemSettings } = useSystemSettings()
   const [tab, setTab] = useState<ExploreTab>('gigs')
   const activeTabRef = useRef(tab)
@@ -1301,9 +1303,15 @@ setAppsByGig(map)
             {openGigs.length === 0 ? (
               <div className="mt-4 flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
                 <p>You don&apos;t have any open gigs to invite this gigster to.</p>
-                <Link to="/post-job" onClick={() => setInviteTargetGigster(null)} className={cn(buttonVariants(), 'mt-2')}>
+                <Button
+                  className="mt-2"
+                  onClick={() => {
+                    setInviteTargetGigster(null)
+                    openPostJob()
+                  }}
+                >
                   Post a Gig
-                </Link>
+                </Button>
               </div>
             ) : (
               <ul className="mt-4 max-h-60 overflow-y-auto flex flex-col gap-2">
