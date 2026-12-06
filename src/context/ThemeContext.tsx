@@ -4,8 +4,8 @@ export type Theme = 'light' | 'dark'
 
 const STORAGE_KEY = 'kanto-theme'
 const DARK_CLASS = 'dark'
-const THEME_COLOR_LIGHT = '#ffffff'
-const THEME_COLOR_DARK = '#0f172a'
+const THEME_COLOR_LIGHT = '#f7f8fb'
+const THEME_COLOR_DARK = '#0a1020'
 
 interface ThemeContextValue {
   theme: Theme

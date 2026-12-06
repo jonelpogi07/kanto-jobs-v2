@@ -48,19 +48,21 @@ function ThreadList() {
 
   if (isLoading && !threads) {
     return (
-      <div className="flex justify-center py-12" role="status">
+      <div className="flex flex-col items-center justify-center gap-3 py-12" role="status">
         <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
-        <span className="sr-only">Loading conversations</span>
+        <span className="text-xs font-medium text-muted-foreground">Loading conversations…</span>
       </div>
     )
   }
 
   if (!visible.length) {
     return (
-      <div className="mx-4 mt-4 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
-        <MessageCircle className="size-8 text-muted-foreground" aria-hidden="true" />
-        <p className="font-semibold">No conversations yet</p>
-        <p className="text-sm text-muted-foreground">
+      <div className="mx-4 mt-4 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+        <span className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+          <MessageCircle className="size-6" aria-hidden="true" />
+        </span>
+        <p className="text-[15px] font-semibold">No conversations yet</p>
+        <p className="text-sm text-pretty text-muted-foreground">
           Messaging unlocks once a client screens or accepts your pitch.
         </p>
         <Link to="/explore" className="mt-2 text-sm font-semibold text-[var(--accent-ink)] underline-offset-4 hover:underline">
@@ -92,7 +94,7 @@ function ThreadRow({ thread }: { thread: ChatThreadDTO }) {
       className="flex items-start gap-3 border-b border-border px-4 py-3.5 outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary"
     >
       {isSystem ? (
-        <span className="mt-0.5 flex size-11 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+        <span className="mt-0.5 flex size-11 items-center justify-center rounded-full bg-warning-soft text-warning-ink">
           <AlertCircle className="size-5" aria-hidden="true" />
         </span>
       ) : (

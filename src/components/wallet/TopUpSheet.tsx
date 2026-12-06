@@ -145,7 +145,7 @@ export function TopUpSheet() {
   }
 
   function statusPill(status: GigcoinTopupRequestDTO['status']) {
-    return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold leading-4 whitespace-nowrap ${status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : status === 'REJECTED' ? 'bg-destructive/10 text-destructive' : 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300'}`}>{status}</span>
+    return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold leading-4 whitespace-nowrap ${status === 'APPROVED' ? 'bg-success-soft text-success-ink' : status === 'REJECTED' ? 'bg-destructive/10 text-destructive' : 'bg-warning-soft text-warning-ink'}`}>{status}</span>
   }
 
   function scrollToRequests() { requestsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }

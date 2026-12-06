@@ -36,9 +36,9 @@ export function ConfirmDialog({
   const Icon = intent === 'success' ? CheckCircle2 : AlertTriangle
   const iconTone =
     intent === 'destructive'
-      ? 'bg-red-500/10 text-red-600 dark:text-red-400 ring-1 ring-red-500/20'
+      ? 'bg-destructive/10 text-destructive ring-1 ring-destructive/20'
       : intent === 'success'
-        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/20'
+        ? 'bg-success-soft text-success-ink ring-1 ring-success/20'
         : 'bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] dark:text-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/20'
 
   return (
@@ -68,7 +68,7 @@ export function ConfirmDialog({
             variant={intent === 'destructive' ? 'destructive' : 'default'}
             className={cn(
               'h-11 w-full font-bold sm:flex-1 min-h-[44px]',
-              intent === 'success' && 'bg-emerald-600 hover:bg-emerald-700 text-emerald-foreground',
+              intent === 'success' && 'bg-success text-success-foreground hover:bg-success/90',
             )}
             onClick={onConfirm}
             disabled={loading}

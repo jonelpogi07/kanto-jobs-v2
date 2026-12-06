@@ -259,7 +259,7 @@ function ChatConversation() {
               <span className="sr-only">Back to inbox</span>
             </Button>
             {isSystemThread ? (
-              <span className="flex size-9 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+              <span className="flex size-9 items-center justify-center rounded-full bg-warning-soft text-warning-ink">
                 <AlertCircle className="size-5" aria-hidden="true" />
               </span>
             ) : (
@@ -271,7 +271,7 @@ function ChatConversation() {
                     {thread.otherUser.phoneVerified ? 'Phone verified' : 'KantoJobs member'}
                   </p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[10px] font-bold text-success-ink">
                   <span className="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true" />
                   Live
                 </span>
@@ -284,7 +284,7 @@ function ChatConversation() {
                 size="icon-sm"
                 aria-label="Quick Report"
                 title="Quick Report"
-                className="shrink-0 text-amber-700 hover:bg-amber-50 hover:text-amber-900 dark:text-amber-300 dark:hover:bg-amber-900/30"
+                className="shrink-0 text-warning-ink hover:bg-warning-soft"
                 onClick={() => setReportOpen(true)}
               >
                 <ShieldAlert aria-hidden="true" />
@@ -307,10 +307,10 @@ function ChatConversation() {
           <div
             role="note"
             aria-label="Safety and privacy notice"
-            className="mx-4 mb-3 rounded-2xl border border-amber-200/80 bg-amber-50 px-3 py-2.5 text-xs text-slate-700 shadow-sm dark:border-amber-900/40 dark:bg-slate-900 dark:text-slate-200"
+            className="mx-4 mb-3 rounded-2xl border border-warning-border bg-warning-soft px-3 py-2.5 text-xs text-foreground shadow-card"
           >
             <div className="flex items-start gap-2">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="leading-relaxed">
                   {isAccepted
@@ -318,7 +318,7 @@ function ChatConversation() {
                     : 'Safety tip: Keep chats here for now. Once a gig is accepted, Kanto-Jobs automatically shares your contact details with your match—any personal info shared before acceptance is at your own discretion.'}
                 </p>
                 {!isAccepted ? (
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                     Personal information you choose to share before acceptance is outside Kanto-Jobs&apos; responsibility.
                   </p>
                 ) : null}
@@ -328,7 +328,7 @@ function ChatConversation() {
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Dismiss safety notice"
-                className="-mr-1 -mt-1 shrink-0 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                className="-mr-1 -mt-1 shrink-0 text-muted-foreground hover:text-foreground"
                 onClick={() =>
                   setDismissedSafetyNoticeKeys((current) => new Set(current).add(safetyNoticeKey))
                 }
@@ -342,7 +342,7 @@ function ChatConversation() {
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         {isLocked && !isSystemThread ? (
-          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-200">
+          <div className="mb-4 rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
             {thread.applicationStatus === 'INVITED'
               ? 'Review this invitation in My Gigs to accept or decline it.'
               : user && user.id === thread.posterId
@@ -492,11 +492,11 @@ function QuickReportSheet({
     <Sheet open={open} onOpenChange={(nextOpen) => !loading && onOpenChange(nextOpen)}>
       <SheetContent
         side="top"
-        className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto border-x border-amber-200 bg-amber-50 pt-[max(1rem,env(safe-area-inset-top))] dark:border-amber-900/50 dark:bg-slate-950"
+        className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto border-x border-warning-border bg-warning-soft pt-[max(1rem,env(safe-area-inset-top))] dark:bg-surface-sunken"
       >
         <SheetHeader>
-          <SheetTitle className="text-amber-950 dark:text-amber-100">Report this conversation</SheetTitle>
-          <SheetDescription className="text-slate-600 dark:text-slate-300">
+          <SheetTitle className="text-foreground">Report this conversation</SheetTitle>
+          <SheetDescription className="text-muted-foreground">
             Choose the reason that best fits. We&apos;ll include a recent text-only excerpt for review.
           </SheetDescription>
         </SheetHeader>
@@ -506,7 +506,7 @@ function QuickReportSheet({
             {CHAT_REPORT_REASONS.map((option) => (
               <label
                 key={option}
-                className="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200/80 bg-white/80 px-3 py-2.5 text-sm text-slate-800 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-100/80 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:has-[:checked]:border-amber-500 dark:has-[:checked]:bg-amber-950/40"
+                className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground has-[:checked]:border-warning has-[:checked]:bg-warning-soft"
               >
                 <input
                   type="radio"
@@ -514,7 +514,7 @@ function QuickReportSheet({
                   value={option}
                   checked={reason === option}
                   onChange={() => setReason(option)}
-                  className="mt-0.5 accent-amber-700"
+                  className="mt-0.5 accent-[var(--warning)]"
                 />
                 <span>{option}</span>
               </label>
@@ -534,7 +534,7 @@ function QuickReportSheet({
               }}
               showCount={false}
               placeholder="Add any context that may help our review."
-              className="min-h-20 max-h-40 resize-none overflow-y-auto rounded-xl border-amber-200 bg-white/80 dark:border-slate-700 dark:bg-slate-900"
+              className="min-h-20 max-h-40 resize-y overflow-y-auto rounded-xl border-border bg-card"
             />
             <span className="text-right text-[11px] text-muted-foreground">{details.length}/500</span>
           </div>
@@ -542,7 +542,7 @@ function QuickReportSheet({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-amber-700 text-white hover:bg-amber-800" disabled={loading || !reason}>
+            <Button type="submit" className="bg-destructive text-white hover:bg-destructive/90" disabled={loading || !reason}>
               {loading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ShieldAlert aria-hidden="true" />}
               Submit Report
             </Button>
@@ -626,22 +626,22 @@ function ReportNotice({
     windowStatus === 'open'
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm shadow-sm dark:border-amber-900/30 dark:bg-amber-900/20">
+    <div className="flex flex-col gap-1.5 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-3 text-sm shadow-card">
        <div className="flex items-start gap-2">
-         <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+         <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
          <div className="min-w-0 flex-1">
-           <span className="mb-1 inline-flex items-center rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">System Notification</span>
+                       <span className="mb-1 inline-flex items-center rounded-full bg-warning/20 px-2 py-0.5 text-[10px] font-bold text-warning-ink">System Notification</span>
            <p className="font-semibold leading-snug">{message.body}</p>
-          <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+          <p className="mt-1 text-xs text-warning-ink">
             <span className="font-bold">Reported by:</span> {reporterRole} &nbsp;·&nbsp;
             <span className="font-bold">Gig:</span> {thread.jobTitle}
           </p>
           {(data.note as string) && (
-            <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+            <p className="mt-1 text-xs text-warning-ink">
               <span className="font-bold">Note:</span> {String(data.note)}
             </p>
           )}
-          <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+          <p className="mt-1 text-xs text-warning-ink">
             <span className="font-bold">Status:</span>{' '}
             {status === 'REFUNDED'
               ? 'Refunded'
@@ -659,11 +659,11 @@ function ReportNotice({
         </div>
       </div>
        {canAppeal ? (
-         <Button onClick={() => onAppeal(Number(data.reportId))} className="mt-2 h-9 rounded-lg bg-amber-600 hover:bg-amber-700 text-amber-50 text-xs font-bold px-3">
+                   <Button onClick={() => onAppeal(Number(data.reportId))} className="mt-2 h-9 rounded-lg bg-foreground px-3 text-xs font-bold text-background hover:bg-foreground/90">
            Appeal
          </Button>
        ) : appealUnderReview ? (
-         <span className="mt-2 inline-flex items-center rounded-lg bg-amber-200 px-3 py-1.5 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                   <span className="mt-2 inline-flex items-center rounded-lg bg-warning/20 px-3 py-1.5 text-xs font-bold text-warning-ink">
            {me === Number(data.targetUserId)
              ? '✓ Appeal Submitted — Under Review'
              : `${reporterRole === 'Client' ? 'Gigster' : 'Client'} Appealed — Under Review${reporterRole === 'Client' ? ' (Refund on Hold)' : ''}`}
@@ -683,14 +683,14 @@ function AppealNotice({ message }: { message: ChatMessageDTO }) {
       ? 'Rejected — Denied'
       : 'Under Review'
   return (
-    <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-3 text-sm shadow-sm dark:border-blue-900/30 dark:bg-blue-900/20">
+    <div className="rounded-xl border border-info-border bg-info-soft px-3.5 py-3 text-sm shadow-card">
       <p className="font-semibold leading-snug">{message.body}</p>
       {(data.reason as string) && (
-        <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">
+        <p className="mt-1 text-xs text-info-ink">
           <span className="font-bold">Reason:</span> {String(data.reason)}
         </p>
       )}
-      <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">
+      <p className="mt-1 text-xs text-info-ink">
         <span className="font-bold">Status:</span> {statusLabel}
       </p>
     </div>

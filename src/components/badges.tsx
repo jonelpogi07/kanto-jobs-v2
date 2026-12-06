@@ -32,8 +32,8 @@ export function UrgencyBadge({ timing, className }: { timing: JobTiming; classNa
 
 const PAYMENT_STYLES: Record<PaymentMethod, string> = {
   CASH: 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)] dark:border-[var(--accent-border)] dark:bg-[var(--accent-soft)] dark:text-[var(--accent-ink)]',
-  GCASH: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-900/20 dark:text-blue-400',
-  MAYA: 'border-emerald-200 bg-white text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-900/20 dark:text-emerald-400',
+  GCASH: 'border-info-border bg-info-soft text-info-ink',
+  MAYA: 'border-success/25 bg-success-soft text-success-ink',
 }
 
 export function PaymentPill({ method }: { method: PaymentMethod }) {
@@ -43,7 +43,7 @@ export function PaymentPill({ method }: { method: PaymentMethod }) {
 export function VerifiedBadge({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
-      <BadgeCheck className="size-4 shrink-0 fill-success text-white" aria-label="Phone verified" role="img" />
+      <BadgeCheck className="size-4 shrink-0 fill-success text-background" aria-label="Phone verified" role="img" />
     )
   }
   return (
@@ -56,7 +56,7 @@ export function VerifiedBadge({ compact = false }: { compact?: boolean }) {
 
 const JOB_STATUS_STYLES: Record<JobStatus, string> = {
   OPEN: 'bg-primary-soft text-[var(--accent-ink)]',
-  IN_PROGRESS: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
+  IN_PROGRESS: 'bg-info-soft text-info-ink',
   COMPLETED: 'bg-primary-soft text-[var(--accent-ink)]',
   CANCELLED: 'bg-secondary text-muted-foreground',
 }
@@ -68,8 +68,8 @@ export function JobStatusBadge({ status }: { status: JobStatus }) {
 const APP_STATUS_STYLES: Record<ApplicationStatus, string> = {
   INVITED: 'bg-primary-soft text-[var(--accent-ink)]',
   PENDING: 'bg-secondary text-foreground',
-  SCREENING: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
-  ACCEPTED: 'bg-success text-white',
+  SCREENING: 'bg-info-soft text-info-ink',
+  ACCEPTED: 'bg-success-soft text-success-ink',
   REJECTED: 'bg-secondary text-muted-foreground',
   CANCELLED: 'bg-secondary text-muted-foreground',
 }

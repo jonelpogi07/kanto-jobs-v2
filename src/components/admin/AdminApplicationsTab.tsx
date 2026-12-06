@@ -23,10 +23,10 @@ const formatApplicationTimestamp = (value: string | null | undefined) =>
 
 const APPLICATION_BADGE_STYLES: Record<ApplicationStatus, string> = {
   INVITED: 'bg-primary-soft text-[var(--accent-ink)]',
-  PENDING: 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300',
-  SCREENING: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
-  ACCEPTED: 'bg-success-soft text-emerald-700 dark:text-emerald-300',
-  REJECTED: 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300',
+  PENDING: 'bg-warning-soft text-warning-ink',
+  SCREENING: 'bg-info-soft text-info-ink',
+  ACCEPTED: 'bg-success-soft text-success-ink',
+  REJECTED: 'bg-destructive/10 text-destructive',
   CANCELLED: 'bg-secondary text-muted-foreground',
 }
 
@@ -246,7 +246,7 @@ export function AdminApplicationsTab({
                   <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Gig rate</p>
-                      <p className="text-sm font-bold text-success dark:text-emerald-400">{rate}</p>
+                      <p className="text-sm font-bold text-success-ink">{rate}</p>
                     </div>
                     {application.gigStatus ? (
                       <div>

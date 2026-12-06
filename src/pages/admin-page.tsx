@@ -12,6 +12,9 @@ import type { AdminGigsShortcut, AdminUsersShortcut, ApplicationStatus, ReportSt
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab'
 
+const ADMIN_TAB_TRIGGER =
+  'h-full shrink-0 whitespace-nowrap rounded-full px-3 text-[11px] font-semibold text-muted-foreground transition-colors sm:text-xs data-active:bg-card data-active:text-foreground data-active:shadow-card dark:data-active:bg-card dark:data-active:text-foreground'
+
 export function AdminPage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [usersFilters, setUsersFilters] = useState<AdminUsersFilterState>({
@@ -71,36 +74,38 @@ export function AdminPage() {
         }
       />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-0">
-        <div className="overflow-x-auto no-scrollbar px-4 pt-1.5">
-          <TabsList className="flex h-10 w-max min-w-full justify-start gap-1">
-            <TabsTrigger value="overview" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Overview
-            </TabsTrigger>
-            <TabsTrigger value="disputes" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Disputes
-            </TabsTrigger>
-            <TabsTrigger value="gigs" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Gigs
-            </TabsTrigger>
-            <TabsTrigger value="applications" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Applications
-            </TabsTrigger>
-            <TabsTrigger value="users" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Users
-            </TabsTrigger>
-            <TabsTrigger value="topups" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Top-Ups
-            </TabsTrigger>
-            <TabsTrigger value="merchants" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Merchants
-            </TabsTrigger>
-            <TabsTrigger value="services" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Services
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="h-full shrink-0 whitespace-nowrap px-2 text-[11px] font-semibold sm:text-xs">
-              Settings
-            </TabsTrigger>
-          </TabsList>
+        <div className="border-b border-border/70 pb-2">
+          <div className="no-scrollbar overflow-x-auto px-4 pt-2">
+            <TabsList className="flex h-9 w-max min-w-full justify-start gap-0.5 rounded-full bg-muted/80 p-1">
+              <TabsTrigger value="overview" className={ADMIN_TAB_TRIGGER}>
+                Overview
+              </TabsTrigger>
+              <TabsTrigger value="disputes" className={ADMIN_TAB_TRIGGER}>
+                Disputes
+              </TabsTrigger>
+              <TabsTrigger value="gigs" className={ADMIN_TAB_TRIGGER}>
+                Gigs
+              </TabsTrigger>
+              <TabsTrigger value="applications" className={ADMIN_TAB_TRIGGER}>
+                Applications
+              </TabsTrigger>
+              <TabsTrigger value="users" className={ADMIN_TAB_TRIGGER}>
+                Users
+              </TabsTrigger>
+              <TabsTrigger value="topups" className={ADMIN_TAB_TRIGGER}>
+                Top-Ups
+              </TabsTrigger>
+              <TabsTrigger value="merchants" className={ADMIN_TAB_TRIGGER}>
+                Merchants
+              </TabsTrigger>
+              <TabsTrigger value="services" className={ADMIN_TAB_TRIGGER}>
+                Services
+              </TabsTrigger>
+              <TabsTrigger value="settings" className={ADMIN_TAB_TRIGGER}>
+                Settings
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </div>
         <TabsContent value="overview">
           <AdminOverviewTab

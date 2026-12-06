@@ -94,7 +94,7 @@ function EvidenceList({ evidences, onPreview }: { evidences: AppealEvidence[]; o
         const hasPreview = Boolean(file.url)
         const content = (
           <>
-            <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-200 bg-white/70 text-[10px] font-semibold text-amber-700 dark:border-amber-800/50 dark:bg-slate-950/50 dark:text-amber-200">
+            <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-warning-border bg-warning-soft text-[10px] font-semibold text-warning-ink">
               {isImg && hasPreview ? (
                 <img
                   src={file.url}
@@ -111,14 +111,14 @@ function EvidenceList({ evidences, onPreview }: { evidences: AppealEvidence[]; o
           </>
         )
         const baseClass =
-          'flex w-full min-w-0 items-center gap-2 rounded-xl border border-amber-200 bg-white/60 p-2 dark:border-amber-800/50 dark:bg-slate-950/40'
+          'flex w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-card p-2'
         return hasPreview ? (
           <a
             key={file.id}
             href={file.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(baseClass, 'transition hover:border-amber-300 hover:bg-white/80 dark:hover:border-amber-700/60 dark:hover:bg-slate-950/60')}
+            className={cn(baseClass, 'transition hover:border-border-strong hover:bg-surface-sunken')}
             onClick={(event) => {
               event.preventDefault()
               onPreview(file, index)
@@ -568,7 +568,7 @@ return (
                 {detail.note ? <p className="break-words">{detail.note}</p> : null}
                 <div>
                   <p className="mb-1 text-[11px] font-bold uppercase tracking-wide">Captured chat excerpt</p>
-                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-white/70 p-2 text-xs dark:bg-slate-950/60">
+                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-surface-sunken p-2 text-xs">
                     {detail.chatSnapshot || 'No text messages were available when this report was filed.'}
                   </pre>
                 </div>
@@ -576,26 +576,26 @@ return (
             ) : null}
 
             {detail && (detail.appealReason || detail.appealedAt) ? (
-              <div className="min-w-0 space-y-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-200">
+              <div className="min-w-0 space-y-2.5 rounded-2xl border border-warning-border bg-warning-soft p-4 text-sm text-foreground">
                 <div className="flex min-w-0 items-center justify-between gap-2">
                   <StatusPill label="Appeal filed" tone="amber" className="pl-0" />
                   {detail.appealedAt ? (
-                    <span className="min-w-0 truncate text-xs text-amber-700 dark:text-amber-300/80">
+                    <span className="min-w-0 truncate text-xs text-warning-ink">
                       {formatManilaDateTime(detail.appealedAt, { dateStyle: 'medium', timeStyle: 'short' })}
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300/80">Details</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-warning-ink">Details</p>
                 <div className="min-w-0 space-y-1">
-                  <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">Reason:</span>
+                  <span className="text-xs font-semibold text-warning-ink">Reason:</span>
                   <p className="min-w-0 break-words leading-relaxed">{detail.appealReason || 'None provided'}</p>
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">Evidences:</span>
+                  <span className="text-xs font-semibold text-warning-ink">Evidences:</span>
                   {detail.appealEvidences && detail.appealEvidences.length > 0 ? (
                     <EvidenceList evidences={detail.appealEvidences} onPreview={handlePreview} />
                   ) : (
-                    <p className="min-w-0 break-words text-xs italic text-amber-700/80 dark:text-amber-300/70">None provided</p>
+                    <p className="min-w-0 break-words text-xs italic text-warning-ink/80">None provided</p>
                   )}
                 </div>
               </div>

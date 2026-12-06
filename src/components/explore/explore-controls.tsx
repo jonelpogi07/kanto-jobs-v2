@@ -32,10 +32,10 @@ export function CategoryPills({
             aria-pressed={active}
             onClick={() => onChange(key)}
             className={cn(
-              'h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus:outline-none',
+              'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               active
-                ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
-                : 'border-border bg-card text-foreground hover:border-foreground/30',
+                ? 'border-foreground bg-foreground text-background shadow-card'
+                : 'border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground',
             )}
           >
             {label}
@@ -266,7 +266,7 @@ export function FilterButton({
                             'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                             active
                               ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:border-[var(--accent-border)] dark:text-[var(--accent-ink)] font-medium'
-                              : 'bg-white border-gray-200 text-gray-800',
+                              : 'border-border bg-card text-foreground',
                           )}
                         >
                           {label}
@@ -308,7 +308,7 @@ export function FilterButton({
                             'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                             active
                               ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:border-[var(--accent-border)] dark:text-[var(--accent-ink)] font-medium'
-                              : 'bg-white border-gray-200 text-gray-800',
+                              : 'border-border bg-card text-foreground',
                           )}
                         >
                           {label}
@@ -319,7 +319,7 @@ export function FilterButton({
 <div className="flex items-center justify-between gap-3">
                         <div className="flex flex-col">
                           <span id="negotiable-filter-label" className="text-sm font-medium text-foreground">Negotiable rate</span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400">Show only gigs open to counter-offers</span>
+                          <span className="text-xs text-muted-foreground">Show only gigs open to counter-offers</span>
                         </div>
                         <ToggleSwitch
                           aria-labelledby="negotiable-filter-label"
@@ -406,7 +406,7 @@ export function FilterButton({
                         'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                         active
                           ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)] dark:bg-[var(--accent-soft)] dark:border-[var(--accent-border)] dark:text-[var(--accent-ink)] font-medium'
-                          : 'bg-white border-gray-200 text-gray-800',
+                          : 'border-border bg-card text-foreground',
                       )}
                     >
                       {RATE_TYPE_LABELS[value]}

@@ -328,7 +328,7 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="font-bold text-success dark:text-emerald-400">{formatPay(job.amount, job.compensationType)}</span>
+          <span className="font-bold text-success-ink">{formatPay(job.amount, job.compensationType)}</span>
           {job.isNegotiable && <NegotiableBadge />}
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3" aria-hidden="true" />
@@ -449,7 +449,7 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
               </Button>
               <div className="text-xs leading-relaxed">
                 {!hasApplicants ? (
-                  <p className="text-success dark:text-emerald-400">
+                  <p className="text-success-ink">
                     {isDirectService
                       ? 'This direct service booking was charged at posting; its booking terms still apply.'
                       : 'This gig was free to post; there is no unfilled-posting refund.'}
@@ -459,7 +459,7 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
                     Direct service bookings are paid at posting and do not use applicant screening.
                   </p>
                 ) : job.isScreened ? (
-                  <p className="text-amber-700 dark:text-amber-300 font-medium">
+                  <p className="text-warning-ink font-medium">
                     Screening has been unlocked for this gig. The screening fee is not refunded on cancellation.
                   </p>
                 ) : (
@@ -926,7 +926,7 @@ function AppliedTab() {
                     <UserAvatar user={app.job.poster} className="size-5 text-[9px]" />
                     <span className="truncate">{app.job.poster?.fullName ?? 'Client'}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-bold text-success dark:text-emerald-400">{formatPay(app.job.amount, app.job.compensationType)}</span>
+                    <span className="font-bold text-success-ink">{formatPay(app.job.amount, app.job.compensationType)}</span>
                   </div>
                 </>
               ) : null}
@@ -935,7 +935,7 @@ function AppliedTab() {
               ) : null}
                {(app.status === 'SCREENING' || app.status === 'ACCEPTED') && app.posterContact && app.job ? (
                  app.job.status === 'COMPLETED' ? (
-                   <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                   <p className="flex items-center gap-1.5 text-sm font-semibold text-success-ink">
                      <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden="true" />
                      Gig completed. Great work!
                    </p>
@@ -944,7 +944,7 @@ function AppliedTab() {
                  )
                ) : app.status === 'INVITED' ? (
                  <>
-                   <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-300">
+                   <p className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
                      The client invited you to join this gig.
                    </p>
                    <p className="text-xs text-muted-foreground">Accept the invitation to take the gig and unlock verified contact details.</p>

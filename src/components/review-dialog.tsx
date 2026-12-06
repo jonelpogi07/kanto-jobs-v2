@@ -80,7 +80,7 @@ export function ReviewDialog({
 
         <DialogFooter>
           <Button
-            className="h-11 w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-emerald-foreground"
+            className="h-11 min-h-[44px] w-full bg-success text-success-foreground hover:bg-success/90"
             disabled={rating === 0 || submitting}
             onClick={submit}
           >

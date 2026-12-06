@@ -130,7 +130,7 @@ export function JobDetailsPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur">
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl">
         <div className="flex min-w-0 items-center gap-2">
           <Button variant="ghost" size="icon-lg" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/explore'))} aria-label="Back">
             <ArrowLeft aria-hidden="true" />
@@ -290,7 +290,7 @@ export function JobDetailsPage() {
             </div>
             <p className="text-sm text-muted-foreground italic">{`"${myApplication.pitch}"`}</p>
             {myApplication.status === 'INVITED' ? (
-              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-300">
+              <p className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
                 The client invited you to join this gig.
               </p>
             ) : null}

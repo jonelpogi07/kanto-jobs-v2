@@ -38,7 +38,7 @@ export function MerchantCard({ merchant }: { merchant: MerchantDTO }) {
           <span className="shrink-0">{merchant.prepTimeMin}–{merchant.prepTimeMax} min</span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className={cn('font-bold', merchant.isOpen ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>
+          <span className={cn('font-bold', merchant.isOpen ? 'text-success-ink' : 'text-muted-foreground')}>
             {merchant.isOpen ? 'OPEN' : 'CLOSED'}
           </span>
           <span className="font-semibold">Runner fee set by client</span>

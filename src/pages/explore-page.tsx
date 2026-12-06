@@ -315,10 +315,10 @@ function CatalogCategoryPills<Category extends string>({
         aria-pressed={selectedValues.length === 0}
         onClick={() => onChange(multi ? [] : undefined)}
         className={cn(
-          'h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus:outline-none',
+          'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
           selectedValues.length === 0
-            ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
-            : 'border-border bg-card text-foreground hover:border-foreground/30',
+            ? 'border-foreground bg-foreground text-background shadow-card'
+            : 'border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground',
         )}
       >
         All
@@ -339,10 +339,10 @@ function CatalogCategoryPills<Category extends string>({
             }
           }}
           className={cn(
-            'h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus:outline-none',
+            'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
             isSelected(category)
-              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
-              : 'border-border bg-card text-foreground hover:border-foreground/30',
+              ? 'border-foreground bg-foreground text-background shadow-card'
+              : 'border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground',
           )}
         >
           {labels[category]}
@@ -849,7 +849,7 @@ setAppsByGig(map)
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex flex-col gap-2.5 border-b border-border bg-background/95 px-4 pb-3 backdrop-blur">
+      <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border/80 bg-background/85 px-4 pb-3 backdrop-blur-xl">
         <div className="flex h-16 shrink-0 items-center justify-between gap-2">
           <Link
             to="/explore"
@@ -1015,13 +1015,18 @@ setAppsByGig(map)
             onChange={(value) => setServiceCategory(Array.isArray(value) ? value[0] : value)}
           />
         )}
-        <div className="flex rounded-full bg-muted p-1">
+        <div className="flex gap-1 rounded-full bg-muted/80 p-1">
           {exploreTabs.map(({ id, label, Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => selectExploreTab(id)}
-              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-1.5 text-[10px] font-bold transition sm:text-xs ${tab === id ? 'bg-background shadow' : 'text-muted-foreground'}`}
+              className={cn(
+                'flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-1.5 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs',
+                tab === id
+                  ? 'bg-card text-foreground shadow-card'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
               aria-pressed={tab === id}
             >
               <Icon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -1032,9 +1037,9 @@ setAppsByGig(map)
       </header>
 
       {tab === 'gigs' ? (
-        <section aria-labelledby="feed-heading" className="flex flex-col gap-3 px-4 pt-4">
+        <section aria-labelledby="feed-heading" className="flex flex-col gap-3 px-4 pt-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="feed-heading" className="text-base font-extrabold whitespace-nowrap shrink-0">
+            <h2 id="feed-heading" className="shrink-0 text-[15px] font-bold whitespace-nowrap tracking-tight">
               {gigsLoading
                 ? 'Finding gigs...'
                 : jobs.length === 1
@@ -1334,7 +1339,7 @@ setAppsByGig(map)
                           <div className="min-w-0">
                             <p className="font-semibold truncate">{gig.title}</p>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                              <span className="font-bold text-success dark:text-emerald-400">{formatPay(gig.amount, gig.compensationType)}</span>
+                              <span className="font-bold text-success-ink">{formatPay(gig.amount, gig.compensationType)}</span>
                               <UrgencyBadge timing={gig.timing} />
                               <span>{gig.barangay}, {gig.city.split(',')[0]}</span>
                               <span>{formatSchedule(gig)}</span>

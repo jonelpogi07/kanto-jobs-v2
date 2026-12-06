@@ -51,7 +51,7 @@ function AppShellInner() {
     <div className="min-h-dvh overflow-x-hidden bg-background sm:py-6">
       <div
         className={cn(
-          'relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-background sm:h-[calc(100dvh-3rem)] sm:rounded-[2rem] sm:border sm:border-border sm:shadow-xl',
+          'relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-background sm:h-[calc(100dvh-3rem)] sm:rounded-[2rem] sm:border sm:border-border sm:shadow-float',
           isAdminRoute && 'md:max-w-7xl',
         )}
       >
@@ -180,7 +180,7 @@ function BottomNav() {
     return (
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)] overflow-visible sm:absolute"
+        className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border/80 bg-card/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] overflow-visible sm:absolute"
       >
         <ul className="grid grid-cols-3 items-end">
           {ADMIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -198,8 +198,8 @@ function BottomNav() {
                   <>
                     <span
                       className={cn(
-                        'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                        isActive && 'bg-primary-soft',
+                        'relative flex h-8 w-12 items-center justify-center rounded-full transition-all',
+                        isActive && 'bg-primary-soft ring-1 ring-inset ring-[var(--accent-border)]',
                       )}
                     >
                       <Icon className="size-5" aria-hidden="true" strokeWidth={isActive ? 2.4 : 2} />
@@ -228,7 +228,7 @@ function BottomNav() {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)] overflow-visible sm:absolute"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border/80 bg-card/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] overflow-visible sm:absolute"
     >
       <ul className="grid grid-cols-5 items-end">
         {orderedItems.map(({ to, label, icon: Icon, isCenter }) => (
@@ -246,7 +246,7 @@ function BottomNav() {
               >
                 <span
                   className={cn(
-                    'relative z-10 flex shrink-0 h-13 w-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-white dark:ring-slate-900 transition-all duration-200',
+                    'relative z-10 flex shrink-0 h-13 w-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-raised ring-4 ring-background transition-all duration-200',
                   )}
                 >
                   <Icon className="size-7 stroke-2" aria-hidden="true" />
@@ -267,8 +267,8 @@ function BottomNav() {
                   <>
                     <span
                       className={cn(
-                        'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                        isActive && 'bg-primary-soft',
+                        'relative flex h-8 w-12 items-center justify-center rounded-full transition-all',
+                        isActive && 'bg-primary-soft ring-1 ring-inset ring-[var(--accent-border)]',
                       )}
                     >
                       <Icon className="size-5" aria-hidden="true" strokeWidth={isActive ? 2.4 : 2} />
@@ -292,11 +292,14 @@ function BottomNav() {
 
 export function PageHeader({ title, action, className }: { title: string; action?: React.ReactNode; className?: string }) {
   return (
-    <header className={cn('sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur', className)}>
-      <h1 className="truncate text-lg font-extrabold text-foreground">{title}</h1>
-      <div className="flex shrink-0 items-center gap-2">
-        {action}
-      </div>
+    <header
+      className={cn(
+        'sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl',
+        className,
+      )}
+    >
+      <h1 className="min-w-0 truncate text-[17px] leading-tight font-bold text-foreground sm:text-lg">{title}</h1>
+      {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
     </header>
   )
 }

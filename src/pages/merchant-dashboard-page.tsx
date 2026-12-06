@@ -418,7 +418,7 @@ export function MerchantDashboardPage() {
                               </Button>
                               <Button
                                 variant="destructive"
-                                className="min-h-[36px] px-3 gap-1.5 text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 border-red-200 dark:border-red-900"
+                                className="min-h-[36px] gap-1.5 border-destructive/25 bg-destructive/10 px-3 text-destructive hover:bg-destructive/20"
                                 aria-label={`Delete ${product.name}`}
                                 onClick={() => void deleteProduct(product)}
                               >

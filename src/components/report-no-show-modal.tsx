@@ -97,14 +97,14 @@ export function ReportNoShowModal({
             autoResize()
           }}
         />
-        <div className={`mt-1 text-right text-xs ${note.length >= MAX_NOTE_LENGTH ? 'text-red-500' : note.length >= MAX_NOTE_LENGTH * 0.9 ? 'text-amber-500' : 'text-muted-foreground'}`}>
+        <div className={`mt-1 text-right text-xs ${note.length >= MAX_NOTE_LENGTH ? 'text-destructive' : note.length >= MAX_NOTE_LENGTH * 0.9 ? 'text-warning' : 'text-muted-foreground'}`}>
           {note.length}/{MAX_NOTE_LENGTH}
         </div>
         <DialogFooter className="mt-4 flex-row gap-2">
           <Button variant="outline" className="flex-1 min-h-[44px]" onClick={() => onOpenChange(false)} disabled={loading}>
             Cancel
           </Button>
-          <Button className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 text-red-foreground" onClick={submit} disabled={loading}>
+          <Button className="min-h-[44px] flex-1 bg-destructive text-white hover:bg-destructive/90" onClick={submit} disabled={loading}>
             {loading ? 'Submitting...' : 'Submit'}
           </Button>
         </DialogFooter>

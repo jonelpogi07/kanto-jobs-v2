@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, MapPin, AlertCircle } from 'lucide-react'
+import { ArrowDown, ArrowUp, CheckCircle2, ChevronDown, MapPin, AlertCircle } from 'lucide-react'
 import { AdminFiltersSheet } from '@/components/admin/AdminFiltersSheet'
 import { AdminDateRangeFilter, DEFAULT_ADMIN_DATE_RANGE } from '@/components/admin/AdminDateRangeFilter'
 import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE } from '@/components/admin/AdminTimeRangeFilter'
@@ -43,6 +43,7 @@ export function AdminOverviewTab({
   const [filteredError, setFilteredError] = useState<Error | null>(null)
   const [sortKey, setSortKey] = useState<SortKey>('userCount')
   const [sortAsc, setSortAsc] = useState(false)
+  const [openSection, setOpenSection] = useState<string | null>(null)
   const isAllTime = dateRange.preset === 'ALL_TIME' && timeRange.preset === 'ALL_DAY'
   const data = isAllTime ? allTimeData : filteredData
   const isLoading = isAllTime ? allTimeLoading : filteredLoading
@@ -112,6 +113,17 @@ export function AdminOverviewTab({
     return rows
   }, [data, sortKey, sortAsc])
 
+  const attentionItems = useMemo(() => {
+    const items: Array<{ label: string; count: number; action: () => void; variant: 'destructive' | 'warning' | 'default' }> = [
+      { label: 'Pending Top-Ups', count: 0, action: () => onSelectUsersFilter('GIGCOINS'), variant: 'warning' },
+      { label: 'Open Reports', count: data?.openReportsCount ?? 0, action: () => onSelectReportStatus('PENDING'), variant: 'destructive' },
+      { label: 'Pending Appeals', count: data?.pendingAppealsCount ?? 0, action: () => onSelectReportStatus('APPEALED'), variant: 'warning' },
+      { label: 'Merchants Pending Review', count: data?.pendingMerchants ?? 0, action: () => onSelectGigsFilter('TOTAL'), variant: 'warning' },
+      { label: 'Providers Pending Review', count: data?.pendingServiceProviders ?? 0, action: () => onSelectGigsFilter('TOTAL'), variant: 'warning' },
+    ]
+    return items.filter((item) => item.count > 0)
+  }, [data, onSelectUsersFilter, onSelectGigsFilter, onSelectReportStatus])
+
   if (isLoading && !data) return <Loading label="Loading overview" />
   if (error) return <EmptyState title="Could not load overview" body={error.message || 'Please try again in a moment.'} />
   if (!data) return null
@@ -119,17 +131,6 @@ export function AdminOverviewTab({
   const appsByStatus = data.applicationsByStatus ?? {}
   const totalApplications = data.totalApplications ?? 0
   const totalPartners = (data.totalMerchants ?? 0) + (data.totalServiceProviders ?? 0)
-
-  const attentionItems = useMemo(() => {
-    const items: Array<{ label: string; count: number; action: () => void; variant: 'destructive' | 'warning' | 'default' }> = [
-      { label: 'Pending Top-Ups', count: 0, action: () => onSelectUsersFilter('GIGCOINS'), variant: 'warning' },
-      { label: 'Open Reports', count: data.openReportsCount ?? 0, action: () => onSelectReportStatus('PENDING'), variant: 'destructive' },
-      { label: 'Pending Appeals', count: data.pendingAppealsCount ?? 0, action: () => onSelectReportStatus('APPEALED'), variant: 'warning' },
-      { label: 'Merchants Pending Review', count: data.pendingMerchants ?? 0, action: () => onSelectGigsFilter('TOTAL'), variant: 'warning' },
-      { label: 'Providers Pending Review', count: data.pendingServiceProviders ?? 0, action: () => onSelectGigsFilter('TOTAL'), variant: 'warning' },
-    ]
-    return items.filter((item) => item.count > 0)
-  }, [data, onSelectUsersFilter, onSelectGigsFilter, onSelectReportStatus])
 
   function toggleSort(key: SortKey) {
     if (key === sortKey) {
@@ -140,15 +141,13 @@ export function AdminOverviewTab({
     }
   }
 
-  const [openSection, setOpenSection] = useState<string | null>(null)
-
   function toggleSection(section: string) {
     setOpenSection((prev) => (prev === section ? null : section))
   }
 
   return (
-    <div className="flex flex-col gap-4 px-4 pb-4">
-      <div className="flex shrink-0 w-full min-w-0 items-center gap-2 pt-3">
+    <div className="flex flex-col gap-5 px-4 pt-4 pb-6">
+      <div className="flex shrink-0 w-full min-w-0 items-center gap-2">
         <GenerateReportButton
           className="min-w-0 flex-1"
           onGenerate={() => exportAdminOverviewReport(dateRange, timeRange)}
@@ -171,10 +170,10 @@ export function AdminOverviewTab({
       </div>
 
       {attentionItems.length > 0 ? (
-        <section className="flex flex-col gap-2" aria-label="Needs attention">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+        <section className="flex flex-col gap-2.5" aria-label="Needs attention">
+          <h2 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
             <AlertCircle className="size-3.5 text-destructive" aria-hidden="true" />
-            Needs Attention
+            Needs attention
           </h2>
           <div className="flex flex-wrap gap-2">
             {attentionItems.map((item) => (
@@ -183,73 +182,63 @@ export function AdminOverviewTab({
                 type="button"
                 onClick={item.action}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                  'inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   item.variant === 'destructive'
-                    ? 'bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive/20'
+                    ? 'border-destructive/25 bg-destructive/8 text-destructive hover:bg-destructive/15'
                     : item.variant === 'warning'
-                    ? 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-800/40'
-                    : 'bg-secondary text-secondary-foreground border border-border hover:bg-muted'
+                    ? 'border-warning-border bg-warning-soft text-warning-ink hover:bg-warning-soft/70'
+                    : 'border-border bg-secondary text-secondary-foreground hover:bg-muted'
                 )}
                 aria-label={`${item.label}: ${item.count} items`}
               >
                 <span>{item.label}</span>
-                <span className="rounded-full bg-background/50 px-2 py-0.5 text-[11px] font-bold tabular-nums">{item.count}</span>
+                <span className="rounded-full bg-background/70 px-1.5 py-0.5 text-[11px] font-bold tabular-nums">{item.count}</span>
               </button>
             ))}
           </div>
         </section>
       ) : (
-        <div className="rounded-lg bg-green-50 border border-green-200 p-3 text-center dark:bg-green-900/20 dark:border-green-800/40">
-          <p className="text-sm font-medium text-green-800 dark:text-green-300">All caught up — no pending reviews</p>
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-success/25 bg-success-soft px-4 py-3 text-center">
+          <CheckCircle2 className="size-4 shrink-0 text-success-ink" aria-hidden="true" />
+          <p className="text-sm font-semibold text-success-ink">All caught up — no pending reviews</p>
         </div>
       )}
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Core KPIs">
+      <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" aria-label="Core KPIs">
         <KpiCard
           title="Users"
           value={data.totalUsers ?? 0}
-          subtitle={
-            <>
-              <span>{data.activeUsers ?? 0} Active</span>
-              <span className="mx-1 text-muted-foreground">•</span>
-              <span>{data.totalClients ?? 0} Clients</span>
-              <span className="mx-1 text-muted-foreground">•</span>
-              <span>{data.totalGigsters ?? 0} Gigsters</span>
-            </>
-          }
+          metrics={[
+            { label: 'Active', value: data.activeUsers ?? 0 },
+            { label: 'Clients', value: data.totalClients ?? 0 },
+            { label: 'Gigsters', value: data.totalGigsters ?? 0 },
+          ]}
           onClick={() => onSelectUsersFilter('TOTAL')}
         />
         <KpiCard
           title="Gigs"
           value={data.openGigs ?? 0}
-          subtitle={
-            <>
-              <span>{data.totalGigs ?? 0} Total</span>
-              <span className="mx-1 text-muted-foreground">•</span>
-              <span>{data.urgentGigsToday ?? 0} Urgent</span>
-              <span className="mx-1 text-muted-foreground">•</span>
-              <span>{data.completedGigs ?? 0} Done</span>
-            </>
-          }
+          metrics={[
+            { label: 'Total', value: data.totalGigs ?? 0 },
+            { label: 'Urgent', value: data.urgentGigsToday ?? 0 },
+            { label: 'Done', value: data.completedGigs ?? 0 },
+          ]}
           onClick={() => onSelectGigsFilter('OPEN')}
         />
         <KpiCard
           title="GigCoins"
           value={`${data.totalGigCoinsInCirculation ?? 0} GC`}
-          subtitle={<span className="text-muted-foreground">In Circulation</span>}
+          metrics={[]}
           onClick={() => onSelectUsersFilter('GIGCOINS')}
         />
         <KpiCard
-          title="Completed Value"
+          title="Completed value"
           value={formatPeso(data.totalCompletedGigValuePhp ?? 0)}
-          subtitle={
-            <>
-              <span>{data.merchantGigs ?? 0} Merchant</span>
-              <span className="mx-1 text-muted-foreground">•</span>
-              <span>{data.serviceGigs ?? 0} Service</span>
-            </>
-          }
+          metrics={[
+            { label: 'Merchant', value: data.merchantGigs ?? 0 },
+            { label: 'Service', value: data.serviceGigs ?? 0 },
+          ]}
           onClick={() => onSelectGigsFilter('COMPLETED')}
         />
       </section>
@@ -261,16 +250,14 @@ export function AdminOverviewTab({
             No location data yet.
           </p>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <div className="flex items-center justify-between gap-2 bg-secondary/60 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+            <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,2.75rem))] items-center gap-2 border-b border-border bg-surface-sunken px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               <span className="min-w-0 truncate">Location</span>
-              <div className="grid shrink-0 grid-cols-3 gap-1">
-                <SortHeader label="Users" active={sortKey === 'userCount'} asc={sortAsc} onClick={() => toggleSort('userCount')} />
-                <SortHeader label="Gigs" active={sortKey === 'gigCount'} asc={sortAsc} onClick={() => toggleSort('gigCount')} />
-                <SortHeader label="Done" active={sortKey === 'completedGigCount'} asc={sortAsc} onClick={() => toggleSort('completedGigCount')} />
-              </div>
+              <SortHeader label="Users" active={sortKey === 'userCount'} asc={sortAsc} onClick={() => toggleSort('userCount')} />
+              <SortHeader label="Gigs" active={sortKey === 'gigCount'} asc={sortAsc} onClick={() => toggleSort('gigCount')} />
+              <SortHeader label="Done" active={sortKey === 'completedGigCount'} asc={sortAsc} onClick={() => toggleSort('completedGigCount')} />
             </div>
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-border/70">
               {barangays.map((b) => (
                 <BarangayRow key={`${b.barangay}|${b.city}`} row={b} />
               ))}
@@ -294,16 +281,16 @@ export function AdminOverviewTab({
                   type="button"
                   onClick={() => onSelectApplicationStatus(status)}
                   className={cn(
-                    'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left outline-none transition-colors',
+                    'flex min-h-10 w-full items-center justify-between gap-3 rounded-xl px-3 text-left outline-none transition-colors',
                     'hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    count > 0 ? 'text-foreground' : 'text-muted-foreground/60'
+                    count > 0 ? 'text-foreground' : 'text-muted-foreground/70'
                   )}
                   aria-label={`${APPLICATION_STATUS_LABELS[status]}: ${count}`}
                 >
-                  <span className="truncate text-sm font-medium capitalize">{APPLICATION_STATUS_LABELS[status].toLowerCase()}</span>
+                  <span className="truncate text-[13px] font-medium capitalize">{APPLICATION_STATUS_LABELS[status].toLowerCase()}</span>
                   <span className={cn(
                     'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
-                    count > 0 ? 'bg-primary/10 text-primary' : 'bg-secondary text-muted-foreground'
+                    count > 0 ? 'bg-primary-soft text-[var(--accent-ink)]' : 'bg-secondary text-muted-foreground'
                   )}>
                     {count}
                   </span>
@@ -334,12 +321,12 @@ export function AdminOverviewTab({
 function KpiCard({
   title,
   value,
-  subtitle,
+  metrics = [],
   onClick,
 }: {
   title: string
   value: string | number
-  subtitle: React.ReactNode
+  metrics?: { label: string; value: string | number }[]
   onClick?: () => void
 }) {
   const isClickable = typeof onClick === 'function'
@@ -348,15 +335,24 @@ function KpiCard({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 outline-none transition-transform hover:-translate-y-0.5',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        isClickable ? 'cursor-pointer' : 'cursor-default'
+        'flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 text-left shadow-card outline-none transition-all',
+        'hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        isClickable ? 'cursor-pointer active:bg-surface-sunken/60' : 'cursor-default'
       )}
       aria-label={onClick ? `${title}: ${value}` : undefined}
     >
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
-      <span className="text-2xl font-extrabold leading-tight tabular-nums text-foreground">{value}</span>
-      <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">{subtitle}</div>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{title}</span>
+      <span className="text-xl leading-none font-extrabold tracking-tight tabular-nums break-words text-foreground sm:text-[22px]">{value}</span>
+      {metrics.length > 0 ? (
+        <dl className="mt-auto flex flex-col gap-1 border-t border-border/70 pt-2">
+          {metrics.map((metric) => (
+            <div key={metric.label} className="flex items-baseline justify-between gap-2 text-[11px]">
+              <dt className="min-w-0 truncate text-muted-foreground">{metric.label}</dt>
+              <dd className="shrink-0 font-semibold tabular-nums text-foreground">{metric.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
     </button>
   )
 }
@@ -380,16 +376,16 @@ function StatRow({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 outline-none transition-colors',
+        'flex min-h-10 w-full items-center justify-between gap-3 rounded-xl px-3 outline-none transition-colors',
         'hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         isClickable ? 'cursor-pointer' : 'cursor-default'
       )}
     >
-      <span className="truncate text-sm font-medium">{label}</span>
+      <span className="truncate text-[13px] font-medium">{label}</span>
       <div className="flex items-center gap-2 shrink-0">
-        <span className="text-lg font-bold tabular-nums text-foreground">{value}</span>
+        <span className="text-base font-bold tabular-nums text-foreground">{value}</span>
         {highlight > 0 && highlightLabel && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning-soft px-2 py-0.5 text-[10px] font-semibold text-warning-ink">
             {highlight} {highlightLabel}
           </span>
         )}
@@ -410,15 +406,17 @@ function CollapsibleSection({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center justify-between gap-3 px-3 py-3 text-sm font-medium text-foreground hover:text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="flex min-h-12 w-full items-center justify-between gap-3 px-3.5 py-3 text-[13px] font-semibold text-foreground outline-none transition-colors hover:bg-surface-sunken/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         aria-expanded={isOpen}
       >
-        <span>{title}</span>
-        <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', isOpen && 'rotate-180')} aria-hidden="true" />
+        <span className="min-w-0 truncate text-left">{title}</span>
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground">
+          <ChevronDown className={cn('size-4 transition-transform', isOpen && 'rotate-180')} aria-hidden="true" />
+        </span>
       </button>
       {isOpen && <div className="border-t border-border">{children}</div>}
     </div>
@@ -426,7 +424,7 @@ function CollapsibleSection({
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{children}</h2>
+  return <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{children}</h2>
 }
 
 function SortHeader({
@@ -444,7 +442,10 @@ function SortHeader({
     <button
       type="button"
       onClick={onClick}
-      className={cn('inline-flex items-center justify-end gap-0.5 whitespace-nowrap hover:text-foreground', active && 'text-foreground')}
+      className={cn(
+        'inline-flex items-center justify-end gap-0.5 whitespace-nowrap rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        active && 'text-foreground',
+      )}
     >
       {label}
       {active ? asc ? <ArrowUp className="size-3" aria-hidden="true" /> : <ArrowDown className="size-3" aria-hidden="true" /> : null}
@@ -454,28 +455,26 @@ function SortHeader({
 
 function BarangayRow({ row }: { row: BarangayStatsDTO }) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-2.5">
-      <span className="flex min-w-0 items-center gap-1 font-medium">
+    <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,2.75rem))] items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-sunken/60">
+      <span className="flex min-w-0 items-center gap-1.5">
         <MapPin className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="truncate text-xs">
+        <span className="truncate text-xs font-medium">
           {row.barangay}
-          {row.city ? <span className="text-muted-foreground">, {row.city}</span> : null}
+          {row.city ? <span className="font-normal text-muted-foreground">, {row.city}</span> : null}
         </span>
       </span>
-      <div className="flex shrink-0 items-center gap-1">
-        <CountPill count={row.userCount} label="users" />
-        <CountPill count={row.gigCount} label="gigs" />
-        <CountPill count={row.completedGigCount} label="done" />
-      </div>
+      <span className="text-right text-xs font-semibold tabular-nums text-foreground">
+        {row.userCount}
+        <span className="sr-only"> users</span>
+      </span>
+      <span className="text-right text-xs font-semibold tabular-nums text-foreground">
+        {row.gigCount}
+        <span className="sr-only"> gigs</span>
+      </span>
+      <span className="text-right text-xs font-semibold tabular-nums text-muted-foreground">
+        {row.completedGigCount}
+        <span className="sr-only"> completed</span>
+      </span>
     </div>
-  )
-}
-
-function CountPill({ count, label }: { count: number; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-secondary px-1.5 py-1 text-[10px] font-medium tabular-nums text-muted-foreground">
-      <span>{count}</span>
-      <span>{label}</span>
-    </span>
   )
 }

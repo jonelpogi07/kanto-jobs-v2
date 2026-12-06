@@ -36,7 +36,7 @@ export function ServiceCard({ provider }: { provider: ServiceProviderDTO }) {
           </span>
         </div>
         <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-          <span className={cn('font-bold', provider.isAvailable ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>
+          <span className={cn('font-bold', provider.isAvailable ? 'text-success-ink' : 'text-muted-foreground')}>
             {provider.isAvailable ? 'AVAILABLE' : 'UNAVAILABLE'}
           </span>
           <span className="font-semibold">From ₱{provider.startingRate}</span>

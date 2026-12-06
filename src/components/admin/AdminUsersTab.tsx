@@ -389,7 +389,7 @@ export function AdminUsersTab({
                       {u.city ? `, ${u.city}` : ''}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums text-amber-800 dark:text-amber-300">
+                  <td className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">
                     {(u.gigCoins ?? 0).toLocaleString()}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{u.completedGigs}</td>

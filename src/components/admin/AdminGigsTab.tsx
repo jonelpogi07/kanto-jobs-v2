@@ -58,7 +58,7 @@ function GigSchedule({ gig }: { gig: AdminGigDTO }) {
         className={cn(
           'min-w-0 max-w-full break-words rounded-full border px-2 py-1 font-medium leading-tight',
           gig.timing === 'URGENT'
-            ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+            ? 'border-warning-border bg-warning-soft text-warning-ink'
             : 'border-border bg-secondary/60 text-muted-foreground',
         )}
       >
@@ -385,7 +385,7 @@ export function AdminGigsTab({
                         <span className="min-w-0 break-words">{gig.barangay}{gig.city ? `, ${gig.city}` : ''}</span>
                       </p>
                       <GigSchedule gig={gig} />
-                      <p className="font-bold text-success dark:text-emerald-400">
+                      <p className="font-bold text-success-ink">
                         Budget: {formatPay(gig.amount, gig.compensationType)}
                       </p>
                     </div>
@@ -466,7 +466,7 @@ export function AdminGigsTab({
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{gig.applicantCount ?? 0}</td>
-                      <td className="px-3 py-2 text-right font-bold text-success dark:text-emerald-400">
+                      <td className="px-3 py-2 text-right font-bold text-success-ink">
                         {formatPay(gig.amount, gig.compensationType)}
                       </td>
                       <td className="px-3 py-2 text-right">
@@ -565,7 +565,7 @@ export function AdminGigsTab({
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
               <section className="space-y-1.5 rounded-2xl border border-border bg-card p-4">
                 <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Budget</h3>
-                <p className="text-lg font-extrabold text-success dark:text-emerald-400">
+                <p className="text-lg font-extrabold text-success-ink">
                   {formatPay(detailGig.amount, detailGig.compensationType)}
                 </p>
                 <p className="text-xs text-muted-foreground">
