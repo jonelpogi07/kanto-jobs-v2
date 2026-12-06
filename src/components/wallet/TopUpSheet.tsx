@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Coins, Copy, Download, Loader2, Paperclip, Smartphone } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Download, Loader2, Paperclip, Smartphone } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { uploadTopupProof } from '@/lib/upload'
 import { formatPeso } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { GigcoinTopupRequestDTO } from '@/types'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 
 const QUICK_AMOUNTS = [25, 50, 100, 200] as const
 
@@ -151,14 +152,16 @@ export function TopUpSheet() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background px-4 py-3">
-        <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur">
+        <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} aria-label="Back">
             <ArrowLeft className="size-4" />
           </Button>
-          <h1 className="text-lg font-semibold">Top Up GigCoins</h1>
+          <h1 className="truncate text-lg font-extrabold text-foreground">Top Up GigCoins</h1>
         </div>
-        <Button variant="outline" size="sm" onClick={scrollToRequests}>My requests</Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="outline" size="sm" onClick={scrollToRequests}>My requests</Button>
+        </div>
       </header>
       <main className="mx-auto w-full max-w-2xl p-4 space-y-4 pb-8">
         {settings == null ? (
@@ -169,10 +172,7 @@ export function TopUpSheet() {
               <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">GIG COIN WALLET</p>
               <h2 className="text-xl font-bold mt-1">Top up your GigCoins</h2>
               <p className="text-xs text-muted-foreground mt-1">1 GigCoin = ₱1 · 1 PHP = 1 GIG coin</p>
-              <div className="mt-3 flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-ink)] w-fit">
-                <Coins className="size-3.5" aria-hidden="true" />
-                Balance: {gigCoins} GigCoin{gigCoins !== 1 ? 's' : ''}
-              </div>
+              <GigCoinBadge disabled={true} ariaLabel={`Current balance: ${gigCoins} GigCoins`} className="mt-3" />
             </div>
 
             <section className="rounded-xl border border-border bg-card p-4 space-y-3">

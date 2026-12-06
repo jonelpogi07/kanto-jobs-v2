@@ -10,6 +10,7 @@ import { StepperInput } from '@/components/ui/stepper-input'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { PageHeader } from '@/components/layout/app-shell'
 import { useMyMerchant } from '@/hooks/use-api'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
@@ -209,7 +210,19 @@ export function MerchantDashboardPage() {
 
   return (
     <>
-      <PageHeader title="Merchant Dashboard" action={merchant ? <Link to={`/merchants/${merchant.id}`} className="text-xs font-semibold text-[var(--accent-ink)]">View store</Link> : null} />
+      <PageHeader
+        title="Merchant Dashboard"
+        action={
+          <>
+            <GigCoinBadge />
+            {merchant ? (
+              <Link to={`/merchants/${merchant.id}`} className="text-xs font-semibold text-[var(--accent-ink)] ml-2">
+                View store
+              </Link>
+            ) : null}
+          </>
+        }
+      />
       <main className="flex-1 space-y-4 px-4 py-4">
         {error ? <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error.message}</p> : null}
         <div className="grid grid-cols-2 rounded-full bg-muted p-1" role="tablist" aria-label="Merchant dashboard">

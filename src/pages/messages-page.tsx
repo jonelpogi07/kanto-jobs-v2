@@ -10,6 +10,7 @@ import { useSWRConfig } from 'swr'
 import { useCallback } from 'react'
 import type { ChatThreadDTO } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 
 export function MessagesPage() {
   useDocumentTitle('Inbox')
@@ -18,7 +19,10 @@ export function MessagesPage() {
       <PageHeader
         title="Inbox"
         action={
-          <span className="text-xs text-muted-foreground hidden sm:inline">Chat with clients and jobseekers</span>
+          <>
+            <GigCoinBadge />
+            <span className="text-xs text-muted-foreground hidden sm:inline ml-2">Chat with clients and jobseekers</span>
+          </>
         }
       />
       <RequireAuth title="Log in to see your messages">

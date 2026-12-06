@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { PageHeader } from '@/components/layout/app-shell'
 import { useMyServiceProvider, useRefreshAll } from '@/hooks/use-api'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
@@ -167,7 +168,19 @@ export function ServiceDashboardPage() {
 
   return (
     <>
-      <PageHeader title="Service Dashboard" action={provider ? <Link to={`/services/${provider.id}`} className="text-xs font-semibold text-[var(--accent-ink)]">View profile</Link> : null} />
+      <PageHeader
+        title="Service Dashboard"
+        action={
+          <>
+            <GigCoinBadge />
+            {provider ? (
+              <Link to={`/services/${provider.id}`} className="text-xs font-semibold text-[var(--accent-ink)] ml-2">
+                View profile
+              </Link>
+            ) : null}
+          </>
+        }
+      />
       <main className="flex-1 space-y-4 px-4 py-4">
         {error ? <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error.message}</p> : null}
         <div className="grid grid-cols-2 rounded-full bg-muted p-1" role="tablist" aria-label="Service dashboard">

@@ -7,6 +7,7 @@ import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { Input } from '@/components/ui/input'
 import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useMerchants, useServiceProviders } from '@/hooks/use-api'
 import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
@@ -859,9 +860,12 @@ setAppsByGig(map)
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             {user ? (
-              <Link to="/profile" aria-label="Your profile" className="shrink-0 rounded-full">
-                <UserAvatar user={user} />
-              </Link>
+              <>
+                <GigCoinBadge showLabel={true} className="min-w-0" />
+                <Link to="/profile" aria-label="Your profile" className="shrink-0 rounded-full">
+                  <UserAvatar user={user} />
+                </Link>
+              </>
             ) : (
               <Link
                 to="/login"

@@ -4,6 +4,7 @@ import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
 import { CheckCircle2, ChevronDown, Coins, Inbox, Loader2, Lock, MapPin, MessageCircle, Star, UserCheck, X } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApplicationStatusBadge, JobStatusBadge, NegotiableBadge, SkillTag, VerifiedBadge } from '@/components/badges'
@@ -37,11 +38,7 @@ export function MyGigsPage() {
       <PageHeader
         title="My Gigs"
         action={
-          user ? (
-            <span className="bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-full font-semibold text-sm flex items-center gap-1.5">
-              🪙 {user.gigCoins ?? 0} GigCoins
-            </span>
-          ) : null
+          user ? <GigCoinBadge /> : null
         }
       />
       <RequireAuth title="Log in to see your gigs">

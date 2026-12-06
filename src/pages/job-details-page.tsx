@@ -33,6 +33,7 @@ import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { JobStatus } from '@/types'
 import { useJobDocumentTitle } from '@/hooks/use-document-title'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 
 export function JobDetailsPage() {
   const { id } = useParams()
@@ -137,20 +138,23 @@ export function JobDetailsPage() {
           </Button>
           <span className="truncate text-sm font-semibold">{CATEGORY_LABELS[job.category]}</span>
         </div>
-        {user && !isAdmin && !isOwner ? (
-          <FeatureTutorialModal
-            tutorialId="apply-to-gig"
-            title="Apply to Gig"
-            description="A quick guide to applying and tracking your pitch."
-            steps={APPLY_TO_GIG_TUTORIAL_STEPS}
-            autoShow={showApplyTutorial}
-            onDismiss={handleApplyTutorialDismiss}
-            triggerLabel=""
-            triggerAriaLabel="How applying to a gig works"
-            triggerIcon={HelpCircle}
-            triggerClassName="size-12 rounded-full border border-border bg-card p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
-          />
-        ) : null}
+        <div className="flex shrink-0 items-center gap-2">
+          <GigCoinBadge />
+          {user && !isAdmin && !isOwner ? (
+            <FeatureTutorialModal
+              tutorialId="apply-to-gig"
+              title="Apply to Gig"
+              description="A quick guide to applying and tracking your pitch."
+              steps={APPLY_TO_GIG_TUTORIAL_STEPS}
+              autoShow={showApplyTutorial}
+              onDismiss={handleApplyTutorialDismiss}
+              triggerLabel=""
+              triggerAriaLabel="How applying to a gig works"
+              triggerIcon={HelpCircle}
+              triggerClassName="size-12 rounded-full border border-border bg-card p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+            />
+          ) : null}
+        </div>
       </header>
 
       <article className="flex flex-col gap-6 px-4 pt-4 pb-28">

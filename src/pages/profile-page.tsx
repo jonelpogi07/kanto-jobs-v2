@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import {
   Calendar,
   Camera,
   CheckCircle2,
   Clock,
-  Coins,
   Download,
   LogOut,
   Mail,
@@ -43,13 +42,14 @@ import { tokenStorage } from '@/services/token'
 import { uploadProfileImage } from '@/lib/upload'
 import type { UserDTO } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 
 
 export function ProfilePage() {
   useDocumentTitle('Profile')
   return (
     <>
-      <PageHeader title="Profile" />
+      <PageHeader title="Profile" action={<GigCoinBadge />} />
       <RequireAuth title="Log in to view your profile">
         <ProfileContent />
       </RequireAuth>
@@ -63,7 +63,6 @@ function ProfileContent() {
   const { data: serviceProvider } = useMyServiceProvider()
   const { mutate } = useSWRConfig()
   const { accent, setAccent, presets } = useAccent()
-  const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -92,7 +91,6 @@ function ProfileContent() {
 
   const address = formatLocation(user.barangay, user.city)
   const memberSince = formatMemberSince(user.createdAt)
-  const gigCoins = user.gigCoins ?? 0
 
   return (
     <div className="flex flex-col gap-4 px-4 pt-4 pb-6">
@@ -140,15 +138,6 @@ function ProfileContent() {
               Member since {memberSince}
             </p>
           ) : null}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-1.5 font-semibold text-[var(--accent-ink)] whitespace-nowrap">
-              <Coins className="size-3.5" aria-hidden="true" />
-              {gigCoins} GigCoin{gigCoins !== 1 ? 's' : ''}
-            </span>
-            <Button size="sm" className="shrink-0 text-xs font-semibold bg-[var(--accent-ink)] text-white hover:opacity-90" onClick={() => navigate('/top-up')}>
-              Top Up
-            </Button>
-          </div>
 
           {user.bio ? (
             <p className="break-words text-pretty text-sm leading-relaxed text-foreground/80">{user.bio}</p>

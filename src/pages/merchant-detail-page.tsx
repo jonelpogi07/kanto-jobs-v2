@@ -9,6 +9,7 @@ import { RatingInline } from '@/components/rating'
 import { useMerchant } from '@/hooks/use-api'
 import { MERCHANT_CATEGORY_LABELS } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 
 export function MerchantDetailPage() {
   const { id } = useParams()
@@ -52,7 +53,14 @@ export function MerchantDetailPage() {
     <>
       <PageHeader
         title={merchant.name}
-        action={<Button variant="ghost" size="icon-sm" aria-label="Back" onClick={handleBack}><ArrowLeft aria-hidden="true" /></Button>}
+        action={
+          <>
+            <GigCoinBadge />
+            <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={handleBack} className="ml-2">
+              <ArrowLeft aria-hidden="true" />
+            </Button>
+          </>
+        }
       />
       <main className="flex-1 pb-28">
         <section className="relative">

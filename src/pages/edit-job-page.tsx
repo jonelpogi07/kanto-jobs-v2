@@ -11,6 +11,7 @@ import { LocationSelect } from '@/components/ui/location-select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { useRefreshAll } from '@/hooks/use-api'
 import { LOCATIONS } from '@/lib/locations'
 import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
@@ -217,7 +218,12 @@ export function EditJobPage() {
     <>
       <PageHeader
         title="Edit gig"
-        action={<span className="text-xs text-muted-foreground hidden sm:inline">Changes are saved to your posted gig</span>}
+        action={
+          <>
+            <GigCoinBadge />
+            <span className="text-xs text-muted-foreground hidden sm:inline ml-2">Changes are saved to your posted gig</span>
+          </>
+        }
       />
       <RequireAuth title="Log in to edit this gig">
         <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-6 px-4 pt-4 pb-6">

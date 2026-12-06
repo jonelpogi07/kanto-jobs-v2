@@ -10,6 +10,7 @@ import { VerifiedBadge } from '@/components/badges'
 import { useServiceProvider } from '@/hooks/use-api'
 import { SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { GigCoinBadge } from '@/components/GigCoinBadge'
 
 export function ServiceDetailPage() {
   const { id } = useParams()
@@ -44,7 +45,14 @@ export function ServiceDetailPage() {
     <>
       <PageHeader
         title={provider.name}
-        action={<Link to="/explore" aria-label="Back to Explore" className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}><ArrowLeft aria-hidden="true" /></Link>}
+        action={
+          <>
+            <GigCoinBadge />
+            <Link to="/explore" aria-label="Back to Explore" className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })} ml-2>
+              <ArrowLeft aria-hidden="true" />
+            </Link>
+          </>
+        }
       />
       <main className="flex-1 pb-28">
         <section className="flex items-center gap-4 border-b border-border p-4">
