@@ -160,6 +160,8 @@ export interface KantoApi {
     screen(id: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/accept */
     accept(id: number): Promise<ApplicationDTO>
+    /** POST /applications/{id}/accept-quotation — agrees to the gigster's price and sends the offer. */
+    acceptQuotation(id: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/decline */
     decline(id: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/cancel (applicant cancels their own application) */

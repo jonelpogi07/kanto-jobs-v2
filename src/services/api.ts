@@ -227,6 +227,7 @@ const springBootApi: KantoApi = {
       data(http.get<Page<ApplicationDTO>>('/applications/mine', { params: { page, size } })),
     screen: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/screen`)),
     accept: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/accept`)),
+    acceptQuotation: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/accept-quotation`)),
     decline: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/decline`)),
     cancel: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/cancel`)),
     reportNoShow: (id) => data(http.post<ApplicationDTO>(`/applications/${id}/report-no-show`)),

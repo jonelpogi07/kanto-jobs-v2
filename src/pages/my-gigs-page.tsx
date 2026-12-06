@@ -579,6 +579,7 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
   const { user } = useAuth()
   const [screening, setScreening] = useState(false)
   const [accepting, setAccepting] = useState(false)
+  const [acceptingQuote, setAcceptingQuote] = useState(false)
   const [declining, setDeclining] = useState(false)
   const [confirmDecline, setConfirmDecline] = useState(false)
   const [confirmScreen, setConfirmScreen] = useState(false)
@@ -653,6 +654,21 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
     }
   }
 
+  async function acceptQuote() {
+    setAcceptingQuote(true)
+    try {
+      await api.applications.acceptQuotation(app.id)
+      toast.success('Quotation accepted', {
+        description: `The budget is now ${formatPay(app.quoteAmount ?? 0, job.compensationType)}. They have to accept the offer before the gig starts.`,
+      })
+      await refreshAll()
+    } catch (e) {
+      toast.error('Could not accept quotation', { description: e instanceof Error ? e.message : 'Please try again.' })
+    } finally {
+      setAcceptingQuote(false)
+    }
+  }
+
   async function decline() {
     setDeclining(true)
     try {
@@ -697,6 +713,25 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
         </div>
         {app.status !== 'PENDING' ? <ApplicationStatusBadge status={app.status} /> : null}
       </div>
+      {app.quoteAmount && (app.status === 'PENDING' || app.status === 'SCREENING') && job.status === 'OPEN' ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 py-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--accent-ink)]">Their price</span>
+            <span className="text-sm font-bold text-[var(--accent-ink)]">{formatPay(app.quoteAmount, job.compensationType)}</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Agreeing updates the gig budget to this price and sends them the offer. Or keep your posted budget and screen as usual.
+          </p>
+          <Button
+            className="h-10 text-xs font-bold sm:text-sm"
+            onClick={acceptQuote}
+            disabled={acceptingQuote || accepting || declining || screening}
+          >
+            {acceptingQuote ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
+            Accept their price
+          </Button>
+        </div>
+      ) : null}
       {app.pitch ? (
         <p className="text-sm leading-relaxed text-foreground/90">{`"${app.pitch}"`}</p>
       ) : null}
@@ -889,9 +924,9 @@ function AppliedTab() {
     setResponding({ id: app.id, accept })
     try {
       await api.applications.respondToInvitation(app.id, accept)
-      toast.success(accept ? 'Gig accepted' : 'Invitation declined', {
+      toast.success(accept ? 'Accepted' : 'Declined', {
         description: accept
-          ? 'Kanto-Jobs has shared verified contact details so you and the client can coordinate.'
+          ? 'The client has been notified. Contact details unlock once you are hired.'
           : 'You have been removed from this gig.',
       })
       await refreshAll()
@@ -956,6 +991,11 @@ function AppliedTab() {
               ) : null}
               {app.pitch && app.pitch !== 'Invited by client to apply for this gig.' ? (
                 <p className="rounded-lg bg-secondary px-3 py-2 text-sm text-muted-foreground italic">{`"${app.pitch}"`}</p>
+              ) : null}
+              {app.quoteAmount ? (
+                <p className="text-xs font-semibold text-muted-foreground">
+                  {`Your price: ${formatPay(app.quoteAmount, app.job?.compensationType ?? 'FIXED')}`}
+                </p>
               ) : null}
                {(app.status === 'SCREENING' || app.status === 'ACCEPTED') && app.posterContact && app.job ? (
                  app.job.status === 'COMPLETED' ? (

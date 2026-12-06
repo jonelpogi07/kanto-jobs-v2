@@ -4,6 +4,7 @@ import { Loader2, Plus, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useRefreshAll } from '@/hooks/use-api'
 import { formatPay } from '@/lib/format'
@@ -30,6 +31,7 @@ export function PitchSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const [pitch, setPitch] = useState('')
+  const [quote, setQuote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const refreshAll = useRefreshAll()
 
@@ -40,10 +42,11 @@ export function PitchSheet({
   async function submit() {
     setSubmitting(true)
     try {
-      await api.jobs.apply(job.id, { pitch })
+      await api.jobs.apply(job.id, quote.trim() ? { pitch, quoteAmount: quote.trim() } : { pitch })
       toast.success('Pitch sent', { description: `${job.poster.fullName} will be notified about your application.` })
       onOpenChange(false)
       setPitch('')
+      setQuote('')
       await refreshAll()
     } catch (e) {
       toast.error('Could not send pitch', {
@@ -97,6 +100,30 @@ export function PitchSheet({
               rows={4}
               className="text-base"
             />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="quote">Your price (optional)</Label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
+                ₱
+              </span>
+              <Input
+                id="quote"
+                type="number"
+                inputMode="decimal"
+                min={1}
+                max={1000000}
+                step="0.01"
+                value={quote}
+                onChange={(e) => setQuote(e.target.value)}
+                placeholder="Leave blank to work at the posted rate"
+                className="pl-7 text-base"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {`Posted: ${formatPay(job.amount, job.compensationType)}. Ask for a different price and the client can agree to it before screening.`}
+            </p>
           </div>
 
           <Button className="h-12 text-base font-bold" disabled={pitch.trim().length < 5 || submitting} onClick={submit}>

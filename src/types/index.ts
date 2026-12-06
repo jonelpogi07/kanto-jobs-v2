@@ -261,6 +261,8 @@ export interface ApplicationDTO {
   applicant: ApplicantDTO
   applicantCompletedGigs?: number
   pitch: string
+  /** Price the gigster asked for with the pitch; null means they accepted the posted budget. */
+  quoteAmount: number | null
   status: ApplicationStatus
   /** Applicant contact, visible to the poster when SCREENING or ACCEPTED. */
   applicantContact: ContactInfoDTO | null
@@ -505,6 +507,8 @@ export interface UpdateJobPostRequest {
 
 export interface CreateApplicationRequest {
   pitch: string
+  /** Optional price the gigster asks for; omitted means "at the posted budget". */
+  quoteAmount?: string
 }
 
 export interface CreateReviewRequest {

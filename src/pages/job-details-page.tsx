@@ -62,9 +62,9 @@ export function JobDetailsPage() {
     setResponding(accept ? 'accept' : 'decline')
     try {
       await api.applications.respondToInvitation(applicationId, accept)
-      toast.success(accept ? 'Gig accepted' : 'Invitation declined', {
+      toast.success(accept ? 'Accepted' : 'Declined', {
         description: accept
-          ? 'Kanto-Jobs has shared verified contact details so you and the client can coordinate.'
+          ? 'The client has been notified. Contact details unlock once you are hired.'
           : 'You have been removed from this gig.',
       })
       await refreshAll()
@@ -289,6 +289,11 @@ export function JobDetailsPage() {
               <ApplicationStatusBadge status={myApplication.status} />
             </div>
             <p className="text-sm text-muted-foreground italic">{`"${myApplication.pitch}"`}</p>
+            {myApplication.quoteAmount ? (
+              <p className="text-xs font-semibold text-muted-foreground">
+                {`Your price: ${formatPay(myApplication.quoteAmount, job.compensationType)}`}
+              </p>
+            ) : null}
             {myApplication.status === 'INVITED' || myApplication.status === 'OFFERED' ? (
               <p className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
                 {myApplication.status === 'OFFERED'
