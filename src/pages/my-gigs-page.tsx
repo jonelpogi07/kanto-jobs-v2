@@ -659,7 +659,7 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
     try {
       await api.applications.acceptQuotation(app.id)
       toast.success('Quotation accepted', {
-        description: `The budget is now ${formatPay(app.quoteAmount ?? 0, job.compensationType)}. They have to accept the offer before the gig starts.`,
+        description: `Offer sent at ${formatPay(app.quoteAmount ?? 0, job.compensationType)}. The budget updates once they accept.`,
       })
       await refreshAll()
     } catch (e) {
@@ -720,7 +720,7 @@ function ApplicantRow({ app, job }: { app: ApplicationDTO; job: JobPostDTO }) {
             <span className="text-sm font-bold text-[var(--accent-ink)]">{formatPay(app.quoteAmount, job.compensationType)}</span>
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Agreeing updates the gig budget to this price and sends them the offer. Or keep your posted budget and screen as usual.
+            Agreeing sends them an offer at this price. Your gig budget only changes once they accept it.
           </p>
           <Button
             className="h-10 text-xs font-bold sm:text-sm"
