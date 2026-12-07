@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
-import { Loader2, X, Calendar, Plus, Camera } from 'lucide-react'
+import { Loader2, Calendar, Camera } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { ME_KEY } from '@/lib/auth'
-import { RATE_TYPE_VIEW_LABELS, WEEKDAYS, CATEGORIES, CATEGORY_LABELS } from '@/lib/format'
+import { RATE_TYPE_VIEW_LABELS, WEEKDAYS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
 import { tokenStorage } from '@/services/token'
@@ -53,7 +53,6 @@ export function EditProfileDialog({
   const [phone, setPhone] = useState(user.phone ?? '')
   const [bio, setBio] = useState(user.bio ?? '')
   const [profileImage, setProfileImage] = useState<string | null>(user.profileImage ?? user.avatarUrl ?? null)
-  const [skills, setSkills] = useState<string[]>(user.skills ?? [])
   const [availableDays, setAvailableDays] = useState<string[]>(() => sortDays(user.availableDays ?? []))
   const [rateType, setRateType] = useState<GigsterRateType>(user.rateType ?? 'both')
   const [isNegotiable, setIsNegotiable] = useState<boolean>(user.isNegotiable ?? false)
@@ -79,7 +78,6 @@ export function EditProfileDialog({
     setPhone(user.phone ?? '')
     setBio(user.bio ?? '')
     setProfileImage(user.profileImage ?? user.avatarUrl ?? null)
-    setSkills(user.skills ?? [])
     setAvailableDays(sortDays(user.availableDays ?? []))
     setRateType(user.rateType ?? 'both')
     setIsNegotiable(user.isNegotiable ?? false)
@@ -113,7 +111,6 @@ export function EditProfileDialog({
         city: city.trim(),
         bio,
         profileImage: profileImage ?? '',
-        skills,
         availableDays: sortDays(availableDays),
         rateType,
         isNegotiable,
@@ -267,42 +264,9 @@ export function EditProfileDialog({
             </div>
           </fieldset>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-medium">{`Skills (${skills.length}/${CATEGORIES.length})`}</legend>
-            {skills.length > 0 ? (
-              <ul className="flex flex-wrap gap-1.5">
-                {skills.map((s) => (
-                  <li key={s}>
-                    <button
-                      type="button"
-                      onClick={() => setSkills((current) => current.filter((x) => x !== s))}
-                      className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background"
-                      aria-label={`Remove ${CATEGORY_LABELS[s as keyof typeof CATEGORY_LABELS] ?? s}`}
-                    >
-                      {CATEGORY_LABELS[s as keyof typeof CATEGORY_LABELS] ?? s}
-                      <X className="size-3" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="flex flex-wrap gap-1.5">
-              {CATEGORIES.filter((c) => !skills.includes(c)).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  disabled={skills.length >= CATEGORIES.length}
-                  onClick={() => setSkills((current) => (
-                    current.includes(c) || current.length >= CATEGORIES.length ? current : [...current, c]
-                  ))}
-                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs font-medium text-muted-foreground hover:border-[var(--accent-ink)] hover:text-[var(--accent-ink)] disabled:opacity-50"
-                >
-                  <Plus className="size-3" aria-hidden="true" />
-                  {CATEGORY_LABELS[c]}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+            Skills come from your gigster services. Add or edit them in "My gigster services" on your profile.
+          </p>
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1.5 text-sm font-medium">Preferred rate type</legend>

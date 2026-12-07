@@ -22,8 +22,11 @@ import type {
   CreateChatReportRequest,
   CreateGigcoinTopupRequest,
   CreateJobPostRequest,
+  CreateGigsterBookingRequest,
   CreateMerchantGigRequest,
   CreateServiceGigRequest,
+  GigsterServiceDTO,
+  GigsterServiceRequest,
   MerchantDTO,
   MerchantProductDTO,
   MerchantProductRequest,
@@ -85,6 +88,14 @@ export interface KantoApi {
     updateMe(req: UpdateUserRequest): Promise<UserDTO>
     /** GET /users/{id}/reviews */
     reviews(id: number, page?: number, size?: number): Promise<Page<ReviewDTO>>
+    /** GET /users/me/gigster-services */
+    myGigsterServices(): Promise<GigsterServiceDTO[]>
+    /** POST /users/me/gigster-services */
+    addGigsterService(req: GigsterServiceRequest): Promise<GigsterServiceDTO>
+    /** PUT /users/me/gigster-services/{id} */
+    updateGigsterService(id: number, req: GigsterServiceRequest): Promise<GigsterServiceDTO>
+    /** DELETE /users/me/gigster-services/{id} */
+    removeGigsterService(id: number): Promise<void>
   }
   jobs: {
     /** GET /jobs?q=&category=&barangay=&city=&minPay=&page=&size=&sort= */
@@ -95,6 +106,8 @@ export interface KantoApi {
     create(req: CreateJobPostRequest): Promise<JobPostDTO>
     createFromMerchant(req: CreateMerchantGigRequest): Promise<JobPostDTO>
     createFromService(req: CreateServiceGigRequest): Promise<JobPostDTO>
+    /** POST /jobs/from-gigster — direct booking of a gigster's service. */
+    createFromGigster(req: CreateGigsterBookingRequest): Promise<JobPostDTO>
     /** PUT /jobs/{id}  (poster only) */
     update(id: number, req: UpdateJobPostRequest): Promise<JobPostDTO>
     /** GET /jobs/mine */
@@ -203,6 +216,8 @@ export interface KantoApi {
     cancelGig(id: number): Promise<AdminGigDTO>
     /** GET /admin/users */
     users(params: AdminUserSearchParams): Promise<Page<AdminUserDTO>>
+    /** GET /admin/users/{id}/gigster-services */
+    userGigsterServices(id: number): Promise<GigsterServiceDTO[]>
     /** GET /admin/merchants */
     merchants(params: AdminCatalogPartnerSearchParams): Promise<Page<AdminCatalogPartnerDTO>>
     /** GET /admin/merchants/{id} */

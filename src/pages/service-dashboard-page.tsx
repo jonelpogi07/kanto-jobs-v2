@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { PageHeader } from '@/components/layout/app-shell'
@@ -201,9 +202,14 @@ export function ServiceDashboardPage() {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="service-category">Category</Label>
-              <select id="service-category" value={category} onChange={(event) => setCategory(event.target.value as ServiceCategory)} className="h-11 rounded-xl border border-border bg-background px-3 text-sm">
-                {SERVICE_CATEGORIES.map((item) => <option key={item} value={item}>{SERVICE_CATEGORY_LABELS[item]}</option>)}
-              </select>
+              <Select value={category} onValueChange={(value) => setCategory(value as ServiceCategory)}>
+                <SelectTrigger id="service-category" aria-label="Category" className="h-11 w-full rounded-xl bg-background">
+                  <SelectValue>{SERVICE_CATEGORY_LABELS[category]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {SERVICE_CATEGORIES.map((item) => <SelectItem key={item} value={item}>{SERVICE_CATEGORY_LABELS[item]}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="service-location">Barangay / City</Label><LocationSelect id="service-location" value={locationKey} onValueChange={setLocationKey} required /></div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="service-starting-rate">Starting rate (₱)</Label><Input id="service-starting-rate" type="number" min={0.01} step="0.01" value={startingRate} onChange={(event) => setStartingRate(event.target.value)} required /></div>

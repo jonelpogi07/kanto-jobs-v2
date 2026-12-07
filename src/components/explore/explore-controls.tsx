@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { SlidersHorizontal } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { LayoutGrid, SlidersHorizontal } from 'lucide-react'
+import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { Button } from '@/components/ui/button'
 import { LocationSelect } from '@/components/ui/location-select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -17,31 +19,110 @@ export function CategoryPills({
   value: JobCategory | undefined
   onChange: (v: JobCategory | undefined) => void
 }) {
+  const [open, setOpen] = useState(false)
+  const rowRef = useRef<HTMLDivElement>(null)
   const items: { key: JobCategory | undefined; label: string }[] = [
     { key: undefined, label: 'All' },
     ...CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABELS[c] })),
   ]
+
+  // Keep the active chip visible after picks from the sheet or filter drawer.
+  useEffect(() => {
+    rowRef.current?.querySelector<HTMLElement>('[data-active="true"]')
+      ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }, [value])
+
+  function pick(next: JobCategory | undefined) {
+    onChange(next)
+    setOpen(false)
+  }
+
   return (
-    <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4" role="group" aria-label="Categories">
-      {items.map(({ key, label }) => {
-        const active = value === key
-        return (
+    <div className="-mx-4 flex items-center gap-2 pl-4 pr-4">
+      <div className="relative min-w-0 flex-1">
+        <div
+          ref={rowRef}
+          className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-1.5 pr-8"
+          role="group"
+          aria-label="Categories"
+        >
+          {items.map(({ key, label }) => {
+            const active = value === key
+            return (
+              <button
+                key={label}
+                type="button"
+                data-active={active}
+                aria-pressed={active}
+                onClick={() => onChange(key)}
+                className={cn(
+                  'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                  active
+                    ? 'border-foreground bg-foreground text-background shadow-card'
+                    : 'border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground',
+                )}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+        {/* Covers the scroller's -mx-1 overhang so no chip sliver reaches the All categories button. */}
+        <div
+          className="pointer-events-none absolute inset-y-0 -right-1 w-9 bg-gradient-to-l from-background to-transparent"
+          aria-hidden="true"
+        />
+      </div>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="All categories"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background hover:text-foreground"
+      >
+        <LayoutGrid className="size-4" aria-hidden="true" />
+      </button>
+
+      {createPortal(
+        <BottomSheetModal isOpen={open} onClose={() => setOpen(false)} title="All Categories">
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-4">
           <button
-            key={label}
             type="button"
-            aria-pressed={active}
-            onClick={() => onChange(key)}
+            aria-pressed={value === undefined}
+            onClick={() => pick(undefined)}
             className={cn(
-              'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-              active
-                ? 'border-foreground bg-foreground text-background shadow-card'
-                : 'border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground',
+              'h-11 w-full rounded-xl border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+              value === undefined
+                ? 'border-foreground bg-foreground text-background'
+                : 'border-border bg-card text-foreground',
             )}
           >
-            {label}
+            All categories
           </button>
-        )
-      })}
+          <div className="grid grid-cols-2 gap-2">
+            {CATEGORIES.map((c) => {
+              const active = value === c
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => pick(c)}
+                  className={cn(
+                    'min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                    active
+                      ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                      : 'border-border bg-card text-foreground',
+                  )}
+                >
+                  {CATEGORY_LABELS[c]}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        </BottomSheetModal>,
+        document.body,
+      )}
     </div>
   )
 }
@@ -64,6 +145,8 @@ export function FilterButton({
   location,
   onLocationChange,
   isAnyLocation = false,
+  category,
+  onCategoryChange,
 }: {
   filters: FeedFilters
   onChange: (f: FeedFilters) => void
@@ -71,8 +154,12 @@ export function FilterButton({
   location?: LocationOption | null
   onLocationChange?: (loc: LocationOption | null) => void
   isAnyLocation?: boolean
+  /** Shared category state, kept in sync with the chip bar. */
+  category?: JobCategory
+  onCategoryChange?: (category: JobCategory | undefined) => void
 }) {
   const [open, setOpen] = useState(false)
+  const [selectedCategory, setSelectedCategory] = useState<JobCategory | undefined>(category)
   const locationValue = (loc: LocationOption | null) => (loc ? `${loc.barangay}|${loc.city}` : '')
   const [selectedLocation, setSelectedLocation] = useState<string>(locationValue(location ?? null))
   const [minPay, setMinPay] = useState(filters.minPay ?? 0)
@@ -85,6 +172,7 @@ export function FilterButton({
   const compensationAnyActive = selectedCompensationTypes.length === 0 || selectedCompensationTypes.length === 2
   const rateTypeAnyActive = selectedRateTypes.length === 0 || selectedRateTypes.length >= 2
   const activeCount =
+    Number(mode !== 'catalog' && category != null) +
     Number(mode === 'gigs' && filters.minPay != null) +
     Number(location !== null) +
     Number(mode === 'gigsters' && selectedDays.length > 0) +
@@ -118,6 +206,7 @@ export function FilterButton({
   }
 
   function openSheet() {
+    setSelectedCategory(category)
     setMinPay(filters.minPay ?? 0)
     setSelectedDays(filters.availableDays ?? [])
     setSelectedSchedule(filters.timing ?? [])
@@ -129,6 +218,7 @@ export function FilterButton({
   }
 
   function apply() {
+    if (mode !== 'catalog') onCategoryChange?.(selectedCategory)
     onChange({
       minPay: mode === 'gigs' && minPay > 0 ? minPay : undefined,
       availableDays: selectedDays.length > 0 ? selectedDays : [],
@@ -170,8 +260,8 @@ export function FilterButton({
       </button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="mx-auto max-w-md rounded-t-3xl pb-6">
-          <SheetHeader>
+        <SheetContent side="bottom" className="mx-auto w-full max-w-md max-h-[85dvh] gap-0 overflow-hidden rounded-t-3xl p-0">
+          <SheetHeader className="shrink-0 border-b border-border">
             <SheetTitle>Filters</SheetTitle>
             <SheetDescription>
               {mode === 'gigsters'
@@ -181,7 +271,7 @@ export function FilterButton({
                   : 'Narrow down gigs by pay and schedule.'}
             </SheetDescription>
           </SheetHeader>
-          <div className="flex flex-col gap-7 px-4">
+          <div className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 py-4">
             {onLocationChange ? (
               <div className="flex min-w-0 flex-col gap-3">
                 <label htmlFor="filter-location" className="text-sm font-semibold">
@@ -196,6 +286,47 @@ export function FilterButton({
                   ariaLabel="Location"
                   className="h-11 rounded-2xl"
                 />
+              </div>
+            ) : null}
+            {mode !== 'catalog' && onCategoryChange ? (
+              <div className="flex flex-col gap-3">
+                <span id="filter-category-label" className="text-sm font-semibold">
+                  Category
+                </span>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="filter-category-label">
+                  <button
+                    type="button"
+                    aria-pressed={selectedCategory === undefined}
+                    onClick={() => setSelectedCategory(undefined)}
+                    className={cn(
+                      'col-span-2 h-10 rounded-xl border px-3 text-left text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                      selectedCategory === undefined
+                        ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                        : 'border-border bg-card text-foreground',
+                    )}
+                  >
+                    All categories
+                  </button>
+                  {CATEGORIES.map((c) => {
+                    const active = selectedCategory === c
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSelectedCategory(c)}
+                        className={cn(
+                          'min-h-10 rounded-xl border px-3 py-2 text-left text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                          active
+                            ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                            : 'border-border bg-card text-foreground',
+                        )}
+                      >
+                        {CATEGORY_LABELS[c]}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             ) : null}
             {mode === 'gigs' ? (
@@ -416,6 +547,8 @@ export function FilterButton({
               </div>
             </div>
           ) : null}
+          </div>
+          <div className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <div className="grid grid-cols-2 gap-3">
               <Button
                 variant="outline"
@@ -428,6 +561,8 @@ export function FilterButton({
                   setSelectedRateTypes([])
                   setIsNegotiable(false)
                   setSelectedLocation('')
+                  setSelectedCategory(undefined)
+                  if (mode !== 'catalog') onCategoryChange?.(undefined)
                   onChange({
                     minPay: undefined,
                     availableDays: [],

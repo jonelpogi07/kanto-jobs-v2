@@ -49,6 +49,11 @@ export function uploadServicePackageImage(file: File): Promise<string> {
   return uploadImage(file, 'service-package')
 }
 
+/** Reuses the service-package folder: same image pipeline, no extra backend upload route. */
+export function uploadGigsterServiceImage(file: File): Promise<string> {
+  return uploadImage(file, 'service-package')
+}
+
 export function uploadAppealEvidence(file: File): Promise<string> {
   return uploadImage(file, 'appeal')
 }

@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { Search, SearchX, X, MapPin, ChevronDown, Briefcase, Users, Store, Wrench, Mic, HelpCircle } from 'lucide-react'
+import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle } from 'lucide-react'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
@@ -9,24 +9,26 @@ import { UserAvatar } from '@/components/user-avatar'
 import { Button } from '@/components/ui/button'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { Input } from '@/components/ui/input'
-import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useMerchants, useServiceProviders } from '@/hooks/use-api'
-import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, RATE_TYPE_VIEW_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS, WEEKDAYS } from '@/lib/format'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useRefreshFeeds, useBrowseRevalidate, useMerchants, useServiceProviders } from '@/hooks/use-api'
+import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { cn, initials } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
-import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
 import type { JobCategory, ApplicationDTO, JobPostDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory } from '@/types'
-import { UrgencyBadge, VerifiedBadge } from '@/components/badges'
-import { RatingInline } from '@/components/rating'
+import { UrgencyBadge } from '@/components/badges'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { MerchantCard } from '@/components/merchant/merchant-card'
 import { MerchantCardSkeleton } from '@/components/merchant/merchant-card-skeleton'
 import { ServiceCard } from '@/components/service/service-card'
+import { GigsterCard } from '@/components/gigster/gigster-card'
+import { GigsterDetailSheet } from '@/components/gigster/gigster-detail-sheet'
 import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { FeatureTutorialModal, VOICE_SEARCH_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
 import { MicPermissionDialog } from '@/components/mic-permission-dialog'
 import { usePostJobModal } from '@/context/PostJobModalContext'
+import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 
 interface VoiceSearchResultLike {
   readonly 0: { transcript: string; isFinal: boolean }
@@ -92,6 +94,12 @@ function normalizeVoiceSearchQuery(results: VoiceSearchResultsLike) {
 }
 
 type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
+
+const GIGSTER_SORT_OPTIONS: { value: 'recommended' | 'rating' | 'completed'; label: string }[] = [
+  { value: 'recommended', label: 'Recommended' },
+  { value: 'rating', label: 'Highest Rating' },
+  { value: 'completed', label: 'Most Gigs Completed' },
+]
 
 const EXPLORE_TAB_KEYWORDS: Record<ExploreTab, readonly string[]> = {
   merchant: ['merchant', 'merchants', 'store', 'stores', 'shop', 'shops', 'tindahan', 'kainan', 'cafe', 'kapehan', 'bakery', 'resto', 'restaurant', 'stall', 'seller'],
@@ -433,15 +441,16 @@ export function ExplorePage() {
   const [merchantLocation, setMerchantLocation] = useState<LocationOption | null>(null)
   const [serviceLocation, setServiceLocation] = useState<LocationOption | null>(null)
   const [gigsterSort, setGigsterSort] = useState<'recommended' | 'rating' | 'completed'>('recommended')
-  const [sortOpen, setSortOpen] = useState(false)
-  const sortRef = useRef<HTMLDivElement>(null)
   const [inviteTargetGigster, setInviteTargetGigster] = useState<NearbyGigsterDTO | null>(null)
+  const [detailGigster, setDetailGigster] = useState<NearbyGigsterDTO | null>(null)
   const [invitingGigId, setInvitingGigId] = useState<number | null>(null)
   const [appsByGig, setAppsByGig] = useState<Record<number, ApplicationDTO[]>>({})
 
   const { data: myJobsData } = useMyJobs()
   const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN') ?? [], [myJobsData])
   const refreshAll = useRefreshAll()
+  const refreshFeeds = useRefreshFeeds()
+  useBrowseRevalidate()
 
   useDocumentTitle('Explore')
 
@@ -589,15 +598,6 @@ export function ExplorePage() {
   const activeMerchantLocation = merchantLocation
   const activeServiceLocation = serviceLocation
 
-  useEffect(() => {
-    if (!sortOpen) return
-    function onDown(e: MouseEvent) {
-      if (sortRef.current && !sortRef.current.contains(e.target as Node)) setSortOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [sortOpen])
-
   const jobSearchParams = tab === 'gigs' ? {
     q: searchQuery,
     category,
@@ -607,7 +607,7 @@ export function ExplorePage() {
   } : null
   const jobCandidateParams = jobSearchParams && searchQuery ? { ...jobSearchParams, q: '' } : null
   const jobFallbackParams = tab === 'gigs' && searchQuery ? { q: '', size: 50 } : null
-  const { data, isLoading: jobSearchLoading, error: jobSearchError } = useJobSearch(jobSearchParams, { keepPreviousData: false })
+  const { data, isLoading: jobSearchLoading, isValidating: jobsValidating, error: jobSearchError } = useJobSearch(jobSearchParams, { keepPreviousData: false })
   const {
     data: jobCandidateData,
     isLoading: jobCandidatesLoading,
@@ -648,6 +648,7 @@ export function ExplorePage() {
   const {
     data: nearbyData,
     isLoading: nearbyLoading,
+    isValidating: nearbyValidating,
     error: nearbyError,
   } = useNearbyGigsters(
     tab === 'gigsters'
@@ -678,6 +679,7 @@ export function ExplorePage() {
   const {
     data: merchantData,
     isLoading: merchantSearchLoading,
+    isValidating: merchantSearchValidating,
     error: merchantSearchError,
   } = useMerchants(merchantSearchParams, { keepPreviousData: false })
   const {
@@ -705,6 +707,7 @@ export function ExplorePage() {
   const {
     data: serviceData,
     isLoading: serviceSearchLoading,
+    isValidating: serviceSearchValidating,
     error: serviceSearchError,
   } = useServiceProviders(serviceSearchParams, { keepPreviousData: false })
   const {
@@ -814,7 +817,7 @@ setAppsByGig(map)
         gigster.fullName,
         gigster.barangay,
         gigster.city,
-        ...gigster.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
+        ...gigster.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory] ?? skill]),
       ],
       gigsterFallbackData?.gigsters ?? [],
     )
@@ -840,10 +843,10 @@ setAppsByGig(map)
     .sort((a, b) => {
       if (searchQuery) {
         const scoreA = getSearchMatchScore(searchQuery, [
-          a.fullName, a.barangay, a.city, ...a.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
+          a.fullName, a.barangay, a.city, ...a.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory] ?? skill]),
         ])?.score ?? 0
         const scoreB = getSearchMatchScore(searchQuery, [
-          b.fullName, b.barangay, b.city, ...b.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory]]),
+          b.fullName, b.barangay, b.city, ...b.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory] ?? skill]),
         ])?.score ?? 0
         if (scoreA !== scoreB) return scoreB - scoreA
       }
@@ -896,8 +899,15 @@ setAppsByGig(map)
     }
   }
 
+  // Background refresh of cached feeds only (never during the first paint).
+  const feedUpdating =
+    tab === 'gigs' ? jobsValidating && Boolean(data)
+      : tab === 'gigsters' ? nearbyValidating && Boolean(nearbyData)
+        : tab === 'merchant' ? merchantSearchValidating && Boolean(merchantData)
+          : serviceSearchValidating && Boolean(serviceData)
+
   return (
-    <>
+    <PullToRefresh onRefresh={refreshFeeds} className="flex flex-col">
       <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border/80 bg-background/85 px-4 pb-3 backdrop-blur-xl">
         <div className="flex h-16 shrink-0 items-center justify-between gap-2">
           <Link
@@ -1024,6 +1034,8 @@ setAppsByGig(map)
                 tab === 'merchant' ? activeMerchantLocation :
                 tab === 'services' ? activeServiceLocation : activeGigLocation
               }
+              category={category}
+              onCategoryChange={setCategory}
               isAnyLocation={
                 tab === 'gigsters' ? activeGigsterLocation === null :
                 tab === 'merchant' ? activeMerchantLocation === null :
@@ -1084,6 +1096,11 @@ setAppsByGig(map)
             </button>
           ))}
         </div>
+        {feedUpdating ? (
+          <p role="status" aria-live="polite" className="self-center text-[10px] font-medium text-muted-foreground">
+            Updating…
+          </p>
+        ) : null}
       </header>
 
       {tab === 'gigs' ? (
@@ -1157,54 +1174,20 @@ setAppsByGig(map)
                 ? '1 gigster nearby'
                 : `${filteredGigsters.length} gigsters nearby`}
             </h2>
-            <div ref={sortRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setSortOpen((o) => !o)}
-                className={cn(
-                  'flex h-10 max-w-[58vw] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border border-border bg-card px-3 text-xs font-medium text-foreground outline-none transition-colors hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30',
-                  sortOpen && 'border-primary/50 bg-primary/5 text-[var(--accent-ink)]',
-                )}
-                aria-label="Sort gigsters"
-                aria-haspopup="listbox"
-                aria-expanded={sortOpen}
-              >
-                <span className="min-w-0 truncate">
-                  {gigsterSort === 'recommended' ? 'Recommended' : gigsterSort === 'rating' ? 'Highest Rating' : 'Most Gigs Completed'}
-                </span>
-                <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-              </button>
-              {sortOpen ? (
-                <div className="absolute right-0 top-full z-30 mt-1.5 min-w-[190px] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card p-1 shadow-lg">
-                  {([
-                    { value: 'recommended', label: 'Recommended' },
-                    { value: 'rating', label: 'Highest Rating' },
-                    { value: 'completed', label: 'Most Gigs Completed' },
-                  ] as const).map((opt) => {
-                    const active = gigsterSort === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        onClick={() => {
-                          setGigsterSort(opt.value)
-                          setSortOpen(false)
-                        }}
-                        className={cn(
-                          'flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-medium transition-colors hover:bg-secondary',
-                          active && 'bg-primary/10 text-[var(--accent-ink)]',
-                        )}
-                      >
-                        <span>{opt.label}</span>
-                        {active ? <span aria-hidden="true">✓</span> : null}
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : null}
-            </div>
+            <Select
+              items={GIGSTER_SORT_OPTIONS}
+              value={gigsterSort}
+              onValueChange={(value) => setGigsterSort((value as 'recommended' | 'rating' | 'completed') ?? 'recommended')}
+            >
+              <SelectTrigger aria-label="Sort gigsters" className="h-10 max-w-[58vw] shrink-0 rounded-2xl px-3 text-xs font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {GIGSTER_SORT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           {gigstersNotice && (
             <p role="status" aria-live="polite" className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
@@ -1227,78 +1210,12 @@ setAppsByGig(map)
           ) : (
             <ul className="flex flex-col gap-3 pb-4">
               {filteredGigsters.map((g) => (
-                <li key={g.id} className="rounded-2xl border border-border bg-card p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-secondary">
-                      {g.avatarUrl ? (
-                        <img src={g.avatarUrl} alt="" className="size-full object-cover" />
-                      ) : (
-                        <span className="flex size-full items-center justify-center bg-primary/10 text-sm font-bold text-[var(--accent-ink)]">
-                          {initials(g.fullName)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate font-bold text-base">{g.fullName}</span>
-                        {g.phoneVerified && <VerifiedBadge compact />}
-                      </div>
-                      {g.bio ? (
-                        <p className="mt-1 line-clamp-2 break-words text-xs text-foreground/80">{g.bio}</p>
-                      ) : null}
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                        <RatingInline average={g.ratingAverage} count={g.ratingCount} />
-                        <span>{g.completedGigs} gigs completed</span>
-                        <span className="flex items-center gap-1">
-                          <MapPin className="size-3 shrink-0" aria-hidden="true" />
-                          {g.barangay}, {g.city}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3 space-y-1.5">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Services</p>
-                    {g.skills.length ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {g.skills.map((s) => (
-                          <span key={s} className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{CATEGORY_LABELS[s as JobCategory] ?? s}</span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">No services listed yet.</p>
-                    )}
-                  </div>
-                  {g.rateType || g.isNegotiable || g.availableDays?.length ? (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {g.rateType ? (
-                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold">{RATE_TYPE_VIEW_LABELS[g.rateType]}</span>
-                      ) : null}
-                      {g.isNegotiable ? (
-                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold">Negotiable</span>
-                      ) : null}
-                      {g.availableDays?.length ? (
-                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold">
-                          {g.availableDays.length >= WEEKDAYS.length ? 'Anytime' : g.availableDays.join(', ')}
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : null}
-                  {user ? (
-                    <button
-                      type="button"
-                      className="mt-3 w-full rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
-                      onClick={() => setInviteTargetGigster(g)}
-                    >
-                      Invite to Gig
-                    </button>
-                  ) : (
-                    <Link
-                      to={loginHref('/explore')}
-                      className="mt-3 w-full flex items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
-                    >
-                      Log in to Invite
-                    </Link>
-                  )}
+                <li key={g.id}>
+                  <GigsterCard
+                    gigster={g}
+                    onOpen={() => setDetailGigster(g)}
+                    onInvite={user ? () => setInviteTargetGigster(g) : undefined}
+                  />
                 </li>
               ))}
             </ul>
@@ -1373,6 +1290,17 @@ setAppsByGig(map)
             </ul>
           )}
         </section>
+      )}
+
+      {detailGigster && (
+        <GigsterDetailSheet
+          gigster={detailGigster}
+          onClose={() => setDetailGigster(null)}
+          onInvite={(g) => {
+            setDetailGigster(null)
+            setInviteTargetGigster(g)
+          }}
+        />
       )}
 
       {inviteTargetGigster && (
@@ -1466,6 +1394,6 @@ setAppsByGig(map)
         </div>
       )}
 
-    </>
+    </PullToRefresh>
   )
 }

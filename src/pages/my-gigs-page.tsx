@@ -11,6 +11,7 @@ import { ApplicationStatusBadge, JobStatusBadge, NegotiableBadge, SkillTag, Veri
 import { ContactBar } from '@/components/contact-bar'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { PageHeader } from '@/components/layout/app-shell'
+import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 import { RatingInline } from '@/components/rating'
 import { RequireAuth } from '@/components/require-auth'
 import { ReportNoShowModal } from '@/components/report-no-show-modal'
@@ -33,9 +34,10 @@ export function MyGigsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const tab = requestedTab === 'applied' ? 'applied' : requestedTab === 'direct' && serviceProvider ? 'direct' : 'posted'
+  const refreshAll = useRefreshAll()
   useDocumentTitle('My Gigs')
   return (
-    <>
+    <PullToRefresh onRefresh={refreshAll} className="flex flex-col">
       <PageHeader
         title="My Gigs"
         action={
@@ -76,7 +78,7 @@ export function MyGigsPage() {
           ) : null}
         </Tabs>
       </RequireAuth>
-    </>
+    </PullToRefresh>
   )
 }
 

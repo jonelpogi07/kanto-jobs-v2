@@ -21,8 +21,11 @@ import type {
   ChatThreadDTO,
   CatalogSearchParams,
   CreateGigcoinTopupRequest,
+  CreateGigsterBookingRequest,
   CreateMerchantGigRequest,
   CreateServiceGigRequest,
+  GigsterServiceDTO,
+  GigsterServiceRequest,
   GigcoinTopupRequestDTO,
   JobPostDTO,
   LoginRequest,
@@ -156,6 +159,12 @@ const springBootApi: KantoApi = {
     updateMe: (req) => data(http.put<UserDTO>('/users/me', req)).then(mapUserDTO),
     reviews: (id, page = 0, size = 20) =>
       data(http.get<Page<ReviewDTO>>(`/users/${id}/reviews`, { params: { page, size } })),
+    myGigsterServices: () => data(http.get<GigsterServiceDTO[]>('/users/me/gigster-services')),
+    addGigsterService: (req: GigsterServiceRequest) =>
+      data(http.post<GigsterServiceDTO>('/users/me/gigster-services', req)),
+    updateGigsterService: (id: number, req: GigsterServiceRequest) =>
+      data(http.put<GigsterServiceDTO>(`/users/me/gigster-services/${id}`, req)),
+    removeGigsterService: (id: number) => data(http.delete<void>(`/users/me/gigster-services/${id}`)),
   },
   jobs: {
     search: (params) => data(http.get<Page<JobPostDTO>>('/jobs', { params })),
@@ -165,6 +174,8 @@ const springBootApi: KantoApi = {
       data(http.post<JobPostDTO>('/jobs/from-merchant', req)),
     createFromService: (req: CreateServiceGigRequest) =>
       data(http.post<JobPostDTO>('/jobs/from-service', req)),
+    createFromGigster: (req: CreateGigsterBookingRequest) =>
+      data(http.post<JobPostDTO>('/jobs/from-gigster', req)),
     update: (id, req) => data(http.put<JobPostDTO>(`/jobs/${id}`, req)),
     mine: (page = 0, size = 20) =>
       data(http.get<Page<JobPostDTO>>('/jobs/mine', { params: { page, size } })),
@@ -262,6 +273,7 @@ const springBootApi: KantoApi = {
     gig: (id: number) => data(http.get<AdminGigDTO>(`/admin/gigs/${id}`)),
     cancelGig: (id) => data(http.patch<AdminGigDTO>(`/admin/gigs/${id}/cancel`)),
     users: (params: AdminUserSearchParams) => data(http.get<Page<AdminUserDTO>>('/admin/users', { params })),
+    userGigsterServices: (id: number) => data(http.get<GigsterServiceDTO[]>(`/admin/users/${id}/gigster-services`)),
     merchants: (params: AdminCatalogPartnerSearchParams) =>
       data(http.get<Page<AdminCatalogPartnerDTO>>('/admin/merchants', { params })),
     merchant: (id: number) => data(http.get<AdminCatalogPartnerDTO>(`/admin/merchants/${id}`)),

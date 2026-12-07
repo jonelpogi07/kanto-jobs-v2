@@ -18,12 +18,20 @@ import {
   parseManilaDateTime,
 } from '@/lib/date-time'
 
+/** Canonical category/skill labels used by gigs, gigsters, filters and service skills. */
 export const CATEGORY_LABELS: Record<JobCategory, string> = {
   ERRANDS_DELIVERY: 'Errands & Delivery',
   HOME_REPAIR: 'Home Repair',
   CLEANING: 'Cleaning',
   EVENTS: 'Events',
   DIGITAL_ADMIN: 'Digital/Admin',
+  BEAUTY_GROOMING: 'Beauty & Grooming',
+  APPLIANCE_AIRCON: 'Appliance & Aircon Care',
+  MOVING_HAULING: 'Moving & Hauling',
+  CAREGIVING_PET: 'Caregiving & Pet/Home Sitting',
+  TUTORING_LESSONS: 'Tutoring & Lessons',
+  PHOTOGRAPHY_MEDIA: 'Photography & Media',
+  OTHER: 'Other',
 }
 
 export const CATEGORIES = Object.keys(CATEGORY_LABELS) as JobCategory[]

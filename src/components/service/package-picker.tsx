@@ -2,12 +2,15 @@ import { Check } from 'lucide-react'
 import type { ServicePackageDTO } from '@/types'
 import { cn } from '@/lib/utils'
 
+/** Structurally shared by provider packages and gigster services. */
+type PickableService = Pick<ServicePackageDTO, 'id' | 'name' | 'rate' | 'description' | 'image' | 'estimatedDuration'>
+
 export function PackagePicker({
   packages,
   selected,
   onToggle,
 }: {
-  packages: ServicePackageDTO[]
+  packages: PickableService[]
   selected: number[]
   onToggle: (packageId: number) => void
 }) {

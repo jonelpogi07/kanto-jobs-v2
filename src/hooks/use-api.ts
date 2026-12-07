@@ -1,15 +1,51 @@
-import useSWR, { unstable_serialize, useSWRConfig, type Key } from 'swr'
+import useSWR, { unstable_serialize, useSWRConfig, type Key, type SWRConfiguration } from 'swr'
 import { useCallback, useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
+import { isPublicFeedKey } from '@/lib/swr-cache'
 import { api } from '@/services/api'
 import type { CatalogSearchParams, ChatMessageDTO, JobSearchParams, SearchNearbyGigstersRequest } from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
 
-/** Background polling cadence for live gig/application views (slower while the tab is hidden). */
-const LIVE_REFRESH_INTERVAL = 8_000
-const HIDDEN_REFRESH_INTERVAL = 60_000
-const liveRefreshInterval = () => (document.hidden ? HIDDEN_REFRESH_INTERVAL : LIVE_REFRESH_INTERVAL)
+/** Background polling cadence for live gig/application views. Never runs while hidden. */
+const LIVE_REFRESH_INTERVAL = 25_000
+const liveRefreshInterval = () => (document.hidden ? 0 : LIVE_REFRESH_INTERVAL)
+
+/**
+ * Exponential backoff for live views, pausing entirely while the tab is hidden.
+ * On return, useVisibilityRevalidate resumes immediately.
+ */
+const retryWhenVisible: SWRConfiguration['onErrorRetry'] = (_error, _key, _config, revalidate, options) => {
+  if (document.hidden) return
+  setTimeout(() => void revalidate(options), Math.min(30_000, 1_000 * 2 ** options.retryCount))
+}
+
+/** Public browse feeds revalidate on refocus, at most once per cooldown window. */
+const BROWSE_REVALIDATE_COOLDOWN = 45_000
+
+export function useRefreshFeeds() {
+  const { mutate } = useSWRConfig()
+  return useCallback(() => mutate((key) => typeof key === 'string' && isPublicFeedKey(key)), [mutate])
+}
+
+export function useBrowseRevalidate() {
+  const { mutate } = useSWRConfig()
+  useEffect(() => {
+    let lastRun = 0
+    const maybeRevalidate = () => {
+      if (document.hidden) return
+      if (Date.now() - lastRun < BROWSE_REVALIDATE_COOLDOWN) return
+      lastRun = Date.now()
+      void mutate((key) => typeof key === 'string' && isPublicFeedKey(key))
+    }
+    document.addEventListener('visibilitychange', maybeRevalidate)
+    window.addEventListener('focus', maybeRevalidate)
+    return () => {
+      document.removeEventListener('visibilitychange', maybeRevalidate)
+      window.removeEventListener('focus', maybeRevalidate)
+    }
+  }, [mutate])
+}
 
 /** Immediately revalidate a key when the tab becomes visible again (e.g. returning from another window). */
 function useVisibilityRevalidate(key: Key) {
@@ -73,6 +109,15 @@ export function useMyServiceProvider() {
   })
 }
 
+export function useMyGigsterServices() {
+  const { isAuthenticated } = useAuth()
+  const key = isAuthenticated ? '/users/me/gigster-services' : null
+  return useSWR(key, () => api.users.myGigsterServices(), {
+    revalidateOnFocus: false,
+    dedupingInterval: 30_000,
+  })
+}
+
 /** Nearby gigsters discoverable from the caller's current location (backend-backed). */
 export function useNearbyGigsters(req: SearchNearbyGigstersRequest | null) {
   return useSWR(req ? ['/jobs/search-nearby-gigsters', req] : null, () => api.jobs.searchNearbyGigsters(req!))
@@ -85,6 +130,7 @@ export function useMyJobs() {
   return useSWR(key, () => api.jobs.mine(), {
     refreshInterval: liveRefreshInterval,
     revalidateOnFocus: true,
+    onErrorRetry: retryWhenVisible,
   })
 }
 
@@ -94,6 +140,7 @@ export function useJobApplications(jobId: number, enabled: boolean) {
   return useSWR(key, () => api.jobs.applications(jobId), {
     refreshInterval: liveRefreshInterval,
     revalidateOnFocus: true,
+    onErrorRetry: retryWhenVisible,
   })
 }
 
@@ -104,6 +151,7 @@ export function useMyApplications() {
   return useSWR(key, () => api.applications.mine(), {
     refreshInterval: liveRefreshInterval,
     revalidateOnFocus: true,
+    onErrorRetry: retryWhenVisible,
   })
 }
 
@@ -135,7 +183,7 @@ export function useChatThreads(options?: { refreshInterval?: number }) {
   }, [isAuthenticated, mutate])
 
   return useSWR(isAuthenticated ? CHAT_THREADS_KEY : null, () => api.chat.threads(), {
-    refreshInterval: () => (document.hidden ? 60_000 : baseInterval),
+    refreshInterval: () => (document.hidden ? 0 : baseInterval),
     revalidateOnFocus: true,
   })
 }
@@ -178,7 +226,7 @@ export function useChatMessages(threadId: number | null) {
       return [...cached, ...fresh]
     },
     {
-      refreshInterval: () => (document.hidden ? 30_000 : 3_000),
+      refreshInterval: () => (document.hidden ? 0 : 3_000),
       revalidateOnFocus: true,
     },
   )

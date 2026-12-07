@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { useRefreshAll } from '@/hooks/use-api'
 import { LOCATIONS } from '@/lib/locations'
@@ -89,7 +90,7 @@ export function BookServiceModal({
     <BottomSheetModal isOpen={open} onClose={onClose} title="Book a service">
       {user ? (
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
             <section className="rounded-2xl bg-secondary p-3" aria-label="Booking summary">
               <h3 className="font-bold">{provider.name}</h3>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
@@ -113,9 +114,14 @@ export function BookServiceModal({
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
-              <select value={timing} onChange={(event) => setTiming(event.target.value as JobTiming)} className="h-11 rounded-xl border border-border bg-card px-3 text-sm">
-                {Object.entries(TIMING_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              <Select value={timing} onValueChange={(value) => setTiming(value as JobTiming)}>
+                <SelectTrigger aria-label="When do you need it?" className="h-11 w-full rounded-xl">
+                  <SelectValue>{TIMING_LABELS[timing]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(TIMING_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                </SelectContent>
+              </Select>
               {timing === 'SCHEDULED' ? (
                 <ScheduledDateTime
                   id="service-booking-scheduled"
@@ -148,7 +154,7 @@ export function BookServiceModal({
             </fieldset>
             <p className="text-xs text-muted-foreground">This direct request is visible only to you, your selected service provider, and admins. Posting uses {catalogPostCost} GigCoin{catalogPostCost !== 1 ? 's' : ''}.</p>
           </div>
-          <div className="border-t border-border p-4">
+          <div className="shrink-0 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button className="h-12 w-full font-bold" type="submit" disabled={submitting || paymentMethods.length === 0 || selected.length === 0 || user.gigCoins < catalogPostCost}>
               {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {user.gigCoins < catalogPostCost ? 'Not enough GigCoins' : 'Send direct booking request'}

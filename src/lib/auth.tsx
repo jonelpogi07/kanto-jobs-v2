@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
+import { isPublicFeedKey } from '@/lib/swr-cache'
 import { api } from '@/services/api'
 import { AUTH_CHANGED_EVENT, tokenStorage } from '@/services/token'
 import type { AuthResponse, UserDTO } from '@/types'
@@ -40,10 +41,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [mutate],
   )
 
+  // User-scoped entries are memory-only; public browse feeds stay cached for instant loads.
+  const clearPrivateCache = useCallback(() => {
+    void mutate((key: string) => !isPublicFeedKey(key), undefined, { revalidate: false })
+  }, [mutate])
+
   const signOut = useCallback(() => {
     tokenStorage.clear()
-    void mutate(() => true, undefined, { revalidate: false })
-  }, [mutate])
+    clearPrivateCache()
+  }, [clearPrivateCache])
+
+  // Drop user data on session expiry or an account switch (token change).
+  const previousToken = useRef(token)
+  useEffect(() => {
+    if (previousToken.current && previousToken.current !== token) clearPrivateCache()
+    previousToken.current = token
+  }, [token, clearPrivateCache])
 
   const value = useMemo<AuthContextValue>(
     () => ({

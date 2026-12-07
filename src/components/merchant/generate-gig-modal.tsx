@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { useRefreshAll } from '@/hooks/use-api'
 import { LOCATIONS } from '@/lib/locations'
@@ -101,7 +102,7 @@ export function GenerateGigModal({
     <BottomSheetModal isOpen={open} onClose={onClose} title="Generate delivery gig">
       {user ? (
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
             <section className="rounded-2xl bg-secondary p-3" aria-label="Order summary">
               <h3 className="font-bold">{merchant.name}</h3>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
@@ -152,9 +153,14 @@ export function GenerateGigModal({
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
-              <select value={timing} onChange={(event) => setTiming(event.target.value as JobTiming)} className="h-11 rounded-xl border border-border bg-card px-3 text-sm">
-                {Object.entries(TIMING_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              <Select value={timing} onValueChange={(value) => setTiming(value as JobTiming)}>
+                <SelectTrigger aria-label="When do you need it?" className="h-11 w-full rounded-xl">
+                  <SelectValue>{TIMING_LABELS[timing]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(TIMING_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                </SelectContent>
+              </Select>
               {timing === 'SCHEDULED' ? (
                 <ScheduledDateTime
                   id="merchant-order-scheduled"
@@ -187,7 +193,7 @@ export function GenerateGigModal({
             </fieldset>
             <p className="text-xs text-muted-foreground">Posting is free (0 GigCoins). Screening is charged once only after an applicant applies. Item cost is an estimate; the runner fee is your offer and can be negotiated if selected.</p>
           </div>
-          <div className="border-t border-border p-4">
+          <div className="shrink-0 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button className="h-12 w-full font-bold" type="submit" disabled={submitting || paymentMethods.length === 0 || products.length === 0 || !hasValidRunnerFee}>
               {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               Post delivery gig

@@ -303,7 +303,8 @@
 }
 
 @media (pointer: fine) {
-  * {
+  /* Unlayered rules beat layered utilities, so exclude the hidden-scrollbar utility here. */
+  *:not(.no-scrollbar) {
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
   }

@@ -6,9 +6,13 @@ import { Toaster } from '@/components/ui/sonner'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { AccentProvider } from '@/context/AccentContext'
 import { AuthProvider } from '@/lib/auth'
+import { createPersistentCache } from '@/lib/swr-cache'
 import { App } from './App'
 import '@flaticon/flaticon-uicons/css/solid/rounded.css'
 import './index.css'
+
+// Seeded synchronously from localStorage so cached browse feeds paint on first render.
+const swrCache = createPersistentCache()
 
 let refreshing = false
 
@@ -55,7 +59,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <AccentProvider>
-        <SWRConfig value={{ revalidateOnFocus: false }}>
+        <SWRConfig value={{ revalidateOnFocus: false, provider: () => swrCache }}>
           <AuthProvider>
             <App />
             <Toaster position="top-center" />

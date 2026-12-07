@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
@@ -20,12 +20,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useAdminUsers } from '@/hooks/use-admin-api'
+import { useAdminUserGigsterServices, useAdminUsers } from '@/hooks/use-admin-api'
 import { excelDate, exportAdminXlsx } from '@/lib/admin-xlsx'
-import { formatLocation } from '@/lib/format'
+import { formatLocation, CATEGORY_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
-import type { AdminGigCoinFilter, AdminUserActivity, AdminUserDTO, Role } from '@/types'
+import type { AdminGigCoinFilter, AdminUserActivity, AdminUserDTO, GigsterServiceDTO, Role } from '@/types'
 import { EmptyState, Loading, Pagination, StatusPill, useDebouncedValue } from './admin-shared'
 
 const PAGE_SIZE = 20
@@ -62,6 +62,7 @@ export function AdminUsersTab({
   const [draftTimeRange, setDraftTimeRange] = useState(timeRange)
   const [togglingId, setTogglingId] = useState<number | null>(null)
   const [adjustTarget, setAdjustTarget] = useState<AdminUserDTO | null>(null)
+  const [expandedId, setExpandedId] = useState<number | null>(null)
   const { role, status, activity, gigCoinFilter } = filters
   const dateBounds = useMemo(() => getAdminDateRangeBounds(dateRange), [dateRange])
   const timeBounds = useMemo(() => getAdminTimeRangeBounds(timeRange), [timeRange])
@@ -349,8 +350,17 @@ export function AdminUsersTab({
                     <Button variant="outline" size="sm" onClick={() => setAdjustTarget(u)}>
                       Adjust Coins
                     </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-expanded={expandedId === u.id}
+                      onClick={() => setExpandedId(expandedId === u.id ? null : u.id)}
+                    >
+                      {expandedId === u.id ? 'Hide catalog' : 'Inspect catalog'}
+                    </Button>
                   </div>
                 </div>
+                {expandedId === u.id ? <UserGigsterCatalog userId={u.id} /> : null}
               </li>
             ))}
           </ul>
@@ -370,7 +380,8 @@ export function AdminUsersTab({
             </thead>
             <tbody className="divide-y divide-border">
               {rows.map((u) => (
-                <tr key={u.id}>
+                <Fragment key={u.id}>
+                <tr>
                   <td className="px-3 py-2">
                     <p className="font-semibold leading-snug">{u.fullName || `User #${u.id}`}</p>
                     <p className="text-xs text-muted-foreground">{u.email}</p>
@@ -410,9 +421,25 @@ export function AdminUsersTab({
                       <Button variant="outline" size="sm" onClick={() => setAdjustTarget(u)}>
                         Coins
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-expanded={expandedId === u.id}
+                        onClick={() => setExpandedId(expandedId === u.id ? null : u.id)}
+                      >
+                        {expandedId === u.id ? 'Hide catalog' : 'Inspect catalog'}
+                      </Button>
                     </div>
                   </td>
                 </tr>
+                {expandedId === u.id ? (
+                  <tr>
+                    <td colSpan={7} className="px-3 pb-3">
+                      <UserGigsterCatalog userId={u.id} />
+                    </td>
+                  </tr>
+                ) : null}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -436,6 +463,64 @@ export function AdminUsersTab({
         }}
       />
     </div>
+  )
+}
+
+function UserGigsterCatalog({ userId }: { userId: number }) {
+  const { data: services, error, isLoading } = useAdminUserGigsterServices(userId)
+
+  if (isLoading && !services) {
+    return <p className="text-xs text-muted-foreground" role="status">Loading gigster services…</p>
+  }
+  if (error) {
+    return (
+      <p className="text-xs text-destructive" role="alert">
+        {error instanceof Error ? error.message : 'Could not load this user’s gigster services.'}
+      </p>
+    )
+  }
+  if (!services?.length) {
+    return (
+      <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">
+        No gigster services listed.
+      </p>
+    )
+  }
+  return (
+    <section aria-label="Gigster services catalog" className="space-y-2">
+      <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        Gigster services ({services.length})
+      </h3>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {services.map((service: GigsterServiceDTO) => (
+          <li key={service.id} className="flex min-w-0 gap-2 rounded-xl border border-border bg-background p-3">
+            {service.image ? (
+              <img src={service.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+            ) : (
+              <div className="size-12 shrink-0 rounded-lg bg-secondary" />
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <p className="break-words text-sm font-semibold">{service.name}</p>
+                <span className="shrink-0 text-sm font-bold">₱{service.rate}</span>
+              </div>
+              <p className="text-xs font-medium text-[var(--accent-ink)]">
+                {service.skill ? CATEGORY_LABELS[service.skill] : 'No skill linked'}
+              </p>
+              {service.description ? (
+                <p className="mt-1 break-words text-xs text-muted-foreground">{service.description}</p>
+              ) : null}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <StatusPill label={service.isActive ? 'Active' : 'Hidden'} tone={service.isActive ? 'green' : 'gray'} />
+                {service.estimatedDuration ? (
+                  <span className="text-xs text-muted-foreground">{service.estimatedDuration}</span>
+                ) : null}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

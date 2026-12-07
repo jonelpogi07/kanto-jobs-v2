@@ -34,6 +34,7 @@ import { useAccent } from '@/context/AccentContext'
 import { UserAvatar } from '@/components/user-avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useMyMerchant, useMyServiceProvider, useUserReviews } from '@/hooks/use-api'
+import { MyGigsterServices } from '@/components/gigster/my-gigster-services'
 import { ME_KEY, useAuth } from '@/lib/auth'
 import { timeAgo, WEEKDAYS, CATEGORY_LABELS, formatMemberSince, RATE_TYPE_VIEW_LABELS, formatLocation } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -165,11 +166,13 @@ function ProfileContent() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Add skills so posters know what you can do.</p>
+          <p className="text-sm text-muted-foreground">Add a gigster service with a skill so posters know what you can do.</p>
         )}
       </section>
 
       <WorkPreferences user={user} />
+
+      {user.role !== 'ADMIN' ? <MyGigsterServices /> : null}
 
       {user?.role !== 'ADMIN' && (
         <section aria-labelledby="catalog-profiles-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">

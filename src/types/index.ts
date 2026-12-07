@@ -4,12 +4,20 @@
  * Dates are ISO-8601 strings (LocalDateTime / Instant).
  */
 
+/** Canonical category/skill set for gigs, gigsters and gigster services. */
 export type JobCategory =
   | 'ERRANDS_DELIVERY'
   | 'HOME_REPAIR'
   | 'CLEANING'
   | 'EVENTS'
   | 'DIGITAL_ADMIN'
+  | 'BEAUTY_GROOMING'
+  | 'APPLIANCE_AIRCON'
+  | 'MOVING_HAULING'
+  | 'CAREGIVING_PET'
+  | 'TUTORING_LESSONS'
+  | 'PHOTOGRAPHY_MEDIA'
+  | 'OTHER'
 
 export type CompensationType = 'FIXED' | 'HOURLY'
 
@@ -225,6 +233,32 @@ export interface ServicePackageDTO {
   sortOrder: number
 }
 
+/** A gigster's own priced service item shown on the Gigsters tab. */
+export interface GigsterServiceDTO {
+  id: number
+  gigsterId: number
+  name: string
+  /** Skill this service belongs to; null on services created before skills were linked. */
+  skill: JobCategory | null
+  description: string | null
+  image: string | null
+  rate: number
+  estimatedDuration: string | null
+  isActive: boolean
+  sortOrder: number
+}
+
+export interface GigsterServiceRequest {
+  name: string
+  skill: JobCategory
+  description?: string | null
+  image?: string | null
+  rate: number
+  estimatedDuration?: string | null
+  isActive?: boolean
+  sortOrder?: number
+}
+
 export interface ServiceProviderDTO {
   id: number
   ownerId: number
@@ -383,7 +417,6 @@ export interface UpdateUserRequest {
   city?: string
   profileImage?: string | null
   bio?: string
-  skills?: string[]
   availableDays?: string[]
   rateType?: GigsterRateType
   isNegotiable?: boolean
@@ -465,6 +498,19 @@ export interface CreateMerchantGigRequest {
   merchantId: number
   items: Array<{ productId: number; quantity: number; notes?: string }>
   amount: number
+  paymentMethods: PaymentMethod[]
+  barangay: string
+  city: string
+  landmark?: string
+  timing: JobTiming
+  scheduledAt?: string | null
+  estimatedDuration?: string | null
+  isNegotiable?: boolean
+}
+
+export interface CreateGigsterBookingRequest {
+  gigsterId: number
+  serviceIds: number[]
   paymentMethods: PaymentMethod[]
   barangay: string
   city: string
@@ -564,6 +610,8 @@ export interface NearbyGigsterDTO {
   availableDays: string[]
   rateType: GigsterRateType | null
   isNegotiable: boolean
+  /** Active service items with pictures and rates; empty when the gigster has not added any. */
+  services: GigsterServiceDTO[]
 }
 
 export interface SearchNearbyGigstersRequest {

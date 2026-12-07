@@ -157,7 +157,7 @@ export function JobDetailsPage() {
         </div>
       </header>
 
-      <article className="flex flex-col gap-6 px-4 pt-4 pb-28">
+      <article className="flex flex-col gap-6 px-4 pt-4 pb-8">
         <div className="flex flex-col gap-3 relative">
           <div className="flex flex-wrap items-center gap-2">
             <UrgencyBadge timing={job.timing} />
@@ -344,21 +344,20 @@ export function JobDetailsPage() {
             ) : null}
           </section>
         ) : null}
+        <div className="flex flex-col gap-2 pt-1">
+          <GigAction
+            isAdmin={isAdmin}
+            isOwner={isOwner}
+            isGuest={!user}
+            jobOpen={job.status === 'OPEN'}
+            jobStatus={job.status}
+            applied={Boolean(myApplication)}
+            invited={myApplication?.status === 'INVITED'}
+            jobId={job.id}
+            onApply={handleApply}
+          />
+        </div>
       </article>
-
-      <div className="fixed inset-x-0 bottom-[calc(5rem_+_env(safe-area-inset-bottom))] z-30 mx-auto w-full max-w-md border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:absolute">
-        <StickyAction
-          isAdmin={isAdmin}
-          isOwner={isOwner}
-          isGuest={!user}
-          jobOpen={job.status === 'OPEN'}
-          jobStatus={job.status}
-          applied={Boolean(myApplication)}
-          invited={myApplication?.status === 'INVITED'}
-          jobId={job.id}
-          onApply={handleApply}
-        />
-      </div>
 
       <PitchSheet job={job} open={pitchOpen && !isAdmin} onOpenChange={setPitchOpen} />
 
@@ -372,7 +371,7 @@ export function JobDetailsPage() {
   )
 }
 
-function StickyAction({
+function GigAction({
   isAdmin,
   isOwner,
   isGuest,

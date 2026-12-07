@@ -20,10 +20,10 @@ export function BottomSheetModal({ isOpen, onClose, children, title, className }
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[92dvh] overflow-hidden mx-auto w-full max-w-md">
+      <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[85dvh] overflow-hidden mx-auto w-full max-w-md">
         <div
           className={cn(
-            'relative rounded-t-2xl border border-border bg-card text-card-foreground shadow-xl flex flex-col min-h-0 overflow-hidden',
+            'relative rounded-t-2xl border border-border bg-card text-card-foreground shadow-xl flex flex-col min-h-0 max-h-full overflow-hidden',
             className
           )}
         >

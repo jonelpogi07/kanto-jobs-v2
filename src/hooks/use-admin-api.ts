@@ -11,8 +11,7 @@ import type {
 
 /** Background polling cadence for admin views (slower while the tab is hidden). */
 const ADMIN_REFRESH_INTERVAL = 10_000
-const HIDDEN_REFRESH_INTERVAL = 60_000
-const adminRefreshInterval = () => (document.hidden ? HIDDEN_REFRESH_INTERVAL : ADMIN_REFRESH_INTERVAL)
+const adminRefreshInterval = () => (document.hidden ? 0 : ADMIN_REFRESH_INTERVAL)
 
 /** Admin data is only fetched for authenticated ADMIN users; everyone else gets a null key. */
 function useAdminEnabled() {
@@ -66,6 +65,15 @@ export function useAdminUsers(params: AdminUserSearchParams) {
   const key = enabled ? ['/admin/users', params] : null
   return useSWR(key, () => api.admin.users(params), {
     keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useAdminUserGigsterServices(userId: number | null) {
+  const enabled = useAdminEnabled()
+  const key = enabled && userId !== null ? `/admin/users/${userId}/gigster-services` : null
+  return useSWR(key, () => api.admin.userGigsterServices(userId!), {
     refreshInterval: adminRefreshInterval,
     revalidateOnFocus: true,
   })
