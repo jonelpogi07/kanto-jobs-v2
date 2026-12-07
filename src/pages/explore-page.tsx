@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { Input } from '@/components/ui/input'
 import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useMerchants, useServiceProviders } from '@/hooks/use-api'
-import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
+import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, RATE_TYPE_VIEW_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS, WEEKDAYS } from '@/lib/format'
 import { cn, initials } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
@@ -1229,14 +1229,23 @@ setAppsByGig(map)
               {filteredGigsters.map((g) => (
                 <li key={g.id} className="rounded-2xl border border-border bg-card p-4">
                   <div className="flex items-start gap-3">
-                    <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-[var(--accent-ink)] shrink-0">
-                      {initials(g.fullName)}
+                    <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-secondary">
+                      {g.avatarUrl ? (
+                        <img src={g.avatarUrl} alt="" className="size-full object-cover" />
+                      ) : (
+                        <span className="flex size-full items-center justify-center bg-primary/10 text-sm font-bold text-[var(--accent-ink)]">
+                          {initials(g.fullName)}
+                        </span>
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate font-bold text-base">{g.fullName}</span>
                         {g.phoneVerified && <VerifiedBadge compact />}
                       </div>
+                      {g.bio ? (
+                        <p className="mt-1 line-clamp-2 break-words text-xs text-foreground/80">{g.bio}</p>
+                      ) : null}
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <RatingInline average={g.ratingAverage} count={g.ratingCount} />
                         <span>{g.completedGigs} gigs completed</span>
@@ -1247,11 +1256,33 @@ setAppsByGig(map)
                       </div>
                     </div>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {g.skills.map((s) => (
-                      <span key={s} className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{CATEGORY_LABELS[s as JobCategory] ?? s}</span>
-                    ))}
+                  <div className="mt-3 space-y-1.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Services</p>
+                    {g.skills.length ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {g.skills.map((s) => (
+                          <span key={s} className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{CATEGORY_LABELS[s as JobCategory] ?? s}</span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No services listed yet.</p>
+                    )}
                   </div>
+                  {g.rateType || g.isNegotiable || g.availableDays?.length ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {g.rateType ? (
+                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold">{RATE_TYPE_VIEW_LABELS[g.rateType]}</span>
+                      ) : null}
+                      {g.isNegotiable ? (
+                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold">Negotiable</span>
+                      ) : null}
+                      {g.availableDays?.length ? (
+                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold">
+                          {g.availableDays.length >= WEEKDAYS.length ? 'Anytime' : g.availableDays.join(', ')}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {user ? (
                     <button
                       type="button"

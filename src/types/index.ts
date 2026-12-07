@@ -553,6 +553,7 @@ export interface NearbyGigsterDTO {
   id: number
   fullName: string
   avatarUrl: string | null
+  bio: string | null
   barangay: string
   city: string
   ratingAverage: number
@@ -560,6 +561,8 @@ export interface NearbyGigsterDTO {
   completedGigs: number
   phoneVerified: boolean
   skills: string[]
+  availableDays: string[]
+  rateType: GigsterRateType | null
   isNegotiable: boolean
 }
 
