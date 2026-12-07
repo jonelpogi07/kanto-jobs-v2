@@ -25,6 +25,7 @@ import { ServiceCard } from '@/components/service/service-card'
 import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { FeatureTutorialModal, VOICE_SEARCH_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
+import { MicPermissionDialog } from '@/components/mic-permission-dialog'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 
 interface VoiceSearchResultLike {
@@ -362,6 +363,7 @@ export function ExplorePage() {
   const voiceSearchSourceTabRef = useRef<ExploreTab>(tab)
   const [isVoiceSearching, setIsVoiceSearching] = useState(false)
   const [voiceSearchError, setVoiceSearchError] = useState<string | null>(null)
+  const [micBlocked, setMicBlocked] = useState(false)
   const voiceSearchRecognitionRef = useRef<VoiceSearchRecognition | null>(null)
   const voiceSearchSilenceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const voiceSearchStopRequestedRef = useRef(false)
@@ -500,9 +502,14 @@ export function ExplorePage() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         stream.getTracks().forEach((track) => track.stop())
-      } catch {
-        const message = 'Microphone access was blocked. Allow microphone access in your browser settings, then try voice search again.'
+      } catch (error) {
+        const blocked = error instanceof DOMException
+          && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError' || error.name === 'SecurityError')
+        const message = blocked
+          ? 'Microphone access is blocked. Follow the steps to allow it, then try again.'
+          : 'We could not access a microphone. Check your device, then try again.'
         setVoiceSearchError(message)
+        setMicBlocked(blocked)
         toast.error(message)
         return
       }
@@ -1004,6 +1011,7 @@ setAppsByGig(map)
               <span id="explore-voice-search-status" className="sr-only" role="status" aria-live="polite">
                 {isVoiceSearching ? 'Listening for a search query' : voiceSearchError ?? ''}
               </span>
+              <MicPermissionDialog open={micBlocked} onOpenChange={setMicBlocked} onRetry={() => void toggleVoiceSearch()} />
             </form>
           </div>
           <div className="shrink-0">

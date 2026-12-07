@@ -3,6 +3,7 @@ import { Mic, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { MicPermissionDialog } from '@/components/mic-permission-dialog'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import type { PostJobModalDraft } from '@/context/PostJobModalContext'
@@ -673,6 +674,7 @@ export function VoiceToGigSheet({
   const [isListening, setIsListening] = useState(false)
   const [isStopping, setIsStopping] = useState(false)
   const [speechError, setSpeechError] = useState<string | null>(null)
+  const [micBlocked, setMicBlocked] = useState(false)
   const [stoppedDueToSilence, setStoppedDueToSilence] = useState(false)
   const [rawTranscriptPreview, setRawTranscriptPreview] = useState('')
   const [showRawTranscript, setShowRawTranscript] = useState(false)
@@ -739,9 +741,14 @@ export function VoiceToGigSheet({
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         stream.getTracks().forEach((track) => track.stop())
-      } catch {
-        const message = 'Microphone access was blocked. Allow microphone access in your browser settings, then try again.'
+      } catch (error) {
+        const blocked = error instanceof DOMException
+          && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError' || error.name === 'SecurityError')
+        const message = blocked
+          ? 'Microphone access is blocked. Follow the steps to allow it, then try again.'
+          : 'We could not access a microphone. Check your device, then try again.'
         setSpeechError(message)
+        setMicBlocked(blocked)
         toast.error('Voice input unavailable', { description: message })
         return
       }
@@ -876,6 +883,7 @@ export function VoiceToGigSheet({
     setRawTranscriptPreview('')
     setShowRawTranscript(false)
     setSpeechError(null)
+    setMicBlocked(false)
     setStoppedDueToSilence(false)
   }
 
@@ -1051,6 +1059,7 @@ export function VoiceToGigSheet({
           </SheetFooter>
         </div>
       </SheetContent>
+      <MicPermissionDialog open={micBlocked} onOpenChange={setMicBlocked} onRetry={() => void startListening()} />
     </Sheet>
   )
 }
