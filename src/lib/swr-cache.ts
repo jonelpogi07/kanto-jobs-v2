@@ -27,8 +27,13 @@ function keyRoot(key: string): string {
   }
 }
 
-export function isPublicFeedKey(key: string): boolean {
-  return PUBLIC_ROOTS.has(keyRoot(key))
+/**
+ * Accepts a serialized cache key, an array key, or mutate's filter argument
+ * (`[key, fetcher, config]`), which nests the array key one level deeper.
+ */
+export function isPublicFeedKey(key: unknown): boolean {
+  if (Array.isArray(key)) return isPublicFeedKey(key[0])
+  return typeof key === 'string' && PUBLIC_ROOTS.has(keyRoot(key))
 }
 
 function readSnapshot(): Snapshot | null {

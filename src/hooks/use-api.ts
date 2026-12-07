@@ -20,12 +20,16 @@ const retryWhenVisible: SWRConfiguration['onErrorRetry'] = (_error, _key, _confi
   setTimeout(() => void revalidate(options), Math.min(30_000, 1_000 * 2 ** options.retryCount))
 }
 
-/** Public browse feeds revalidate on refocus, at most once per cooldown window. */
-const BROWSE_REVALIDATE_COOLDOWN = 45_000
+/**
+ * Freshness window for public browse feeds. A feed remounted inside it (tab switch)
+ * reuses the cached page with no request. mutate() deletes SWR's in-flight marker,
+ * so pull-to-refresh and post-mutation refreshes still force a fetch.
+ */
+const BROWSE_FRESH_FOR = 45_000
 
 export function useRefreshFeeds() {
   const { mutate } = useSWRConfig()
-  return useCallback(() => mutate((key) => typeof key === 'string' && isPublicFeedKey(key)), [mutate])
+  return useCallback(() => mutate((key) => isPublicFeedKey(key)), [mutate])
 }
 
 export function useBrowseRevalidate() {
@@ -34,9 +38,9 @@ export function useBrowseRevalidate() {
     let lastRun = 0
     const maybeRevalidate = () => {
       if (document.hidden) return
-      if (Date.now() - lastRun < BROWSE_REVALIDATE_COOLDOWN) return
+      if (Date.now() - lastRun < BROWSE_FRESH_FOR) return
       lastRun = Date.now()
-      void mutate((key) => typeof key === 'string' && isPublicFeedKey(key))
+      void mutate((key) => isPublicFeedKey(key))
     }
     document.addEventListener('visibilitychange', maybeRevalidate)
     window.addEventListener('focus', maybeRevalidate)
@@ -64,6 +68,7 @@ export function useJobSearch(params: JobSearchParams | null, options: { keepPrev
   const full: JobSearchParams | null = params ? { ...params, size: 50 } : null
   return useSWR(full ? ['/jobs', full] : null, () => api.jobs.search(full!), {
     keepPreviousData: options.keepPreviousData ?? true,
+    dedupingInterval: BROWSE_FRESH_FOR,
   })
 }
 
@@ -74,6 +79,7 @@ export function useJob(id: number) {
 export function useMerchants(params: CatalogSearchParams | null, options: { keepPreviousData?: boolean } = {}) {
   return useSWR(params ? ['/merchants', params] : null, () => api.merchants.search(params!), {
     keepPreviousData: options.keepPreviousData ?? true,
+    dedupingInterval: BROWSE_FRESH_FOR,
   })
 }
 
@@ -93,6 +99,7 @@ export function useMyMerchant() {
 export function useServiceProviders(params: CatalogSearchParams | null, options: { keepPreviousData?: boolean } = {}) {
   return useSWR(params ? ['/service-providers', params] : null, () => api.serviceProviders.search(params!), {
     keepPreviousData: options.keepPreviousData ?? true,
+    dedupingInterval: BROWSE_FRESH_FOR,
   })
 }
 
@@ -120,7 +127,9 @@ export function useMyGigsterServices() {
 
 /** Nearby gigsters discoverable from the caller's current location (backend-backed). */
 export function useNearbyGigsters(req: SearchNearbyGigstersRequest | null) {
-  return useSWR(req ? ['/jobs/search-nearby-gigsters', req] : null, () => api.jobs.searchNearbyGigsters(req!))
+  return useSWR(req ? ['/jobs/search-nearby-gigsters', req] : null, () => api.jobs.searchNearbyGigsters(req!), {
+    dedupingInterval: BROWSE_FRESH_FOR,
+  })
 }
 
 export function useMyJobs() {

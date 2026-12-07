@@ -906,6 +906,19 @@ setAppsByGig(map)
         : tab === 'merchant' ? merchantSearchValidating && Boolean(merchantData)
           : serviceSearchValidating && Boolean(serviceData)
 
+  // Background refresh bar appears only when a fetch is slow (e.g. cold start),
+  // so fast responses never flash an indicator. It is absolutely placed in the
+  // header, so showing it cannot shift the feed.
+  const [showUpdating, setShowUpdating] = useState(false)
+  useEffect(() => {
+    if (!feedUpdating) {
+      setShowUpdating(false)
+      return
+    }
+    const timer = setTimeout(() => setShowUpdating(true), 800)
+    return () => clearTimeout(timer)
+  }, [feedUpdating])
+
   return (
     <PullToRefresh onRefresh={refreshFeeds} className="flex flex-col">
       <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border/80 bg-background/85 px-4 pb-3 backdrop-blur-xl">
@@ -1096,10 +1109,14 @@ setAppsByGig(map)
             </button>
           ))}
         </div>
-        {feedUpdating ? (
-          <p role="status" aria-live="polite" className="self-center text-[10px] font-medium text-muted-foreground">
-            Updating…
-          </p>
+        {showUpdating ? (
+          <span
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-primary/70"
+          >
+            <span className="sr-only">Updating…</span>
+          </span>
         ) : null}
       </header>
 
