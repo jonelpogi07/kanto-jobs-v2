@@ -188,6 +188,7 @@ const springBootApi: KantoApi = {
     apply: (jobId, req) => data(http.post<ApplicationDTO>(`/jobs/${jobId}/apply`, req)),
     inviteGigsterToGig: (gigId, gigster) => data(http.post<ApplicationDTO>(`/jobs/${gigId}/invite-gigster`, gigster)),
     review: (jobId, req) => data(http.post<ReviewDTO>(`/jobs/${jobId}/reviews`, req)),
+    rate: (workType: string, workId: number, req: { rating: number; comment?: string }) => data(http.post<ReviewDTO>(`/work-items/${workType}/${workId}/rate`, req)),
     searchNearbyGigsters: (req: SearchNearbyGigstersRequest) =>
       data(http.post<{ gigsters: import('@/types').NearbyGigsterDTO[]; count: number }>('/jobs/search-nearby-gigsters', req)),
   },

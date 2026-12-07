@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import {
-  ArrowLeft,
+import { ArrowLeft,
   CalendarDays,
   CheckCircle2,
   Clock,
@@ -26,7 +25,7 @@ import { PitchSheet } from '@/components/pitch-sheet'
 import { RatingInline } from '@/components/rating'
 import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
-import { useJob, useMyApplications, useRefreshAll, useServiceProvider } from '@/hooks/use-api'
+import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useUserReviews } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -34,6 +33,8 @@ import { api } from '@/services/api'
 import type { JobStatus } from '@/types'
 import { useJobDocumentTitle } from '@/hooks/use-document-title'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
+import { RatingModal, getWorkTypeForJob } from '@/components/rating-modal'
+import type { UserSummaryDTO } from '@/types'
 
 export function JobDetailsPage() {
   const { id } = useParams()
@@ -50,6 +51,11 @@ export function JobDetailsPage() {
   const pendingPitchAfterTutorial = useRef(false)
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [responding, setResponding] = useState<'accept' | 'decline' | null>(null)
+  const [ratingOpen, setRatingOpen] = useState(false)
+  const { data: myReviews } = useUserReviews(user?.id ?? 0)
+  const myReview = myReviews?.content?.find(r => r.workId === job?.id)
+  const hasRatedByMe = !!myReview
+  const counterpartyRating = myReview ?? null
 
   useJobDocumentTitle(job?.title ?? null, isLoading)
 
@@ -127,6 +133,11 @@ export function JobDetailsPage() {
   const myApplication = isAdmin ? undefined : myApps?.content.find(
     (a) => a.jobId === job.id && a.status !== 'CANCELLED'
   )
+
+  // Move counterparty after myApplication so it can reference it
+  const counterparty: UserSummaryDTO = myApplication?.applicant ?? job?.poster ?? { id: 0, fullName: '', avatarUrl: null, ratingAverage: 0, ratingCount: 0, completedGigs: 0, firstName: '', lastName: '', barangay: '', city: '', phoneVerified: false }
+  const workType = job ? getWorkTypeForJob(job) : 'STANDARD'
+  const workId = job?.id ?? 0
 
   return (
     <>
@@ -355,11 +366,28 @@ export function JobDetailsPage() {
             invited={myApplication?.status === 'INVITED'}
             jobId={job.id}
             onApply={handleApply}
+            hasRatedByMe={hasRatedByMe}
+            onOpenRating={() => setRatingOpen(true)}
           />
         </div>
       </article>
 
       <PitchSheet job={job} open={pitchOpen && !isAdmin} onOpenChange={setPitchOpen} />
+
+      {job?.status === 'COMPLETED' && user && (
+        (isOwner && !hasRatedByMe) || (!isOwner && myApplication && myApplication.status === 'ACCEPTED') ? (
+          <RatingModal
+            job={job}
+            counterparty={counterparty}
+            workType={workType}
+            workId={workId}
+            open={ratingOpen}
+            onOpenChange={setRatingOpen}
+            hasRatedByMe={hasRatedByMe}
+            counterpartyRating={counterpartyRating}
+          />
+        ) : null
+      )}
 
       <PhotoLightbox
         items={job.images.map<LightboxItem>((src, i) => ({ src, name: `Gig photo ${i + 1}`, isImage: true }))}
@@ -381,6 +409,8 @@ function GigAction({
   invited,
   jobId,
   onApply,
+  hasRatedByMe,
+  onOpenRating,
 }: {
   isAdmin: boolean
   isOwner: boolean
@@ -391,6 +421,8 @@ function GigAction({
   invited: boolean
   jobId: number
   onApply: () => void
+  hasRatedByMe: boolean
+  onOpenRating: () => void
 }) {
   const big = 'h-12 w-full text-base font-bold'
   if (isAdmin) {
@@ -416,6 +448,14 @@ function GigAction({
     )
   }
   if (!jobOpen) {
+    if (jobStatus === 'COMPLETED' && applied) {
+      return (
+        <Button variant="outline" className={big} onClick={onOpenRating}>
+          <CheckCircle2 aria-hidden="true" />
+          {hasRatedByMe ? 'Edit Your Rating' : 'Rate this Gig'}
+        </Button>
+      )
+    }
     return (
       <Button disabled variant="secondary" className={big}>
         <Clock aria-hidden="true" />

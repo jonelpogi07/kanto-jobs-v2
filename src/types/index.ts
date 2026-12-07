@@ -163,6 +163,8 @@ export interface JobPostDTO {
   sourceType?: GigSourceType
   visibility?: GigVisibility
   targetProviderId?: number | null
+  /** Set on a direct booking made from a gigster's service list. */
+  targetGigsterId?: number | null
   orderItems?: OrderItemDTO[]
   itemSubtotal?: number
   serviceFee?: number
@@ -344,7 +346,8 @@ export interface ChatMessageDTO {
 
 export interface ReviewDTO {
   id: number
-  jobId: number
+  workType: 'STANDARD' | 'INVITE' | 'DIRECT_BOOKING'
+  workId: number
   reviewer: UserSummaryDTO
   revieweeId: number
   rating: number

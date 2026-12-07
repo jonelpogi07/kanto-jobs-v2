@@ -124,6 +124,8 @@ export interface KantoApi {
     inviteGigsterToGig(gigId: number, gigster: { id: number; name: string; avatarInitials?: string; rating?: number; completedGigs?: number; barangay?: string; skills?: string[]; bio?: string; phone?: string }): Promise<ApplicationDTO>
     /** POST /jobs/{id}/reviews */
     review(jobId: number, req: CreateReviewRequest): Promise<ReviewDTO>
+    /** POST /work-items/{workType}/{workId}/rate — unified rating for STANDARD, INVITE, DIRECT_BOOKING */
+    rate(workType: string, workId: number, req: { rating: number; comment?: string }): Promise<ReviewDTO>
     /** POST /jobs/{id}/cancel */
     cancel(id: number): Promise<JobPostDTO>
     /** POST /jobs/{id}/report-no-show (no body) */
