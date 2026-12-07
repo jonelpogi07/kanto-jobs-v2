@@ -127,7 +127,12 @@ function PostedTab() {
   const { open: openPostJob } = usePostJobModal()
   const { mutate: globalMutate } = useSWRConfig()
   const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'>('ALL')
-  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
+  const [params] = useSearchParams()
+  // ?gig=<id> deep links from Explore straight into that gig's applicants panel.
+  const [expandedIds, setExpandedIds] = useState<Set<number>>(() => {
+    const gigId = Number(params.get('gig'))
+    return Number.isInteger(gigId) && gigId > 0 ? new Set([gigId]) : new Set()
+  })
   const toggleExpanded = useCallback((id: number) => {
     setExpandedIds((prev) => {
       const next = new Set(prev)

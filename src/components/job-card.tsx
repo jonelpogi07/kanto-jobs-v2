@@ -1,12 +1,16 @@
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { MapPin, Users } from 'lucide-react'
 import { NegotiableBadge, PaymentPill, UrgencyBadge, VerifiedBadge } from '@/components/badges'
 import { RatingInline } from '@/components/rating'
 import { UserAvatar } from '@/components/user-avatar'
+import { useAuth } from '@/lib/auth'
 import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPeso, timeAgo } from '@/lib/format'
 import type { JobPostDTO } from '@/types'
 
 export function JobCard({ job }: { job: JobPostDTO }) {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const isOwner = user?.id === job.poster.id
   return (
     <Link
       to={`/jobs/${job.id}`}
@@ -69,11 +73,28 @@ export function JobCard({ job }: { job: JobPostDTO }) {
             {job.poster.phoneVerified ? <VerifiedBadge compact /> : null}
             <RatingInline average={job.poster.ratingAverage} count={job.poster.ratingCount} />
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-            <Users className="size-3.5" aria-hidden="true" />
-            {job.applicantCount}
-            <span className="sr-only">applicants</span>
-          </span>
+          {isOwner ? (
+            <button
+              type="button"
+              aria-label={`View applicants for ${job.title}`}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                navigate(`/my-gigs?tab=posted&gig=${job.id}`)
+              }}
+              className="-my-1.5 inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-ink)] outline-none transition-colors hover:bg-[var(--accent-soft)] focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <Users className="size-3.5" aria-hidden="true" />
+              {job.applicantCount}
+              <span className="sr-only">applicants</span>
+            </button>
+          ) : (
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              <Users className="size-3.5" aria-hidden="true" />
+              {job.applicantCount}
+              <span className="sr-only">applicants</span>
+            </span>
+          )}
         </div>
       </article>
     </Link>
