@@ -479,7 +479,7 @@ export function ExplorePage() {
     recognition?.abort()
   }, [])
 
-  function toggleVoiceSearch() {
+  async function toggleVoiceSearch() {
     const activeRecognition = voiceSearchRecognitionRef.current
     if (activeRecognition) {
       stopVoiceSearch()
@@ -492,6 +492,20 @@ export function ExplorePage() {
       setVoiceSearchError(message)
       toast.error(message)
       return
+    }
+
+    // Prime microphone permission on mobile browsers, where SpeechRecognition
+    // may otherwise report "not-allowed" even after the user granted access.
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        stream.getTracks().forEach((track) => track.stop())
+      } catch {
+        const message = 'Microphone access was blocked. Allow microphone access in your browser settings, then try voice search again.'
+        setVoiceSearchError(message)
+        toast.error(message)
+        return
+      }
     }
 
     const recognition = new Recognition()

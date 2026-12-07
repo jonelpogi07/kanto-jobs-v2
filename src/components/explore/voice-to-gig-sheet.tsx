@@ -723,7 +723,7 @@ export function VoiceToGigSheet({
     setIsStopping(false)
   }, [clearSilenceTimeout])
 
-  const startListening = useCallback(() => {
+  const startListening = useCallback(async () => {
     if (recognitionRef.current) return
     const Recognition = getSpeechRecognitionConstructor()
     if (!Recognition) {
@@ -731,6 +731,20 @@ export function VoiceToGigSheet({
       setSpeechError(message)
       toast.error(message)
       return
+    }
+
+    // Prime microphone permission on mobile browsers, where SpeechRecognition
+    // may otherwise report "not-allowed" even after the user granted access.
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        stream.getTracks().forEach((track) => track.stop())
+      } catch {
+        const message = 'Microphone access was blocked. Allow microphone access in your browser settings, then try again.'
+        setSpeechError(message)
+        toast.error('Voice input unavailable', { description: message })
+        return
+      }
     }
 
     const recognition = new Recognition()
