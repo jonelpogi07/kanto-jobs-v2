@@ -3,6 +3,13 @@ import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike } from 'lucide-react'
 import { TricycleTab } from '@/components/tricycle/tricycle-tab'
+import {
+  DEFAULT_TRICYCLE_FILTERS,
+  TricycleFilterButton,
+  TricycleModePills,
+  type TricycleFilters,
+  type TricycleModeFilter,
+} from '@/components/tricycle/tricycle-filters'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
@@ -482,6 +489,9 @@ export function ExplorePage() {
   }
 
   const [category, setCategory] = useState<JobCategory | undefined>()
+  const [tricycleView, setTricycleView] = useState<'book' | 'drive'>('book')
+  const [tricycleMode, setTricycleMode] = useState<TricycleModeFilter>('ALL')
+  const [tricycleFilters, setTricycleFilters] = useState<TricycleFilters>(DEFAULT_TRICYCLE_FILTERS)
   const [merchantCategory, setMerchantCategory] = useState<MerchantCategory[] | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
   const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
@@ -1285,7 +1295,13 @@ setAppsByGig(map)
               <MicPermissionDialog open={micBlocked} onOpenChange={setMicBlocked} onRetry={() => void toggleVoiceSearch()} />
             </form>
           </div>
-          {tab !== 'tricycle' ? <div className="shrink-0">
+          {tab === 'tricycle' ? (
+            tricycleView === 'drive' ? (
+              <div className="shrink-0">
+                <TricycleFilterButton filters={tricycleFilters} onChange={setTricycleFilters} />
+              </div>
+            ) : null
+          ) : <div className="shrink-0">
             <FilterButton
               filters={filters}
               onChange={setFilters}
@@ -1318,7 +1334,7 @@ setAppsByGig(map)
                 setGigLocation(loc)
               }}
             />
-          </div> : null}
+          </div>}
         </div>
         {tab === 'gigs' || tab === 'gigsters' ? (
           <CategoryPills value={category} onChange={setCategory} />
@@ -1337,6 +1353,8 @@ setAppsByGig(map)
             categories={SERVICE_CATEGORIES}
             onChange={(value) => setServiceCategory(Array.isArray(value) ? value[0] : value)}
           />
+        ) : tab === 'tricycle' && tricycleView === 'drive' ? (
+          <TricycleModePills value={tricycleMode} onChange={setTricycleMode} />
         ) : null}
         <div ref={modeSwitcherRef} className="flex gap-1 rounded-full bg-muted/80 p-1">
           {exploreTabs.map(({ id, label, Icon }) => (
@@ -1523,7 +1541,12 @@ setAppsByGig(map)
           )}
         </section>
       ) : tab === 'tricycle' ? (
-        <TricycleTab />
+        <TricycleTab
+          view={tricycleView}
+          onViewChange={setTricycleView}
+          mode={tricycleMode}
+          filters={tricycleFilters}
+        />
       ) : tab === 'merchant' ? (
         <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">
           <h2 id="merchant-heading" className="text-base font-extrabold">

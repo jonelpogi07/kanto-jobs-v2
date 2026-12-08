@@ -9,14 +9,10 @@ import { useMyJobs, useMyTricycleDriver, useRefreshAll, useTricycleFeed } from '
 import { loginHref } from '@/components/require-auth'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
-import type { TricycleDriverDTO, TricycleMode } from '@/types'
+import type { TricycleDriverDTO } from '@/types'
+import { applyTricycleFilters, type TricycleFilters, type TricycleModeFilter } from '@/components/tricycle/tricycle-filters'
 
-const MODE_PILLS: { value: 'ALL' | TricycleMode; label: string; hint?: string }[] = [
-  { value: 'ALL', label: 'All' },
-  { value: 'PASAKAY', label: 'Pasakay' },
-  { value: 'PABILI', label: 'Pabili', hint: 'Non-merchant delivery' },
-  { value: 'PADELIVER', label: 'Padeliver', hint: 'Merchant order delivery' },
-]
+const FEED_PARAMS = { size: 50 }
 
 const DRIVER_STATUS_COPY: Record<TricycleDriverDTO['status'], string> = {
   PENDING_TODA: 'Waiting for your TODA President to review your application.',
@@ -26,9 +22,18 @@ const DRIVER_STATUS_COPY: Record<TricycleDriverDTO['status'], string> = {
   SUSPENDED: 'Your driver account is suspended.',
 }
 
-export function TricycleTab() {
+export function TricycleTab({
+  view,
+  onViewChange,
+  mode,
+  filters,
+}: {
+  view: 'book' | 'drive'
+  onViewChange: (view: 'book' | 'drive') => void
+  mode: TricycleModeFilter
+  filters: TricycleFilters
+}) {
   const { user } = useAuth()
-  const [view, setView] = useState<'book' | 'drive'>('book')
   const [bookingMode, setBookingMode] = useState<'PASAKAY' | 'PABILI' | null>(null)
   const refreshAll = useRefreshAll()
 
@@ -53,7 +58,7 @@ export function TricycleTab() {
             type="button"
             role="tab"
             aria-selected={view === v}
-            onClick={() => setView(v)}
+            onClick={() => onViewChange(v)}
             className={cn(
               'h-9 rounded-full text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
               view === v ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground',
@@ -67,54 +72,13 @@ export function TricycleTab() {
       {view === 'book' ? (
         <BookPanel onBook={(next) => setBookingMode(next)} onRefresh={refreshAll} />
       ) : (
-        <DrivePanel onRefresh={refreshAll} />
+        <DrivePanel mode={mode} filters={filters} onRefresh={refreshAll} />
       )}
 
       {bookingMode ? (
         <PostTricycleGigSheet mode={bookingMode} onClose={() => setBookingMode(null)} />
       ) : null}
     </section>
-  )
-}
-
-/** Mode filter shown above the driver's feed. */
-function TricycleCategoryPills({
-  value,
-  onChange,
-}: {
-  value: 'ALL' | TricycleMode
-  onChange: (mode: 'ALL' | TricycleMode) => void
-}) {
-  return (
-    <div className="-mx-4 flex items-center gap-2 px-4">
-      <div
-        className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-1"
-        role="group"
-        aria-label="Tricycle categories"
-      >
-        {MODE_PILLS.map((pill) => {
-          const active = value === pill.value
-          return (
-            <button
-              key={pill.value}
-              type="button"
-              data-active={active}
-              aria-pressed={active}
-              title={pill.hint}
-              onClick={() => onChange(pill.value)}
-              className={cn(
-                'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                active
-                  ? 'border-foreground bg-foreground text-background shadow-card'
-                  : 'border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground',
-              )}
-            >
-              {pill.label}
-            </button>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 
@@ -177,13 +141,21 @@ function BookPanel({
   )
 }
 
-function DrivePanel({ onRefresh }: { onRefresh: () => Promise<unknown> }) {
-  const [mode, setMode] = useState<'ALL' | TricycleMode>('ALL')
+function DrivePanel({
+  mode,
+  filters,
+  onRefresh,
+}: {
+  mode: TricycleModeFilter
+  filters: TricycleFilters
+  onRefresh: () => Promise<unknown>
+}) {
   const { data: driver, isLoading, error } = useMyTricycleDriver()
   const approved = driver?.status === 'APPROVED'
-  const { data: feed, isValidating } = useTricycleFeed(
-    approved ? { mode: mode === 'ALL' ? undefined : mode } : null,
-  )
+  // Backend caps a page at 50; the feed only holds gigs offered to this TODA, so one page is all of it.
+  const { data: feed, isValidating } = useTricycleFeed(approved ? FEED_PARAMS : null)
+  const all = feed?.content ?? []
+  const jobs = applyTricycleFilters(all, mode, filters)
 
   if (isLoading) {
     return (
@@ -231,11 +203,10 @@ function DrivePanel({ onRefresh }: { onRefresh: () => Promise<unknown> }) {
         </h2>
         {isValidating ? <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" /> : null}
       </div>
-      <TricycleCategoryPills value={mode} onChange={setMode} />
 
-      {feed?.content.length ? (
+      {jobs.length ? (
         <ul className="flex flex-col gap-3 pb-4">
-          {feed.content.map((job) => (
+          {jobs.map((job) => (
             <li key={job.id}>
               <TricycleGigCard job={job} viewer="driver" />
             </li>
@@ -243,7 +214,9 @@ function DrivePanel({ onRefresh }: { onRefresh: () => Promise<unknown> }) {
         </ul>
       ) : (
         <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
-          No gigs offered to your TODA right now. New ones appear here automatically.
+          {all.length
+            ? 'No gigs match your category or filters.'
+            : 'No gigs offered to your TODA right now. New ones appear here automatically.'}
         </p>
       )}
     </PullToRefresh>
