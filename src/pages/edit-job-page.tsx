@@ -115,8 +115,8 @@ export function EditJobPage() {
   const amountNum = Number(amount)
   const minGigAmount = systemSettings?.minGigRate ?? 20
   const errors = {
-    title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
-    category: !category ? 'Pick a category.' : null,
+    title: !isTricycle && title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
+    category: !isTricycle && !category ? 'Pick a category.' : null,
     amount: !amountNum || amountNum < minGigAmount ? `Enter an amount of at least ₱${minGigAmount}.` : null,
     payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
     schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
@@ -184,15 +184,15 @@ export function EditJobPage() {
     try {
       const imageUrls = await resolveEditImageUrls()
       await api.jobs.update(jobId, {
-        title: title.trim(),
-        category: category!,
+        title: isTricycle ? job!.title : title.trim(),
+        category: isTricycle ? job!.category : category!,
         description: description.trim(),
         compensationType,
         amount: amountNum,
         paymentMethods,
-        barangay: loc.barangay,
-        city: loc.city,
-        landmark: landmark.trim(),
+        barangay: isTricycle ? job!.barangay : loc.barangay,
+        city: isTricycle ? job!.city : loc.city,
+        landmark: isTricycle ? job!.landmark : landmark.trim(),
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
@@ -238,7 +238,7 @@ export function EditJobPage() {
             </p>
           ) : null}
           <fieldset disabled={locked} className="contents">
-          <div className="flex flex-col gap-1.5">
+          {!isTricycle ? <div className="flex flex-col gap-1.5">
             <Label htmlFor="title">What do you need done?</Label>
             <Input
               id="title"
@@ -249,7 +249,7 @@ export function EditJobPage() {
               aria-invalid={showErrors && Boolean(errors.title)}
             />
             {err('title')}
-          </div>
+          </div> : null}
 
           {!isTricycle ? <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">Category</legend>
@@ -342,7 +342,7 @@ export function EditJobPage() {
             {err('payment')}
           </fieldset>
 
-          <div className="flex flex-col gap-3">
+          {!isTricycle ? <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="location">Barangay / City</Label>
               <LocationSelect
@@ -363,7 +363,7 @@ export function EditJobPage() {
                 className="h-11 bg-card"
               />
             </div>
-          </div>
+          </div> : null}
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">When?</legend>
