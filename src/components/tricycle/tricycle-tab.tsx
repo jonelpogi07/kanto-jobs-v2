@@ -132,8 +132,9 @@ function DrivePanel({
 }) {
   const { data: driver, isLoading, error } = useMyTricycleDriver()
   const approved = driver?.status === 'APPROVED'
+  const suspended = approved && driver?.todaStatus === 'SUSPENDED'
   // Backend caps a page at 50; the feed only holds gigs offered to this TODA, so one page is all of it.
-  const { data: feed, isValidating } = useTricycleFeed(approved ? FEED_PARAMS : null)
+  const { data: feed, isValidating, error: feedError } = useTricycleFeed(approved && !suspended ? FEED_PARAMS : null)
   const all = feed?.content ?? []
   const jobs = applyTricycleFilters(all, mode, filters)
 
@@ -175,6 +176,15 @@ function DrivePanel({
     )
   }
 
+  if (suspended) {
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+        <p className="text-sm font-bold">{driver.todaName} · #{driver.bodyNumber}</p>
+        <p className="text-sm text-muted-foreground">Your TODA is suspended — contact your president</p>
+      </div>
+    )
+  }
+
   return (
     <PullToRefresh onRefresh={onRefresh} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -194,7 +204,9 @@ function DrivePanel({
         </ul>
       ) : (
         <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
-          {all.length
+          {feedError && !feed
+            ? "Couldn't load gigs. Check your connection — we'll keep trying."
+            : all.length
             ? 'No gigs match your category or filters.'
             : 'No gigs offered to your TODA right now. New ones appear here automatically.'}
         </p>
