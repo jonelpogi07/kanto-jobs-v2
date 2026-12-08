@@ -125,7 +125,7 @@ export interface KantoApi {
     /** PUT /jobs/{id}  (poster only) */
     update(id: number, req: UpdateJobPostRequest): Promise<JobPostDTO>
     /** GET /jobs/mine */
-    mine(page?: number, size?: number): Promise<Page<JobPostDTO>>
+    mine(page?: number, size?: number, tricycle?: boolean): Promise<Page<JobPostDTO>>
     /** POST /jobs/{id}/complete */
     complete(id: number): Promise<JobPostDTO>
     /** POST /jobs/{id}/screen — charges once to unlock applicant screening. */
