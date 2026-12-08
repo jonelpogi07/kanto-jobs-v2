@@ -24,12 +24,10 @@ const DRIVER_STATUS_COPY: Record<TricycleDriverDTO['status'], string> = {
 
 export function TricycleTab({
   view,
-  onViewChange,
   mode,
   filters,
 }: {
   view: 'book' | 'drive'
-  onViewChange: (view: 'book' | 'drive') => void
   mode: TricycleModeFilter
   filters: TricycleFilters
 }) {
@@ -51,24 +49,6 @@ export function TricycleTab({
 
   return (
     <section aria-label="Tricycle" className="flex flex-col gap-4 px-4 pt-4">
-      <div role="tablist" aria-label="Book or drive" className="grid grid-cols-2 gap-1 rounded-full border border-border bg-secondary p-1">
-        {(['book', 'drive'] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => onViewChange(v)}
-            className={cn(
-              'h-9 rounded-full text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              view === v ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {v === 'book' ? 'Book' : 'Drive'}
-          </button>
-        ))}
-      </div>
-
       {view === 'book' ? (
         <BookPanel onBook={(next) => setBookingMode(next)} onRefresh={refreshAll} />
       ) : (
@@ -157,7 +137,7 @@ function DrivePanel({
   const all = feed?.content ?? []
   const jobs = applyTricycleFilters(all, mode, filters)
 
-  if (isLoading) {
+  if (isLoading && !error) {
     return (
       <p className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Checking your driver profile…

@@ -6,7 +6,7 @@ import { TricycleTab } from '@/components/tricycle/tricycle-tab'
 import {
   DEFAULT_TRICYCLE_FILTERS,
   TricycleFilterButton,
-  TricycleModePills,
+  TricycleHeaderRow,
   type TricycleFilters,
   type TricycleModeFilter,
 } from '@/components/tricycle/tricycle-filters'
@@ -1300,7 +1300,10 @@ setAppsByGig(map)
               <div className="shrink-0">
                 <TricycleFilterButton filters={tricycleFilters} onChange={setTricycleFilters} />
               </div>
-            ) : null
+            ) : (
+              // Holds the filter button's width so the search box doesn't resize between Book and Drive.
+              <div className="size-11 shrink-0" aria-hidden="true" />
+            )
           ) : <div className="shrink-0">
             <FilterButton
               filters={filters}
@@ -1353,8 +1356,8 @@ setAppsByGig(map)
             categories={SERVICE_CATEGORIES}
             onChange={(value) => setServiceCategory(Array.isArray(value) ? value[0] : value)}
           />
-        ) : tab === 'tricycle' && tricycleView === 'drive' ? (
-          <TricycleModePills value={tricycleMode} onChange={setTricycleMode} />
+        ) : tab === 'tricycle' ? (
+          <TricycleHeaderRow view={tricycleView} onViewChange={setTricycleView} mode={tricycleMode} onModeChange={setTricycleMode} />
         ) : null}
         <div ref={modeSwitcherRef} className="flex gap-1 rounded-full bg-muted/80 p-1">
           {exploreTabs.map(({ id, label, Icon }) => (
@@ -1543,7 +1546,6 @@ setAppsByGig(map)
       ) : tab === 'tricycle' ? (
         <TricycleTab
           view={tricycleView}
-          onViewChange={setTricycleView}
           mode={tricycleMode}
           filters={tricycleFilters}
         />

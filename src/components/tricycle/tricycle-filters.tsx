@@ -62,6 +62,53 @@ export function countActiveTricycleFilters(f: TricycleFilters): number {
 }
 
 /** Category row shown in the Explore header while Drive is open. */
+export type TricycleView = 'book' | 'drive'
+
+/**
+ * The Tricycle header row: Book | Drive, then (Drive only) the category pills.
+ * It sits where other tabs keep their category pills, so the header keeps one
+ * height across tabs and swiping between them never shifts the page.
+ */
+export function TricycleHeaderRow({
+  view,
+  onViewChange,
+  mode,
+  onModeChange,
+}: {
+  view: TricycleView
+  onViewChange: (view: TricycleView) => void
+  mode: TricycleModeFilter
+  onModeChange: (mode: TricycleModeFilter) => void
+}) {
+  return (
+    // min-h-11 = the pill row's height (h-9 + py-1), so Book matches Drive and the other tabs.
+    <div className="flex min-h-11 items-center gap-2">
+      <div role="tablist" aria-label="Book or drive" className="flex shrink-0 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
+        {(['book', 'drive'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => onViewChange(v)}
+            className={cn(
+              'h-8 rounded-full px-4 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              view === v ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {v === 'book' ? 'Book' : 'Drive'}
+          </button>
+        ))}
+      </div>
+      {view === 'drive' ? (
+        <div className="min-w-0 flex-1">
+          <TricycleModePills value={mode} onChange={onModeChange} />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function TricycleModePills({ value, onChange }: { value: TricycleModeFilter; onChange: (mode: TricycleModeFilter) => void }) {
   return (
     <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-1" role="group" aria-label="Tricycle categories">
