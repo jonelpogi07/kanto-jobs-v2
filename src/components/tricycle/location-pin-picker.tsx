@@ -12,19 +12,18 @@ import type { Pin } from '@/types'
 /** Bamban, Tarlac — the app's home area, used until a pin exists. */
 export const DEFAULT_PIN = { lat: 15.274, lng: 120.566 }
 
-const PIN_SVG =
+const pinSvg = (fill: string) =>
   '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
-  '<path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" style="fill:var(--primary)" stroke="#fff" stroke-width="2"/>' +
+  `<path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" style="fill:${fill}" stroke="#fff" stroke-width="2"/>` +
   '<circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>'
 
-const pinIcon = L.divIcon({
-  className: 'kanto-pin',
-  html: PIN_SVG,
-  iconSize: [30, 30],
-  iconAnchor: [15, 30],
-})
+const makeIcon = (fill: string) =>
+  L.divIcon({ className: 'kanto-pin', html: pinSvg(fill), iconSize: [30, 30], iconAnchor: [15, 30] })
 
-function ClickToPin({ onChange }: { onChange: (pin: Pin) => void }) {
+export const pinIcon = makeIcon('var(--primary)')
+export const dropoffPinIcon = makeIcon('var(--destructive)')
+
+export function ClickToPin({ onChange }: { onChange: (pin: Pin) => void }) {
   useMapEvents({
     click(event) {
       onChange({ lat: event.latlng.lat, lng: event.latlng.lng })
@@ -33,7 +32,7 @@ function ClickToPin({ onChange }: { onChange: (pin: Pin) => void }) {
   return null
 }
 
-function RecenterOnValue({ value }: { value: Pin | null }) {
+export function RecenterOnValue({ value }: { value: Pin | null }) {
   const map = useMap()
   const last = useRef<{ lat: number; lng: number } | null>(null)
   useEffect(() => {
@@ -43,6 +42,38 @@ function RecenterOnValue({ value }: { value: Pin | null }) {
     map.setView([value.lat, value.lng], Math.max(map.getZoom(), 15))
   }, [map, value])
   return null
+}
+
+/** Device geolocation with the picker's shared error copy. */
+export function useLocate(onLocate: (lat: number, lng: number) => void) {
+  const [locating, setLocating] = useState(false)
+  const [locationError, setLocationError] = useState<string | null>(null)
+
+  function locate() {
+    setLocationError(null)
+    if (!navigator.geolocation) {
+      setLocationError('Location is not available on this device — drag the pin instead.')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false)
+        onLocate(position.coords.latitude, position.coords.longitude)
+      },
+      (error) => {
+        setLocating(false)
+        setLocationError(
+          error.code === error.PERMISSION_DENIED
+            ? 'Location permission denied — drag the pin to set it instead.'
+            : 'Could not get your location — drag the pin instead.',
+        )
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
+    )
+  }
+
+  return { locate, locating, locationError }
 }
 
 interface LocationPinPickerProps {
@@ -64,37 +95,10 @@ export function LocationPinPicker({
   showLabelInput = false,
   height = 220,
 }: LocationPinPickerProps) {
-  const [locating, setLocating] = useState(false)
-  const [locationError, setLocationError] = useState<string | null>(null)
   const centre = value ?? DEFAULT_PIN
-
-  function useCurrentLocation() {
-    setLocationError(null)
-    if (!navigator.geolocation) {
-      setLocationError('Location is not available on this device — drag the pin instead.')
-      return
-    }
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocating(false)
-        onChange({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-          label: value?.label ?? null,
-        })
-      },
-      (error) => {
-        setLocating(false)
-        setLocationError(
-          error.code === error.PERMISSION_DENIED
-            ? 'Location permission denied — drag the pin to set it instead.'
-            : 'Could not get your location — drag the pin instead.',
-        )
-      },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
-    )
-  }
+  const { locate: useCurrentLocation, locating, locationError } = useLocate((lat, lng) =>
+    onChange({ lat, lng, label: value?.label ?? null }),
+  )
 
   return (
     <div className="flex flex-col gap-2">

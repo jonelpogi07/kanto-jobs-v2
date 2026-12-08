@@ -8,11 +8,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
-import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
+import { RoutePinPicker } from '@/components/tricycle/route-pin-picker'
 import { useRefreshAll } from '@/hooks/use-api'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { useAuth } from '@/lib/auth'
 import { manilaDateTimeInputToApi } from '@/lib/date-time'
+import { distanceMeters } from '@/lib/geo'
 import { PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
@@ -36,7 +37,7 @@ export function PostTricycleGigSheet({
     : null
 
   const [pickup, setPickup] = useState<Pin | null>(mode === 'PABILI' ? null : homePin)
-  const [dropoff, setDropoff] = useState<Pin | null>(homePin)
+  const [dropoff, setDropoff] = useState<Pin | null>(mode === 'PABILI' ? homePin : null)
   const [anyStore, setAnyStore] = useState(false)
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
@@ -62,6 +63,10 @@ export function PostTricycleGigSheet({
     setError(null)
     if (!effectivePickup || !dropoff) {
       setError('Drop both pins on the map so the driver knows where to go.')
+      return
+    }
+    if (mode === 'PASAKAY' && distanceMeters(effectivePickup, dropoff) < 50) {
+      setError('Pickup and drop-off are less than 50 m apart — move the drop-off pin.')
       return
     }
     if (!Number.isFinite(numberAmount) || numberAmount < minRate) {
@@ -112,21 +117,14 @@ export function PostTricycleGigSheet({
             </label>
           ) : null}
 
-          {!anyStore ? (
-            <LocationPinPicker
-              label={mode === 'PASAKAY' ? 'Pickup' : 'Where to buy'}
-              value={pickup}
-              onChange={setPickup}
-              showLabelInput
-              height={190}
-            />
-          ) : null}
-          <LocationPinPicker
-            label={mode === 'PASAKAY' ? 'Drop-off' : 'Where to bring it'}
-            value={dropoff}
-            onChange={setDropoff}
-            showLabelInput
-            height={190}
+          <RoutePinPicker
+            pickup={pickup}
+            dropoff={dropoff}
+            onPickupChange={setPickup}
+            onDropoffChange={setDropoff}
+            hidePickup={anyStore}
+            pickupLabel={mode === 'PASAKAY' ? 'Pickup' : 'Where to buy'}
+            dropoffLabel={mode === 'PASAKAY' ? 'Drop-off' : 'Where to bring it'}
           />
 
           <div className="flex flex-col gap-1.5">
