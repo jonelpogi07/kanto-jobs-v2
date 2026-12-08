@@ -46,6 +46,59 @@ export type ServiceCategory = 'PLUMBING' | 'AIRCON' | 'ELECTRICAL' | 'CLEANING' 
 
 export type ChatMessageType = 'text' | 'system' | 'report' | 'appeal'
 
+// ---------- Tricycle ----------
+
+export type TricycleMode = 'PASAKAY' | 'PADELIVER' | 'PABILI'
+export type DispatchStage = 'SEQUENTIAL' | 'BROADCAST' | 'LOCKED' | 'EXHAUSTED'
+export type TodaStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
+export type TricycleDriverStatus = 'PENDING_TODA' | 'PENDING_ADMIN' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
+export type RejectedBy = 'TODA' | 'ADMIN'
+
+export interface Pin {
+  lat: number
+  lng: number
+  label?: string | null
+}
+
+export interface TodaOption {
+  id: number
+  name: string
+  barangay: string
+  city: string
+}
+
+export interface TricycleDriverDTO {
+  id: number
+  userId: number
+  userName: string
+  avatarUrl: string | null
+  todaId: number
+  todaName: string
+  licenseNumber: string
+  licenseUrl: string
+  plateNumber: string
+  bodyNumber: string
+  status: TricycleDriverStatus
+  rejectedBy: RejectedBy | null
+  rejectionReason: string | null
+  createdAt: string | null
+}
+
+export interface TodaDTO {
+  id: number
+  name: string
+  barangay: string
+  city: string
+  lat: number
+  lng: number
+  ltfrbPermitNumber: string
+  ltfrbPermitUrl: string
+  status: TodaStatus
+  rejectionReason: string | null
+  presidentName: string | null
+  presidentDriver: TricycleDriverDTO | null
+}
+
 /** A report filed against the other party of a gig or chat thread. */
 export interface ReportDTO {
   id: number
@@ -117,6 +170,9 @@ export interface UserDTO extends UserSummaryDTO {
   messengerUsername?: string | null
   gigCoins: number
   createdAt: string
+  /** Home pin — only populated on /users/me; never on public user DTOs. */
+  homeLat?: number | null
+  homeLng?: number | null
 }
 
 /** Only returned by the API once an application has been SCREENING or ACCEPTED. */
@@ -172,6 +228,14 @@ export interface JobPostDTO {
   screeningUnlockCost?: number | null
   screeningFeePaid?: number | null
   screeningUnlockedAt?: string | null
+  tricycleMode?: TricycleMode | null
+  pickup?: Pin | null
+  dropoff?: Pin | null
+  dispatchStage?: DispatchStage | null
+  dispatchTodaName?: string | null
+  dispatchExpiresAt?: string | null
+  /** Distance from the viewer's TODA terminal to the pickup (driver feed only). */
+  distanceKm?: number | null
 }
 
 export interface ScreeningUnlockResponse {
@@ -218,6 +282,9 @@ export interface MerchantDTO {
   /** Per-merchant gig post cost override; null falls back to the standard gig post cost. */
   gigPostCost: number | null
   screeningUnlockCost: number | null
+  /** Store pin; null until the owner sets it, and ordering is hidden until then. */
+  lat: number | null
+  lng: number | null
   createdAt: string
   updatedAt: string
   products: MerchantProductDTO[]
@@ -485,6 +552,9 @@ export interface MerchantProfileRequest {
   isOpen?: boolean
   prepTimeMin?: number
   prepTimeMax?: number
+  /** Store pin; required before customers can order. */
+  lat?: number | null
+  lng?: number | null
 }
 
 export interface MerchantProductRequest {
@@ -506,6 +576,9 @@ export interface ServiceProviderProfileRequest {
   isAvailable?: boolean
   responseTimeEstimate?: string | null
   startingRate?: number
+  /** Base pin (stored only; not exposed on public DTOs yet). */
+  lat?: number | null
+  lng?: number | null
 }
 
 export interface ServicePackageRequest {
@@ -530,6 +603,79 @@ export interface CreateMerchantGigRequest {
   scheduledAt?: string | null
   estimatedDuration?: string | null
   isNegotiable?: boolean
+  /** Where the tricycle should bring the order. */
+  dropoff: Pin
+}
+
+export interface RegisterTodaRequest {
+  name: string
+  barangay: string
+  city: string
+  lat: number
+  lng: number
+  ltfrbPermitNumber: string
+  ltfrbPermitUrl: string
+  licenseNumber: string
+  licenseUrl: string
+  plateNumber: string
+  bodyNumber: string
+}
+
+export interface TricycleDriverRequest {
+  todaId: number
+  licenseNumber: string
+  licenseUrl: string
+  plateNumber: string
+  bodyNumber: string
+}
+
+export interface DriverReviewRequest {
+  action: 'APPROVE' | 'REJECT' | 'SUSPEND'
+  reason?: string | null
+}
+
+export interface TricycleModerationRequest {
+  action: 'APPROVE' | 'REJECT' | 'SUSPEND' | 'REINSTATE'
+  reason?: string | null
+}
+
+export interface UpdateLocationRequest {
+  lat: number
+  lng: number
+}
+
+export interface CreateTricycleGigRequest {
+  mode: 'PASAKAY' | 'PABILI'
+  title?: string
+  description: string
+  pickup: Pin
+  dropoff: Pin
+  barangay?: string
+  city?: string
+  landmark?: string
+  amount: number
+  isNegotiable?: boolean
+  timing?: JobTiming
+  scheduledAt?: string | null
+  paymentMethods?: PaymentMethod[]
+  images?: string[]
+}
+
+export interface TricycleFeedParams {
+  mode?: TricycleMode
+  page?: number
+  size?: number
+}
+
+export interface TodaSearchParams {
+  status?: TodaStatus
+  page?: number
+}
+
+export interface TricycleDriverSearchParams {
+  status?: TricycleDriverStatus
+  todaId?: number
+  page?: number
 }
 
 export interface CreateGigsterBookingRequest {
@@ -685,6 +831,8 @@ export interface AdminOverviewDTO {
   activeServiceProviders: number
   verifiedServiceProviders: number
   pendingServiceProviders: number
+  pendingTodas: number
+  pendingTricycleDrivers: number
   urgentGigsToday: number
   totalApplications: number
   applicationsByStatus: Partial<Record<ApplicationStatus, number>>
@@ -894,6 +1042,10 @@ export interface SystemSettingsDTO {
   minGigRate: number
   merchantsEnabled: boolean
   servicesEnabled: boolean
+  tricycleEnabled: boolean
+  tricycleScreeningUnlockCost: number
+  tricycleDispatchMinutes: number
+  tricycleMaxRadiusKm: number
   /** GCash QR code image URL configured by the admin (nullable). */
   gcashQrUrl: string | null
   /** Optional GCash account name shown on the top-up screen. */
@@ -915,6 +1067,10 @@ export interface UpdateSystemSettingsRequest {
   minGigRate?: number
   merchantsEnabled?: boolean
   servicesEnabled?: boolean
+  tricycleEnabled?: boolean
+  tricycleScreeningUnlockCost?: number
+  tricycleDispatchMinutes?: number
+  tricycleMaxRadiusKm?: number
   gcashQrUrl?: string | null
   gcashAccountName?: string | null
   gcashMobileNumber?: string | null

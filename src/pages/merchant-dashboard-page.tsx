@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
+import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
 import { StepperInput } from '@/components/ui/stepper-input'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { PageHeader } from '@/components/layout/app-shell'
@@ -15,7 +16,7 @@ import { MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
 import { uploadMerchantImage, uploadMerchantProductImage } from '@/lib/upload'
-import type { MerchantCategory, MerchantProductDTO, MerchantProductRequest } from '@/types'
+import type { MerchantCategory, MerchantProductDTO, MerchantProductRequest, Pin } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useSWRConfig } from 'swr'
 
@@ -33,6 +34,7 @@ export function MerchantDashboardPage() {
   const [bannerImage, setBannerImage] = useState('')
   const [categories, setCategories] = useState<MerchantCategory[]>(['FOOD'])
   const [locationKey, setLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
+  const [storePin, setStorePin] = useState<Pin | null>(null)
   const [isOpen, setIsOpen] = useState(true)
   const [prepTimeMin, setPrepTimeMin] = useState('15')
   const [prepTimeMax, setPrepTimeMax] = useState('20')
@@ -53,6 +55,7 @@ export function MerchantDashboardPage() {
     setBannerImage(merchant.bannerImage ?? '')
     setCategories(merchant.categories.length > 0 ? merchant.categories : ['FOOD'])
     setLocationKey(`${merchant.barangay}|${merchant.city}`)
+    setStorePin(merchant.lat != null && merchant.lng != null ? { lat: merchant.lat, lng: merchant.lng, label: null } : null)
     setIsOpen(merchant.isOpen)
     setPrepTimeMin(String(merchant.prepTimeMin))
     setPrepTimeMax(String(merchant.prepTimeMax))
@@ -88,6 +91,8 @@ export function MerchantDashboardPage() {
         isOpen,
         prepTimeMin: Number(prepTimeMin),
         prepTimeMax: Number(prepTimeMax),
+        lat: storePin?.lat ?? null,
+        lng: storePin?.lng ?? null,
       }
       if (merchant) await api.merchants.update(merchant.id, request)
       else await api.merchants.create(request)
@@ -225,6 +230,11 @@ export function MerchantDashboardPage() {
       />
       <main className="flex-1 space-y-4 px-4 py-4">
         {error ? <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error.message}</p> : null}
+        {merchant && merchant.lat == null ? (
+          <p role="status" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm font-semibold text-warning-ink">
+            Add your store pin so customers can order
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 rounded-full bg-muted p-1" role="tablist" aria-label="Merchant dashboard">
           <button type="button" role="tab" aria-selected={tab === 'storefront'} onClick={() => setTab('storefront')} className={`rounded-full py-2 text-xs font-bold ${tab === 'storefront' ? 'bg-background shadow' : 'text-muted-foreground'}`}>Storefront</button>
           <button type="button" role="tab" aria-selected={tab === 'products'} disabled={!merchant} onClick={() => setTab('products')} className={`rounded-full py-2 text-xs font-bold ${tab === 'products' ? 'bg-background shadow' : 'text-muted-foreground'}`}>Products</button>
@@ -287,6 +297,12 @@ export function MerchantDashboardPage() {
               <Label htmlFor="merchant-location">Barangay / City</Label>
               <LocationSelect id="merchant-location" value={locationKey} onValueChange={setLocationKey} required />
             </div>
+            <LocationPinPicker
+              label="Store location"
+              value={storePin}
+              onChange={setStorePin}
+              height={200}
+            />
             <div className="grid grid-cols-2 gap-2">
               <StepperInput
                 id="merchant-prep-min"

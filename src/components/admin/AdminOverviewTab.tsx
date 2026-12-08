@@ -25,6 +25,7 @@ type AdminOverviewTabProps = {
   onSelectGigsFilter: (shortcut: AdminGigsShortcut) => void
   onSelectApplicationStatus: (status: ApplicationStatus) => void
   onSelectReportStatus: (status: ReportStatus) => void
+  onSelectTricycle: () => void
 }
 
 export function AdminOverviewTab({
@@ -32,6 +33,7 @@ export function AdminOverviewTab({
   onSelectGigsFilter,
   onSelectApplicationStatus,
   onSelectReportStatus,
+  onSelectTricycle,
 }: AdminOverviewTabProps) {
   const { data: allTimeData, isLoading: allTimeLoading, error: allTimeError } = useAdminOverview()
   const [dateRange, setDateRange] = useState(DEFAULT_ADMIN_DATE_RANGE)
@@ -120,9 +122,11 @@ export function AdminOverviewTab({
       { label: 'Pending Appeals', count: data?.pendingAppealsCount ?? 0, action: () => onSelectReportStatus('APPEALED'), variant: 'warning' },
       { label: 'Merchants Pending Review', count: data?.pendingMerchants ?? 0, action: () => onSelectGigsFilter('TOTAL'), variant: 'warning' },
       { label: 'Providers Pending Review', count: data?.pendingServiceProviders ?? 0, action: () => onSelectGigsFilter('TOTAL'), variant: 'warning' },
+      { label: 'TODAs Pending Review', count: data?.pendingTodas ?? 0, action: onSelectTricycle, variant: 'warning' },
+      { label: 'Tricycle Drivers Pending Admin', count: data?.pendingTricycleDrivers ?? 0, action: onSelectTricycle, variant: 'warning' },
     ]
     return items.filter((item) => item.count > 0)
-  }, [data, onSelectUsersFilter, onSelectGigsFilter, onSelectReportStatus])
+  }, [data, onSelectUsersFilter, onSelectGigsFilter, onSelectReportStatus, onSelectTricycle])
 
   if (isLoading && !data) return <Loading label="Loading overview" />
   if (error) return <EmptyState title="Could not load overview" body={error.message || 'Please try again in a moment.'} />

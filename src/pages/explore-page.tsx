@@ -1,7 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle } from 'lucide-react'
+import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike } from 'lucide-react'
+import { TricycleTab } from '@/components/tricycle/tricycle-tab'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
@@ -93,8 +94,8 @@ function normalizeVoiceSearchQuery(results: VoiceSearchResultsLike) {
     .slice(0, 500)
 }
 
-type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
-const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'gigsters', 'merchant', 'services']
+type ExploreTab = 'gigs' | 'tricycle' | 'gigsters' | 'merchant' | 'services'
+const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'tricycle', 'gigsters', 'merchant', 'services']
 // Survive Explore unmounting (opening a detail page), so coming back restores the tab and its scroll.
 let lastExploreTab: ExploreTab = 'gigs'
 const savedTabScrollTops: Partial<Record<ExploreTab, number>> = {}
@@ -129,9 +130,10 @@ const GIGSTER_SORT_OPTIONS: { value: 'recommended' | 'rating' | 'completed'; lab
 
 const EXPLORE_TAB_KEYWORDS: Record<ExploreTab, readonly string[]> = {
   merchant: ['merchant', 'merchants', 'store', 'stores', 'shop', 'shops', 'tindahan', 'kainan', 'cafe', 'kapehan', 'bakery', 'resto', 'restaurant', 'stall', 'seller'],
-  gigsters: ['gigster', 'gigsters', 'helper', 'helpers', 'worker', 'workers', 'freelancer', 'gig worker', 'gig workers', 'maglilinis', 'magluluto', 'rider'],
+  gigsters: ['gigster', 'gigsters', 'helper', 'helpers', 'worker', 'workers', 'freelancer', 'gig worker', 'gig workers', 'maglilinis', 'magluluto'],
   services: ['service', 'services', 'serbisyo', 'repair', 'cleaning', 'tutor', 'tutoring', 'plumbing', 'aircon', 'electrical', 'pa-ayos', 'pa-linis'],
-  gigs: ['gig', 'gigs', 'job', 'jobs', 'errand', 'errands', 'delivery', 'pabili', 'padala', 'raket', 'task', 'tasks'],
+  tricycle: ['tricycle', 'trike', 'pasakay', 'sakay', 'hatid', 'padeliver', 'pabili', 'padala', 'delivery', 'errand', 'errands'],
+  gigs: ['gig', 'gigs', 'job', 'jobs', 'raket', 'task', 'tasks'],
 }
 
 type ExploreTabIntent = { tab: ExploreTab; keyword: string; index: number; length: number }
@@ -429,15 +431,18 @@ export function ExplorePage() {
   useEffect(() => {
     if (tab === 'merchant' && systemSettings?.merchantsEnabled === false) selectExploreTab('gigs')
     if (tab === 'services' && systemSettings?.servicesEnabled === false) selectExploreTab('gigs')
-  }, [selectExploreTab, tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled])
+    if (tab === 'tricycle' && systemSettings?.tricycleEnabled === false) selectExploreTab('gigs')
+  }, [selectExploreTab, tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled, systemSettings?.tricycleEnabled])
   const [queries, setQueries] = useState<Record<ExploreTab, string>>({
     gigs: '',
+    tricycle: '',
     gigsters: '',
     merchant: '',
     services: '',
   })
   const [searchInputs, setSearchInputs] = useState<Record<ExploreTab, string>>({
     gigs: '',
+    tricycle: '',
     gigsters: '',
     merchant: '',
     services: '',
@@ -911,12 +916,14 @@ setAppsByGig(map)
 
   const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = ([
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },
+    { id: 'tricycle', label: 'Tricycle', Icon: Bike },
     { id: 'gigsters', label: 'Gigsters', Icon: Users },
     { id: 'merchant', label: 'Merchant', Icon: Store },
     { id: 'services', label: 'Services', Icon: Wrench },
   ] satisfies { id: ExploreTab; label: string; Icon: typeof Briefcase }[]).filter(({ id }) =>
     (id !== 'merchant' || systemSettings?.merchantsEnabled !== false) &&
-    (id !== 'services' || systemSettings?.servicesEnabled !== false),
+    (id !== 'services' || systemSettings?.servicesEnabled !== false) &&
+    (id !== 'tricycle' || systemSettings?.tricycleEnabled !== false),
   )
 
   async function handleInvite(gigId: number) {
@@ -1125,7 +1132,8 @@ setAppsByGig(map)
     tab === 'gigs' ? jobsValidating && Boolean(data)
       : tab === 'gigsters' ? nearbyValidating && Boolean(nearbyData)
         : tab === 'merchant' ? merchantSearchValidating && Boolean(merchantData)
-          : serviceSearchValidating && Boolean(serviceData)
+          : tab === 'tricycle' ? false
+            : serviceSearchValidating && Boolean(serviceData)
 
   // Background refresh bar appears only when a fetch is slow (e.g. cold start),
   // so fast responses never flash an indicator. It is absolutely placed in the
@@ -1213,7 +1221,8 @@ setAppsByGig(map)
                 }}
                 placeholder={
                   isVoiceSearching ? 'Listening...' :
-                  tab === 'gigs' ? 'Search delivery, linis, tutor...' :
+                  tab === 'gigs' ? 'Search linis, tutor, raket...' :
+                  tab === 'tricycle' ? 'Search pasakay, pabili, padeliver...' :
                   tab === 'gigsters' ? 'Search gigsters...' :
                   tab === 'merchant' ? 'Search stores and products...' : 'Search service providers...'
                 }
@@ -1276,7 +1285,7 @@ setAppsByGig(map)
               <MicPermissionDialog open={micBlocked} onOpenChange={setMicBlocked} onRetry={() => void toggleVoiceSearch()} />
             </form>
           </div>
-          <div className="shrink-0">
+          {tab !== 'tricycle' ? <div className="shrink-0">
             <FilterButton
               filters={filters}
               onChange={setFilters}
@@ -1309,7 +1318,7 @@ setAppsByGig(map)
                 setGigLocation(loc)
               }}
             />
-          </div>
+          </div> : null}
         </div>
         {tab === 'gigs' || tab === 'gigsters' ? (
           <CategoryPills value={category} onChange={setCategory} />
@@ -1321,14 +1330,14 @@ setAppsByGig(map)
             onChange={(value) => setMerchantCategory(Array.isArray(value) ? value : undefined)}
             multi={true}
           />
-        ) : (
+        ) : tab === 'services' ? (
           <CatalogCategoryPills
             value={serviceCategory}
             labels={SERVICE_CATEGORY_LABELS}
             categories={SERVICE_CATEGORIES}
             onChange={(value) => setServiceCategory(Array.isArray(value) ? value[0] : value)}
           />
-        )}
+        ) : null}
         <div ref={modeSwitcherRef} className="flex gap-1 rounded-full bg-muted/80 p-1">
           {exploreTabs.map(({ id, label, Icon }) => (
             <button
@@ -1336,14 +1345,14 @@ setAppsByGig(map)
               type="button"
               onClick={() => selectExploreTab(id)}
               className={cn(
-                'flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-1.5 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs',
+                'flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-0.5 text-[10px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-1.5 sm:px-1.5 sm:text-xs',
                 tab === id
                   ? 'bg-card text-foreground shadow-card'
                   : 'text-muted-foreground hover:text-foreground',
               )}
               aria-pressed={tab === id}
             >
-              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+              <Icon className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
               <span className="truncate">{label}</span>
             </button>
           ))}
@@ -1513,6 +1522,8 @@ setAppsByGig(map)
             </ul>
           )}
         </section>
+      ) : tab === 'tricycle' ? (
+        <TricycleTab />
       ) : tab === 'merchant' ? (
         <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">
           <h2 id="merchant-heading" className="text-base font-extrabold">

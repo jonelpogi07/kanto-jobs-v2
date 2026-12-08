@@ -11,6 +11,7 @@ import { AdminTopUpsTab } from '@/components/admin/AdminTopUpsTab'
 import type { AdminGigsShortcut, AdminUsersShortcut, ApplicationStatus, ReportStatus } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab'
+import { AdminTricycleTab } from '@/components/admin/AdminTricycleTab'
 
 const ADMIN_TAB_TRIGGER =
   'h-full shrink-0 whitespace-nowrap rounded-full px-3 text-[11px] font-semibold text-muted-foreground transition-colors sm:text-xs data-active:bg-card data-active:text-foreground data-active:shadow-card dark:data-active:bg-card dark:data-active:text-foreground'
@@ -101,6 +102,9 @@ export function AdminPage() {
               <TabsTrigger value="services" className={ADMIN_TAB_TRIGGER}>
                 Services
               </TabsTrigger>
+              <TabsTrigger value="tricycle" className={ADMIN_TAB_TRIGGER}>
+                Tricycle
+              </TabsTrigger>
               <TabsTrigger value="settings" className={ADMIN_TAB_TRIGGER}>
                 Settings
               </TabsTrigger>
@@ -113,6 +117,7 @@ export function AdminPage() {
             onSelectGigsFilter={showGigs}
             onSelectApplicationStatus={showApplications}
             onSelectReportStatus={showDisputes}
+            onSelectTricycle={() => setActiveTab('tricycle')}
           />
         </TabsContent>
         <TabsContent value="disputes">
@@ -135,6 +140,9 @@ export function AdminPage() {
         </TabsContent>
         <TabsContent value="services">
           <AdminCatalogPartnersTab kind="service-providers" />
+        </TabsContent>
+        <TabsContent value="tricycle">
+          <AdminTricycleTab />
         </TabsContent>
         <TabsContent value="settings">
           <AdminSettingsTab />

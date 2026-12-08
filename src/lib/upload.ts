@@ -63,3 +63,8 @@ export function uploadAppealEvidence(file: File): Promise<string> {
 export function uploadTopupProof(file: File): Promise<string> {
   return uploadImage(file, 'topup')
 }
+
+/** Tricycle documents (driver license, LTFRB permit). */
+export function uploadTricycleDocument(file: File): Promise<string> {
+  return uploadImage(file, 'tricycle-document')
+}

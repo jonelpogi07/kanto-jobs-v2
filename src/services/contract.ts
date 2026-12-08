@@ -62,6 +62,18 @@ import type {
   UpdateGigPostCostRequest,
   UpdateScreeningUnlockCostRequest,
   ScreeningUnlockResponse,
+  CreateTricycleGigRequest,
+  DriverReviewRequest,
+  RegisterTodaRequest,
+  TodaDTO,
+  TodaOption,
+  TodaSearchParams,
+  TricycleDriverDTO,
+  TricycleDriverRequest,
+  TricycleDriverSearchParams,
+  TricycleFeedParams,
+  TricycleModerationRequest,
+  UpdateLocationRequest,
 } from '@/types'
 
 /**
@@ -86,6 +98,8 @@ export interface KantoApi {
     me(): Promise<UserDTO>
     /** PUT /users/me */
     updateMe(req: UpdateUserRequest): Promise<UserDTO>
+    /** PUT /users/me/location — saves the caller's home pin. */
+    updateMyLocation(req: UpdateLocationRequest): Promise<UserDTO>
     /** GET /users/{id}/reviews */
     reviews(id: number, page?: number, size?: number): Promise<Page<ReviewDTO>>
     /** GET /users/me/gigster-services */
@@ -132,6 +146,37 @@ export interface KantoApi {
     reportNoShow(id: number): Promise<JobPostDTO>
     /** POST /jobs/search-nearby-gigsters */
     searchNearbyGigsters(req: SearchNearbyGigstersRequest): Promise<SearchNearbyGigstersResponse>
+  }
+  /** Tricycle (Pasakay / Pabili / Padeliver). */
+  tricycle: {
+    /** POST /tricycle/gigs — Pasakay or Pabili. */
+    createGig(req: CreateTricycleGigRequest): Promise<JobPostDTO>
+    /** GET /tricycle/feed — gigs offered to the driver's TODA. */
+    feed(params: TricycleFeedParams): Promise<Page<JobPostDTO>>
+  }
+  /** A TODA president's own organisation. */
+  todas: {
+    /** POST /todas */
+    register(req: RegisterTodaRequest): Promise<TodaDTO>
+    /** GET /todas/me */
+    mine(): Promise<TodaDTO>
+    /** PUT /todas/me */
+    update(req: RegisterTodaRequest): Promise<TodaDTO>
+    /** GET /todas?q= — approved TODAs only, for the driver dropdown. */
+    options(q?: string): Promise<TodaOption[]>
+    /** GET /todas/me/drivers */
+    drivers(params: { status?: TricycleDriverDTO['status']; page?: number }): Promise<Page<TricycleDriverDTO>>
+    /** POST /todas/me/drivers/{id}/review */
+    reviewDriver(id: number, req: DriverReviewRequest): Promise<TricycleDriverDTO>
+  }
+  /** A user's tricycle driver profile. */
+  tricycleDrivers: {
+    /** POST /tricycle-drivers */
+    apply(req: TricycleDriverRequest): Promise<TricycleDriverDTO>
+    /** GET /tricycle-drivers/me */
+    mine(): Promise<TricycleDriverDTO>
+    /** PUT /tricycle-drivers/me */
+    update(req: TricycleDriverRequest): Promise<TricycleDriverDTO>
   }
   merchants: {
     search(params: CatalogSearchParams): Promise<Page<MerchantDTO>>
@@ -255,5 +300,15 @@ export interface KantoApi {
     approveTopup(id: number): Promise<GigcoinTopupRequestDTO>
     /** POST /admin/topups/{id}/reject */
     rejectTopup(id: number, req: ReviewGigcoinTopupRequest): Promise<GigcoinTopupRequestDTO>
+    /** GET /admin/todas */
+    todas(params: TodaSearchParams): Promise<Page<TodaDTO>>
+    /** GET /admin/todas/{id} */
+    toda(id: number): Promise<TodaDTO>
+    /** PATCH /admin/todas/{id}/moderation */
+    moderateToda(id: number, req: TricycleModerationRequest): Promise<TodaDTO>
+    /** GET /admin/tricycle-drivers */
+    tricycleDrivers(params: TricycleDriverSearchParams): Promise<Page<TricycleDriverDTO>>
+    /** PATCH /admin/tricycle-drivers/{id}/moderation */
+    moderateTricycleDriver(id: number, req: TricycleModerationRequest): Promise<TricycleDriverDTO>
   }
 }

@@ -350,3 +350,44 @@
 .animate-slide-up {
   animation: slide-up 0.3s ease-out forwards;
 }
+
+/* Leaflet chrome, themed to match the app surfaces (light and dark). */
+.kanto-map .leaflet-container {
+  background: var(--secondary);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+.kanto-map .leaflet-control-zoom {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+.kanto-map .leaflet-control-zoom a {
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+  background: var(--card);
+  color: var(--foreground);
+  border-bottom-color: var(--border);
+}
+.kanto-map .leaflet-control-zoom a:hover {
+  background: var(--secondary);
+}
+.kanto-map .leaflet-control-zoom a.leaflet-disabled {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.kanto-map .leaflet-control-attribution {
+  padding: 2px 8px;
+  border-top-left-radius: 8px;
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.kanto-map .leaflet-control-attribution a {
+  color: var(--accent-ink);
+}
+.kanto-pin svg,
+.kanto-route-pin svg {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}

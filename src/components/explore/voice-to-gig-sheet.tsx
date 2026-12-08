@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { Mic, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -678,6 +679,7 @@ export function VoiceToGigSheet({
   const [stoppedDueToSilence, setStoppedDueToSilence] = useState(false)
   const [rawTranscriptPreview, setRawTranscriptPreview] = useState('')
   const [showRawTranscript, setShowRawTranscript] = useState(false)
+  const [pabiliPrompt, setPabiliPrompt] = useState(false)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const silenceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const transcriptPrefixRef = useRef('')
@@ -899,11 +901,16 @@ export function VoiceToGigSheet({
     const cleanedText = cleanVoiceTranscript(text)
     const cleanedDraft = buildDraft(cleanedText, transcriptWasEditedRef.current)
     const rawDraft = buildDraft(rawText)
-    onContinue({
+    const draft = {
       ...cleanedDraft,
       rawVoiceTitle: rawDraft.title,
       rawVoiceDescription: rawDraft.description,
-    })
+    }
+    if (draft.category === 'ERRANDS_DELIVERY') {
+      setPabiliPrompt(true)
+      return
+    }
+    onContinue(draft)
     onOpenChange(false)
   }
 
@@ -1048,6 +1055,24 @@ export function VoiceToGigSheet({
               Clear
             </Button>
           </div>
+
+          {pabiliPrompt ? (
+            <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3">
+              <p className="text-sm font-semibold text-[var(--accent-ink)]">
+                This sounds like a Pabili — post it in Tricycle?
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Errands and delivery are handled by Partner Tricycle drivers.
+              </p>
+              <Link
+                to="/explore?tab=tricycle"
+                onClick={() => onOpenChange(false)}
+                className="mt-2 inline-flex h-9 items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
+              >
+                Open Tricycle
+              </Link>
+            </div>
+          ) : null}
 
           <SheetFooter className="flex-row gap-2 border-t border-border px-0 pb-0">
             <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={clearTranscriptThenClose}>

@@ -31,7 +31,7 @@ import { useAuth } from '@/lib/auth'
 import { RequireAuth } from '@/components/require-auth'
 import { LOCATIONS } from '@/lib/locations'
 import {
-  CATEGORIES,
+  GIG_CATEGORIES,
   CATEGORY_LABELS,
   COMPENSATION_TYPE_LABELS,
   PAYMENT_LABELS,
@@ -89,7 +89,9 @@ export function PostJobModalContent() {
 
   const [currentStep, setCurrentStep] = useState<StepId>('details')
   const [title, setTitle] = useState(draft?.title ?? '')
-  const [category, setCategory] = useState<JobCategory>(draft?.category ?? 'ERRANDS_DELIVERY')
+  const [category, setCategory] = useState<JobCategory>(
+    draft?.category && draft.category !== 'ERRANDS_DELIVERY' ? draft.category : 'OTHER',
+  )
   const [description, setDescription] = useState(draft?.description ?? '')
   const [compensationType, setCompensationType] = useState<CompensationType>('FIXED')
   const [amount, setAmount] = useState(draft?.amount ?? '')
@@ -885,7 +887,7 @@ function StepDetails({
       <fieldset ref={categoryRef} className="space-y-2">
         <legend className="text-sm font-medium">Category</legend>
         <div className="grid grid-cols-2 gap-2">
-          {CATEGORIES.map((c) => (
+          {GIG_CATEGORIES.map((c) => (
             <button
               key={c}
               type="button"

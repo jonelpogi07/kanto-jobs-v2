@@ -10,6 +10,7 @@ import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
+import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
 import { useRefreshAll } from '@/hooks/use-api'
 import { LOCATIONS } from '@/lib/locations'
 import { manilaDateTimeInputToApi } from '@/lib/date-time'
@@ -18,7 +19,7 @@ import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
-import type { JobTiming, MerchantDTO, PaymentMethod } from '@/types'
+import type { JobTiming, MerchantDTO, PaymentMethod, Pin } from '@/types'
 import type { ProductSelection } from './product-picker'
 
 export function GenerateGigModal({
@@ -37,6 +38,9 @@ export function GenerateGigModal({
   const refreshAll = useRefreshAll()
   const profileLocation = LOCATIONS.find((item) => item.barangay === user?.barangay && item.city === user?.city) ?? LOCATIONS[0]
   const [locationKey, setLocationKey] = useState(`${profileLocation.barangay}|${profileLocation.city}`)
+  const [dropoff, setDropoff] = useState<Pin | null>(() =>
+    user?.homeLat != null && user?.homeLng != null ? { lat: user.homeLat, lng: user.homeLng, label: null } : null,
+  )
   const [landmark, setLandmark] = useState('')
   const [timing, setTiming] = useState<JobTiming>('URGENT')
   const [scheduledAt, setScheduledAt] = useState('')
@@ -66,6 +70,10 @@ export function GenerateGigModal({
       toast.error('Pick a date and time.')
       return
     }
+    if (!dropoff) {
+      toast.error('Drop your delivery pin on the map.')
+      return
+    }
     const [barangay, city] = locationKey.split('|')
     setSubmitting(true)
     try {
@@ -81,6 +89,7 @@ export function GenerateGigModal({
         barangay,
         city,
         landmark: landmark.trim(),
+        dropoff: { lat: dropoff.lat, lng: dropoff.lng, label: dropoff.label ?? null },
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
@@ -151,6 +160,13 @@ export function GenerateGigModal({
               <Label htmlFor="merchant-order-landmark">Landmark (optional)</Label>
               <Input id="merchant-order-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} />
             </div>
+            <LocationPinPicker
+              label="Delivery pin"
+              value={dropoff}
+              onChange={setDropoff}
+              showLabelInput
+              height={200}
+            />
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
               <Select value={timing} onValueChange={(value) => setTiming(value as JobTiming)}>

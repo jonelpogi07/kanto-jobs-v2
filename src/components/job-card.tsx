@@ -4,7 +4,7 @@ import { NegotiableBadge, PaymentPill, UrgencyBadge, VerifiedBadge } from '@/com
 import { RatingInline } from '@/components/rating'
 import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/lib/auth'
-import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPeso, timeAgo } from '@/lib/format'
+import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, TRICYCLE_MODE_LABELS, formatPeso, timeAgo } from '@/lib/format'
 import type { JobPostDTO } from '@/types'
 
 export function JobCard({ job }: { job: JobPostDTO }) {
@@ -39,7 +39,7 @@ export function JobCard({ job }: { job: JobPostDTO }) {
           )}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-muted-foreground">
-              {job.sourceType === 'MERCHANT' ? 'Merchant order' : job.sourceType === 'SERVICE' ? 'Service booking' : CATEGORY_LABELS[job.category]}
+              {job.tricycleMode ? TRICYCLE_MODE_LABELS[job.tricycleMode] : job.sourceType === 'MERCHANT' ? 'Merchant order' : job.sourceType === 'SERVICE' ? 'Service booking' : CATEGORY_LABELS[job.category]}
             </p>
             <h3 className="mt-0.5 line-clamp-2 text-pretty text-base leading-snug font-bold break-words text-foreground [overflow-wrap:anywhere] group-hover:text-[var(--accent-ink)]">
               {job.title}

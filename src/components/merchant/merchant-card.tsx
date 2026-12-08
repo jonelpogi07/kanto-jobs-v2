@@ -41,7 +41,9 @@ export function MerchantCard({ merchant }: { merchant: MerchantDTO }) {
           <span className={cn('font-bold', merchant.isOpen ? 'text-success-ink' : 'text-muted-foreground')}>
             {merchant.isOpen ? 'OPEN' : 'CLOSED'}
           </span>
-          <span className="font-semibold">Runner fee set by client</span>
+          <span className={cn('font-semibold', merchant.lat == null && 'text-warning-ink')}>
+            {merchant.lat == null ? 'Store location not set' : 'Runner fee set by client'}
+          </span>
         </div>
       </div>
     </>

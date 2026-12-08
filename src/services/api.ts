@@ -53,6 +53,18 @@ import type {
   UpdateGigPostCostRequest,
   UpdateScreeningUnlockCostRequest,
   ScreeningUnlockResponse,
+  CreateTricycleGigRequest,
+  DriverReviewRequest,
+  RegisterTodaRequest,
+  TodaDTO,
+  TodaOption,
+  TodaSearchParams,
+  TricycleDriverDTO,
+  TricycleDriverRequest,
+  TricycleDriverSearchParams,
+  TricycleFeedParams,
+  TricycleModerationRequest,
+  UpdateLocationRequest,
 } from '@/types'
 import type { KantoApi } from './contract'
 import { ApiError, tokenStorage } from './token'
@@ -157,6 +169,8 @@ const springBootApi: KantoApi = {
   users: {
     me: () => data(http.get<UserDTO>('/users/me')).then(mapUserDTO),
     updateMe: (req) => data(http.put<UserDTO>('/users/me', req)).then(mapUserDTO),
+    updateMyLocation: (req: UpdateLocationRequest) =>
+      data(http.put<UserDTO>('/users/me/location', req)).then(mapUserDTO),
     reviews: (id, page = 0, size = 20) =>
       data(http.get<Page<ReviewDTO>>(`/users/${id}/reviews`, { params: { page, size } })),
     myGigsterServices: () => data(http.get<GigsterServiceDTO[]>('/users/me/gigster-services')),
@@ -191,6 +205,25 @@ const springBootApi: KantoApi = {
     rate: (workType: string, workId: number, req: { rating: number; comment?: string }) => data(http.post<ReviewDTO>(`/work-items/${workType}/${workId}/rate`, req)),
     searchNearbyGigsters: (req: SearchNearbyGigstersRequest) =>
       data(http.post<{ gigsters: import('@/types').NearbyGigsterDTO[]; count: number }>('/jobs/search-nearby-gigsters', req)),
+  },
+  tricycle: {
+    createGig: (req: CreateTricycleGigRequest) => data(http.post<JobPostDTO>('/tricycle/gigs', req)),
+    feed: (params: TricycleFeedParams) => data(http.get<Page<JobPostDTO>>('/tricycle/feed', { params })),
+  },
+  todas: {
+    register: (req: RegisterTodaRequest) => data(http.post<TodaDTO>('/todas', req)),
+    mine: () => data(http.get<TodaDTO>('/todas/me')),
+    update: (req: RegisterTodaRequest) => data(http.put<TodaDTO>('/todas/me', req)),
+    options: (q?: string) => data(http.get<TodaOption[]>('/todas', { params: q ? { q } : undefined })),
+    drivers: (params: { status?: TricycleDriverDTO['status']; page?: number }) =>
+      data(http.get<Page<TricycleDriverDTO>>('/todas/me/drivers', { params })),
+    reviewDriver: (id: number, req: DriverReviewRequest) =>
+      data(http.post<TricycleDriverDTO>(`/todas/me/drivers/${id}/review`, req)),
+  },
+  tricycleDrivers: {
+    apply: (req: TricycleDriverRequest) => data(http.post<TricycleDriverDTO>('/tricycle-drivers', req)),
+    mine: () => data(http.get<TricycleDriverDTO>('/tricycle-drivers/me')),
+    update: (req: TricycleDriverRequest) => data(http.put<TricycleDriverDTO>('/tricycle-drivers/me', req)),
   },
   merchants: {
     search: (params: CatalogSearchParams) =>
@@ -302,6 +335,14 @@ const springBootApi: KantoApi = {
       data(http.post<GigcoinTopupRequestDTO>(`/admin/topups/${id}/approve`)),
     rejectTopup: (id: number, req: ReviewGigcoinTopupRequest) =>
       data(http.post<GigcoinTopupRequestDTO>(`/admin/topups/${id}/reject`, req)),
+    todas: (params: TodaSearchParams) => data(http.get<Page<TodaDTO>>('/admin/todas', { params })),
+    toda: (id: number) => data(http.get<TodaDTO>(`/admin/todas/${id}`)),
+    moderateToda: (id: number, req: TricycleModerationRequest) =>
+      data(http.patch<TodaDTO>(`/admin/todas/${id}/moderation`, req)),
+    tricycleDrivers: (params: TricycleDriverSearchParams) =>
+      data(http.get<Page<TricycleDriverDTO>>('/admin/tricycle-drivers', { params })),
+    moderateTricycleDriver: (id: number, req: TricycleModerationRequest) =>
+      data(http.patch<TricycleDriverDTO>(`/admin/tricycle-drivers/${id}/moderation`, req)),
   },
 }
 

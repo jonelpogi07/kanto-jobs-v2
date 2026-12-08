@@ -7,7 +7,7 @@ import { LocationSelect } from '@/components/ui/location-select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Slider } from '@/components/ui/slider'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
-import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPeso, RATE_TYPE_LABELS, TIMING_LABELS, WEEKDAYS } from '@/lib/format'
+import { GIG_CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPeso, RATE_TYPE_LABELS, TIMING_LABELS, WEEKDAYS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
 import { cn } from '@/lib/utils'
 import type { JobCategory, JobTiming, CompensationType, GigsterRateType, LocationOption } from '@/types'
@@ -23,7 +23,7 @@ export function CategoryPills({
   const rowRef = useRef<HTMLDivElement>(null)
   const items: { key: JobCategory | undefined; label: string }[] = [
     { key: undefined, label: 'All' },
-    ...CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABELS[c] })),
+    ...GIG_CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABELS[c] })),
   ]
 
   // Keep the active chip visible after picks from the sheet or filter drawer.
@@ -99,7 +99,7 @@ export function CategoryPills({
             All categories
           </button>
           <div className="grid grid-cols-2 gap-2">
-            {CATEGORIES.map((c) => {
+            {GIG_CATEGORIES.map((c) => {
               const active = value === c
               return (
                 <button
@@ -307,7 +307,7 @@ export function FilterButton({
                   >
                     All categories
                   </button>
-                  {CATEGORIES.map((c) => {
+                  {GIG_CATEGORIES.map((c) => {
                     const active = selectedCategory === c
                     return (
                       <button

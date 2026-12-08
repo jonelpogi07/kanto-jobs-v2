@@ -85,7 +85,11 @@ export function MerchantDetailPage() {
             <span>Runner fee</span>
             <strong>Set by you when posting</strong>
           </div>
-          {!merchant.isOpen ? (
+          {merchant.lat == null || merchant.lng == null ? (
+            <p className="rounded-xl bg-warning-soft p-3 text-center text-sm font-semibold text-warning-ink">
+              Store location not set — ordering is unavailable until the owner adds a store pin.
+            </p>
+          ) : !merchant.isOpen ? (
             <p className="rounded-xl bg-muted p-3 text-center text-sm font-semibold text-muted-foreground">This store is currently closed.</p>
           ) : (
             <>
@@ -108,7 +112,7 @@ export function MerchantDetailPage() {
           )}
         </div>
       </main>
-      {merchant.isOpen && selectedCount > 0 ? (
+      {merchant.isOpen && merchant.lat != null && selectedCount > 0 ? (
         // Anchored like the bottom nav (fixed on phones, absolute in the desktop frame), flush on top of its h-16 + border.
         <div className="fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-30 mx-auto w-full max-w-md border-t border-border bg-background px-4 pt-3 pb-3 sm:absolute animate-in slide-in-from-bottom fade-in duration-300 ease-out motion-reduce:animate-none">
           <Button className="h-12 w-full text-base font-bold" onClick={() => setConfirming(true)}>

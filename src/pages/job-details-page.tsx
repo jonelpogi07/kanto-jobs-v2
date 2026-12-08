@@ -27,7 +27,8 @@ import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useUserReviews } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
-import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
+import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, TRICYCLE_MODE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
+import { RouteMap } from '@/components/tricycle/route-map'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { JobStatus } from '@/types'
@@ -149,7 +150,9 @@ export function JobDetailsPage() {
             <ArrowLeft aria-hidden="true" />
             <span className="sr-only">Back</span>
           </Button>
-          <span className="truncate text-sm font-semibold">{CATEGORY_LABELS[job.category]}</span>
+          <span className="truncate text-sm font-semibold">
+            {job.tricycleMode ? TRICYCLE_MODE_LABELS[job.tricycleMode] : CATEGORY_LABELS[job.category]}
+          </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <GigCoinBadge />
@@ -234,6 +237,31 @@ export function JobDetailsPage() {
             <p className="flex justify-between border-t border-border pt-2 text-sm font-bold">
               <span>Total service rate</span><span>₱{(job.serviceFee ?? job.amount).toFixed(2)}</span>
             </p>
+          </section>
+        ) : null}
+
+        {job.pickup || job.dropoff ? (
+          <section aria-labelledby="route-heading" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+            <h2 id="route-heading" className="text-sm font-bold">Route</h2>
+            {job.pickup && job.dropoff ? <RouteMap pickup={job.pickup} dropoff={job.dropoff} /> : null}
+            {job.pickup ? (
+              <p className="flex items-start gap-2 text-sm">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />
+                <span>
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Pickup</span>
+                  {job.pickup.label || `${job.pickup.lat.toFixed(5)}, ${job.pickup.lng.toFixed(5)}`}
+                </span>
+              </p>
+            ) : null}
+            {job.dropoff ? (
+              <p className="flex items-start gap-2 text-sm">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-success-ink" aria-hidden="true" />
+                <span>
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Drop-off</span>
+                  {job.dropoff.label || `${job.dropoff.lat.toFixed(5)}, ${job.dropoff.lng.toFixed(5)}`}
+                </span>
+              </p>
+            ) : null}
           </section>
         ) : null}
 

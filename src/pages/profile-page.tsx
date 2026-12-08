@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
+  Bike,
   Calendar,
   Camera,
   CheckCircle2,
@@ -33,7 +34,9 @@ import { useHideTutorialButtons } from '@/components/feature-tutorial-modal'
 import { useAccent } from '@/context/AccentContext'
 import { UserAvatar } from '@/components/user-avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { useMyMerchant, useMyServiceProvider, useUserReviews } from '@/hooks/use-api'
+import { useMyMerchant, useMyServiceProvider, useMyToda, useMyTricycleDriver, useUserReviews } from '@/hooks/use-api'
+import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
+import type { Pin } from '@/types'
 import { MyGigsterServices } from '@/components/gigster/my-gigster-services'
 import { ME_KEY, useAuth } from '@/lib/auth'
 import { timeAgo, WEEKDAYS, CATEGORY_LABELS, formatMemberSince, RATE_TYPE_VIEW_LABELS, formatLocation } from '@/lib/format'
@@ -62,6 +65,8 @@ function ProfileContent() {
   const { user, signOut } = useAuth()
   const { data: merchant } = useMyMerchant()
   const { data: serviceProvider } = useMyServiceProvider()
+  const { data: toda } = useMyToda()
+  const { data: tricycleDriver } = useMyTricycleDriver()
   const { mutate } = useSWRConfig()
   const { accent, setAccent, presets } = useAccent()
   const [editing, setEditing] = useState(false)
@@ -192,7 +197,29 @@ function ProfileContent() {
               <span className="block truncate text-xs text-muted-foreground">{serviceProvider?.name ?? 'Create a professional profile and service packages.'}</span>
             </span>
           </Link>
+          <Link to="/tricycle-driver" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+            <Bike className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">
+                {tricycleDriver ? 'Manage tricycle driver profile' : 'Become a Partner Tricycle'}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {tricycleDriver ? tricycleDriver.todaName : 'Drive Pasakay, Pabili and Padeliver gigs.'}
+              </span>
+            </span>
+          </Link>
+          <Link to="/toda-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+            <Bike className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{toda ? 'Manage my TODA' : 'Register a TODA'}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {toda ? toda.name : 'Register your tricycle operators and drivers association.'}
+              </span>
+            </span>
+          </Link>
         </section>
+
+        <HomeLocationSection />
         </>
         )}
 
@@ -611,6 +638,43 @@ function AppAppearanceSection({
           <AccentColorSection accent={accent} setAccent={setAccent} presets={presets} />
         </div>
       </div>
+    </section>
+  )
+}
+function HomeLocationSection() {
+  const { user } = useAuth()
+  const { mutate } = useSWRConfig()
+  const [pin, setPin] = useState<Pin | null>(() =>
+    user?.homeLat != null && user?.homeLng != null ? { lat: user.homeLat, lng: user.homeLng } : null,
+  )
+  const [saving, setSaving] = useState(false)
+
+  async function save() {
+    if (!pin) return
+    setSaving(true)
+    try {
+      await api.users.updateMyLocation({ lat: pin.lat, lng: pin.lng })
+      await mutate([ME_KEY, tokenStorage.get()])
+      toast.success('Home location saved')
+    } catch (error) {
+      toast.error('Could not save your home location', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby="home-location-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+      <h2 id="home-location-heading" className="text-sm font-bold">Home location</h2>
+      <p className="text-xs text-muted-foreground">
+        Used to prefill pickup and drop-off pins. Only you can see it.
+      </p>
+      <LocationPinPicker value={pin} onChange={setPin} height={180} />
+      <Button type="button" variant="outline" disabled={!pin || saving} onClick={() => void save()}>
+        {saving ? 'Saving…' : 'Save home location'}
+      </Button>
     </section>
   )
 }

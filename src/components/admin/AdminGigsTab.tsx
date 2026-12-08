@@ -34,6 +34,7 @@ import {
   JOB_STATUS_LABELS,
   PAYMENT_LABELS,
   TIMING_LABELS,
+  TRICYCLE_MODE_LABELS,
 } from '@/lib/format'
 import { api } from '@/services/api'
 import { formatManilaDateTime } from '@/lib/date-time'
@@ -588,7 +589,11 @@ export function AdminGigsTab({
                   {' · '}
                   {(detailGig.visibility ?? 'PUBLIC') === 'DIRECT' ? `Direct to provider #${detailGig.targetProviderId ?? '—'}` : 'Public'}
                 </p>
-                <p className="text-sm">{CATEGORY_LABELS[detailGig.category] ?? detailGig.category}</p>
+                <p className="text-sm">
+                  {detailGig.tricycleMode
+                    ? (TRICYCLE_MODE_LABELS[detailGig.tricycleMode] ?? detailGig.tricycleMode)
+                    : (CATEGORY_LABELS[detailGig.category] ?? detailGig.category)}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Duration: {detailGig.estimatedDuration || 'Not specified'}
                 </p>

@@ -15,7 +15,7 @@ import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { useRefreshAll } from '@/hooks/use-api'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { LOCATIONS } from '@/lib/locations'
-import { CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
+import { GIG_CATEGORIES, CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, TIMING_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { manilaDateTimeInputToApi, toManilaDateTimeInput } from '@/lib/date-time'
@@ -110,6 +110,8 @@ export function EditJobPage() {
 
   if (!job) return null
 
+  const isTricycle = job.tricycleMode != null
+  const locked = isTricycle && job.applicantCount > 0
   const amountNum = Number(amount)
   const minGigAmount = systemSettings?.minGigRate ?? 20
   const errors = {
@@ -230,6 +232,12 @@ export function EditJobPage() {
       />
       <RequireAuth title="Log in to edit this gig">
         <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-6 px-4 pt-4 pb-6">
+          {locked ? (
+            <p role="status" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm font-semibold text-warning-ink">
+              This gig already has applicants, so it can no longer be edited.
+            </p>
+          ) : null}
+          <fieldset disabled={locked} className="contents">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="title">What do you need done?</Label>
             <Input
@@ -243,10 +251,10 @@ export function EditJobPage() {
             {err('title')}
           </div>
 
-          <fieldset className="flex flex-col gap-2">
+          {!isTricycle ? <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">Category</legend>
             <div className="grid grid-cols-2 gap-2">
-              {CATEGORIES.map((c) => (
+              {GIG_CATEGORIES.map((c) => (
                 <button
                   key={c}
                   type="button"
@@ -259,7 +267,7 @@ export function EditJobPage() {
               ))}
             </div>
             {err('category')}
-          </fieldset>
+          </fieldset> : null}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="description">Details</Label>
@@ -447,12 +455,13 @@ export function EditJobPage() {
               )}
             </div>
           </fieldset>
+          </fieldset>
 
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={() => navigate(`/jobs/${jobId}`)} className="h-12 text-base font-bold flex-1">
               Cancel
             </Button>
-            <Button type="submit" className="h-12 text-base font-bold flex-1" disabled={submitting || isUploading}>
+            <Button type="submit" className="h-12 text-base font-bold flex-1" disabled={submitting || isUploading || locked}>
               {submitting || isUploading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
               Save changes
             </Button>

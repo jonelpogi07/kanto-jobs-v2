@@ -3,7 +3,14 @@ import { useCallback, useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
 import { isPublicFeedKey } from '@/lib/swr-cache'
 import { api } from '@/services/api'
-import type { CatalogSearchParams, ChatMessageDTO, JobSearchParams, SearchNearbyGigstersRequest } from '@/types'
+import type {
+  CatalogSearchParams,
+  ChatMessageDTO,
+  JobSearchParams,
+  SearchNearbyGigstersRequest,
+  TricycleDriverStatus,
+  TricycleFeedParams,
+} from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
 
@@ -129,6 +136,52 @@ export function useMyGigsterServices() {
 export function useNearbyGigsters(req: SearchNearbyGigstersRequest | null) {
   return useSWR(req ? ['/jobs/search-nearby-gigsters', req] : null, () => api.jobs.searchNearbyGigsters(req!), {
     dedupingInterval: BROWSE_FRESH_FOR,
+  })
+}
+
+export function useMyToda() {
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/todas/me' : null
+  return useSWR(key, () => api.todas.mine(), {
+    shouldRetryOnError: false,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useMyTricycleDriver() {
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/tricycle-drivers/me' : null
+  return useSWR(key, () => api.tricycleDrivers.mine(), {
+    shouldRetryOnError: false,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useTodaOptions(q?: string) {
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? ['/todas', q ?? ''] : null
+  return useSWR(key, () => api.todas.options(q), { dedupingInterval: 30_000 })
+}
+
+/** Gigs offered to the driver's TODA. Polls every 15s while the tab is visible. */
+export function useTricycleFeed(params: TricycleFeedParams | null) {
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' && params ? ['/tricycle/feed', params] : null
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.tricycle.feed(params!), {
+    keepPreviousData: true,
+    refreshInterval: () => (document.hidden ? 0 : 15_000),
+    revalidateOnFocus: true,
+    onErrorRetry: retryWhenVisible,
+  })
+}
+
+export function useTodaDrivers(params: { status?: TricycleDriverStatus; page?: number } | null) {
+  const { isAuthenticated, user } = useAuth()
+  const key = params && isAuthenticated && user?.role !== 'ADMIN' ? ['/todas/me/drivers', params] : null
+  return useSWR(key, () => api.todas.drivers(params!), {
+    keepPreviousData: true,
+    revalidateOnFocus: true,
   })
 }
 

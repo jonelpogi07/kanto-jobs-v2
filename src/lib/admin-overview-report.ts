@@ -154,6 +154,8 @@ function overviewFromRecords(
     suspendedUsers: users.filter((user) => !user.enabled).length,
     totalClients: clientIds.size,
     totalGigsters: gigsterIds.size,
+    pendingTodas: 0,
+    pendingTricycleDrivers: 0,
     totalGigs: gigs.length,
     openGigs: gigs.filter((gig) => gig.status === 'OPEN').length,
     inProgressGigs: gigs.filter((gig) => gig.status === 'IN_PROGRESS').length,

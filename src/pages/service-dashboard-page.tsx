@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
+import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
@@ -16,7 +17,7 @@ import { SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
 import { uploadServicePackageImage, uploadServiceProviderImage } from '@/lib/upload'
-import type { ServiceCategory, ServicePackageDTO, ServicePackageRequest } from '@/types'
+import type { ServiceCategory, ServicePackageDTO, ServicePackageRequest, Pin } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 
 export function ServiceDashboardPage() {
@@ -29,6 +30,7 @@ export function ServiceDashboardPage() {
   const [thumbnailImage, setThumbnailImage] = useState('')
   const [category, setCategory] = useState<ServiceCategory>('OTHER')
   const [locationKey, setLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
+  const [basePin, setBasePin] = useState<Pin | null>(null)
   const [isAvailable, setIsAvailable] = useState(true)
   const [responseTimeEstimate, setResponseTimeEstimate] = useState('')
   const [startingRate, setStartingRate] = useState('350')
@@ -66,6 +68,7 @@ export function ServiceDashboardPage() {
         isAvailable,
         responseTimeEstimate: responseTimeEstimate.trim() || null,
         startingRate: Number(startingRate),
+        ...(basePin ? { lat: basePin.lat, lng: basePin.lng } : {}),
       }
       if (provider) await api.serviceProviders.update(provider.id, request)
       else await api.serviceProviders.create(request)
@@ -212,6 +215,7 @@ export function ServiceDashboardPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="service-location">Barangay / City</Label><LocationSelect id="service-location" value={locationKey} onValueChange={setLocationKey} required /></div>
+            <LocationPinPicker label="Base location" value={basePin} onChange={setBasePin} height={200} />
             <div className="flex flex-col gap-1.5"><Label htmlFor="service-starting-rate">Starting rate (₱)</Label><Input id="service-starting-rate" type="number" min={0.01} step="0.01" value={startingRate} onChange={(event) => setStartingRate(event.target.value)} required /></div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="service-response">Typical response time</Label><Input id="service-response" value={responseTimeEstimate} onChange={(event) => setResponseTimeEstimate(event.target.value)} placeholder="e.g. within 15 minutes" /></div>
             <div className="flex items-center justify-between gap-3 text-sm font-semibold">

@@ -15,6 +15,8 @@ import { ProfilePage } from '@/pages/profile-page'
 import { TopUpPage } from '@/pages/top-up-page'
 import { ServiceDetailPage } from '@/pages/service-detail-page'
 import { ServiceDashboardPage } from '@/pages/service-dashboard-page'
+import { TricycleDriverPage } from '@/pages/tricycle-driver-page'
+import { TodaDashboardPage } from '@/pages/toda-dashboard-page'
 import { NotFound } from '@/pages/not-found-page'
 import { usePreventZoom } from '@/hooks/use-prevent-zoom'
 
@@ -53,6 +55,26 @@ const router = createBrowserRouter([
           <RequireAuth title="Log in to manage your service profile">
             <NonAdminOnly>
               <ServiceDashboardPage />
+            </NonAdminOnly>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/tricycle-driver',
+        element: (
+          <RequireAuth title="Log in to become a Partner Tricycle">
+            <NonAdminOnly>
+              <TricycleDriverPage />
+            </NonAdminOnly>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/toda-dashboard',
+        element: (
+          <RequireAuth title="Log in to manage your TODA">
+            <NonAdminOnly>
+              <TodaDashboardPage />
             </NonAdminOnly>
           </RequireAuth>
         ),

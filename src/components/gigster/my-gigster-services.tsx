@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
-import { CATEGORIES, CATEGORY_LABELS } from '@/lib/format'
+import { GIG_CATEGORIES, CATEGORY_LABELS } from '@/lib/format'
 import { useMyGigsterServices, useRefreshAll } from '@/hooks/use-api'
 import { uploadGigsterServiceImage } from '@/lib/upload'
 import { api } from '@/services/api'
@@ -163,7 +163,7 @@ function GigsterServiceEditor({
             <SelectValue>{skill ? CATEGORY_LABELS[skill] : 'Choose a skill'}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {CATEGORIES.map((option) => (
+            {GIG_CATEGORIES.map((option) => (
               <SelectItem key={option} value={option}>{CATEGORY_LABELS[option]}</SelectItem>
             ))}
           </SelectContent>
