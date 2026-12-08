@@ -97,6 +97,8 @@ type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
 const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'gigsters', 'merchant', 'services']
 /** Scroll movement (px) ignored before the header reacts, so it never jitters. */
 const HEADER_SCROLL_THRESHOLD = 10
+/** Upward scroll (px) that counts as an intentional request to bring the header back. */
+const HEADER_REVEAL_THRESHOLD = 12
 /** Breathing room kept above the pinned mode switcher when the header collapses. */
 const PINNED_SWITCHER_GAP = 8
 const SWIPE_MIN_DISTANCE = 50
@@ -928,7 +930,33 @@ setAppsByGig(map)
   const [headerHideDistance, setHeaderHideDistance] = useState(0)
   const headerHideDistanceRef = useRef(0)
   const lastScrollTopRef = useRef(0)
+  // Saved per tab in expanded-header coordinates, so restoring works in either header state.
   const tabScrollTopsRef = useRef<Partial<Record<ExploreTab, number>>>({})
+
+  // A hidden header also gives up its layout space (negative margin), so a feed at the top
+  // starts right under the pinned switcher instead of under an empty band.
+  const headerHidden = headerCollapsed && !headerFocused
+  const headerHiddenRef = useRef(false)
+  const headerToggleTopRef = useRef(0)
+  // Near the top the header pushes the feed as it moves; deeper down it slides over the feed.
+  const headerPushesFeedRef = useRef(false)
+  if (headerHidden !== headerHiddenRef.current) {
+    const top = headerRef.current?.closest('main')?.scrollTop ?? 0
+    headerToggleTopRef.current = top
+    headerPushesFeedRef.current = top < headerHideDistance
+  }
+  useLayoutEffect(() => {
+    if (headerHidden === headerHiddenRef.current) return
+    headerHiddenRef.current = headerHidden
+    const scroller = headerRef.current?.closest('main')
+    if (!scroller) return
+    if (!headerPushesFeedRef.current) {
+      // The margin change moved the feed by the hide distance; scroll it back so nothing visibly jumps.
+      const shift = headerHidden ? -headerHideDistanceRef.current : headerHideDistanceRef.current
+      scroller.scrollTop = Math.max(0, headerToggleTopRef.current + shift)
+    }
+    lastScrollTopRef.current = scroller.scrollTop
+  }, [headerHidden])
 
   useEffect(() => {
     const header = headerRef.current
@@ -945,36 +973,92 @@ setAppsByGig(map)
     return () => observer.disconnect()
   }, [])
 
+  const headerCollapsedRef = useRef(false)
+  // After a tab switch with the header hidden, only a deliberate pull-down may reveal it:
+  // scroll restoration and short-content clamping must not.
+  const revealLockedRef = useRef(false)
+  const isSwipingRef = useRef(false)
+  const collapseHeader = (collapsed: boolean) => {
+    headerCollapsedRef.current = collapsed
+    setHeaderCollapsed(collapsed)
+  }
+
   useEffect(() => {
     const scroller = headerRef.current?.closest('main')
     if (!scroller) return
     let frame = 0
+    let touchStart: { x: number; y: number } | null = null
     lastScrollTopRef.current = scroller.scrollTop
+    // We compensate the header's layout change ourselves; browser anchoring would double it.
+    const previousAnchor = scroller.style.overflowAnchor
+    scroller.style.overflowAnchor = 'none'
+    const reveal = () => {
+      revealLockedRef.current = false
+      collapseHeader(false)
+    }
     const update = () => {
       frame = 0
       const y = scroller.scrollTop
-      tabScrollTopsRef.current[activeTabRef.current] = y
-      if (y <= HEADER_SCROLL_THRESHOLD) {
+      tabScrollTopsRef.current[activeTabRef.current] = y + (headerHiddenRef.current ? headerHideDistanceRef.current : 0)
+      // Sideways swipes and post-switch scroll jumps never move the header.
+      if (isSwipingRef.current || revealLockedRef.current) {
         lastScrollTopRef.current = y
-        setHeaderCollapsed(false)
         return
       }
       const delta = y - lastScrollTopRef.current
-      if (Math.abs(delta) < HEADER_SCROLL_THRESHOLD) return
+      if (delta < -HEADER_REVEAL_THRESHOLD || (y <= HEADER_SCROLL_THRESHOLD && delta < 0)) {
+        lastScrollTopRef.current = y
+        collapseHeader(false)
+        return
+      }
+      if (delta < HEADER_SCROLL_THRESHOLD) return
       lastScrollTopRef.current = y
-      setHeaderCollapsed(delta > 0 && y > headerHideDistanceRef.current)
+      if (y > headerHideDistanceRef.current) collapseHeader(true)
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0]
+      touchStart = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
+      isSwipingRef.current = false
+    }
+    const onTouchMove = (event: TouchEvent) => {
+      if (!touchStart) return
+      const touch = event.touches[0]
+      const dx = Math.abs(touch.clientX - touchStart.x)
+      const dy = touch.clientY - touchStart.y
+      if (!isSwipingRef.current && dx > HEADER_SCROLL_THRESHOLD && dx > Math.abs(dy)) isSwipingRef.current = true
+      // Finger dragging down = pulling the feed toward the top.
+      if (!isSwipingRef.current && revealLockedRef.current && dy > HEADER_REVEAL_THRESHOLD && dy > dx * 1.5) reveal()
+    }
+    const onTouchEnd = () => {
+      touchStart = null
+      isSwipingRef.current = false
+      lastScrollTopRef.current = scroller.scrollTop
+    }
+    const onWheel = (event: WheelEvent) => {
+      if (revealLockedRef.current && event.deltaY < -HEADER_REVEAL_THRESHOLD && Math.abs(event.deltaY) > Math.abs(event.deltaX)) reveal()
+    }
     scroller.addEventListener('scroll', onScroll, { passive: true })
+    scroller.addEventListener('touchstart', onTouchStart, { passive: true })
+    scroller.addEventListener('touchmove', onTouchMove, { passive: true })
+    scroller.addEventListener('touchend', onTouchEnd, { passive: true })
+    scroller.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    scroller.addEventListener('wheel', onWheel, { passive: true })
     return () => {
       scroller.removeEventListener('scroll', onScroll)
+      scroller.removeEventListener('touchstart', onTouchStart)
+      scroller.removeEventListener('touchmove', onTouchMove)
+      scroller.removeEventListener('touchend', onTouchEnd)
+      scroller.removeEventListener('touchcancel', onTouchEnd)
+      scroller.removeEventListener('wheel', onWheel)
+      scroller.style.overflowAnchor = previousAnchor
       cancelAnimationFrame(frame)
     }
   }, [])
 
-  // Each tab keeps its own scroll position; switching always lands with the header open.
+  // Each tab keeps its own scroll position; a hidden header stays hidden across switches.
   const isFirstTabRenderRef = useRef(true)
   useLayoutEffect(() => {
     if (isFirstTabRenderRef.current) {
@@ -983,9 +1067,10 @@ setAppsByGig(map)
     }
     const scroller = headerRef.current?.closest('main')
     if (!scroller) return
-    scroller.scrollTop = tabScrollTopsRef.current[tab] ?? 0
+    if (headerCollapsedRef.current) revealLockedRef.current = true
+    const hiddenOffset = headerHiddenRef.current ? headerHideDistanceRef.current : 0
+    scroller.scrollTop = Math.max(0, (tabScrollTopsRef.current[tab] ?? 0) - hiddenOffset)
     lastScrollTopRef.current = scroller.scrollTop
-    setHeaderCollapsed(false)
   }, [tab])
 
   // Background refresh of cached feeds only (never during the first paint).
@@ -1019,8 +1104,15 @@ setAppsByGig(map)
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeaderFocused(false)
         }}
-        style={{ transform: headerCollapsed && !headerFocused ? `translateY(-${headerHideDistance}px)` : undefined }}
-        className="sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background/85 px-4 pb-2 backdrop-blur-xl transition-transform duration-300 ease-out motion-reduce:transition-none"
+        style={
+          headerHidden
+            ? { transform: `translateY(-${headerHideDistance}px)`, marginBottom: -headerHideDistance }
+            : undefined
+        }
+        className={cn(
+          'sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background/85 px-4 pb-2 backdrop-blur-xl duration-300 ease-out motion-reduce:transition-none',
+          headerPushesFeedRef.current ? 'transition-[transform,margin-bottom]' : 'transition-transform',
+        )}
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2">
           <Link
