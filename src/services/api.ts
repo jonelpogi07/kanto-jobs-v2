@@ -191,8 +191,12 @@ const springBootApi: KantoApi = {
     createFromGigster: (req: CreateGigsterBookingRequest) =>
       data(http.post<JobPostDTO>('/jobs/from-gigster', req)),
     update: (id, req) => data(http.put<JobPostDTO>(`/jobs/${id}`, req)),
-    mine: (page = 0, size = 20) =>
-      data(http.get<Page<JobPostDTO>>('/jobs/mine', { params: { page, size } })),
+    mine: (page = 0, size = 20, tricycle?: boolean) =>
+      data(
+        http.get<Page<JobPostDTO>>('/jobs/mine', {
+          params: { page, size, ...(tricycle === undefined ? {} : { tricycle }) },
+        }),
+      ),
     complete: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/complete`)),
     screen: (id) => data(http.post<ScreeningUnlockResponse>(`/jobs/${id}/screen`)),
     cancel: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/cancel`)),

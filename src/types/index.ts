@@ -74,6 +74,7 @@ export interface TricycleDriverDTO {
   avatarUrl: string | null
   todaId: number
   todaName: string
+  todaStatus: TodaStatus
   licenseNumber: string
   licenseUrl: string
   plateNumber: string
@@ -337,6 +338,8 @@ export interface ServiceProviderDTO {
   category: ServiceCategory
   barangay: string
   city: string
+  lat?: number | null
+  lng?: number | null
   isAvailable: boolean
   isVerified: boolean
   isActive: boolean
@@ -669,6 +672,7 @@ export interface TricycleFeedParams {
 
 export interface TodaSearchParams {
   status?: TodaStatus
+  q?: string
   page?: number
 }
 
