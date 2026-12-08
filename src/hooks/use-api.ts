@@ -1,10 +1,13 @@
 import useSWR, { unstable_serialize, useSWRConfig, type Key, type SWRConfiguration } from 'swr'
+import useSWRInfinite, { unstable_serialize as serializeInfinite } from 'swr/infinite'
 import { useCallback, useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
 import { isPublicFeedKey } from '@/lib/swr-cache'
 import { api } from '@/services/api'
 import type {
   CatalogSearchParams,
+  JobPostDTO,
+  Page,
   ChatMessageDTO,
   JobSearchParams,
   SearchNearbyGigstersRequest,
@@ -196,6 +199,36 @@ export function useMyJobs() {
   })
 }
 
+const TRICYCLE_GIGS_PAGE_SIZE = 20
+const tricycleGigsKey = (page: number) => ['/jobs/mine', { tricycle: true, page }]
+// useSWRInfinite stores its state under this `$inf$` key; useRefreshAll/visibility revalidation must target it.
+const tricycleGigsInfiniteKey = () => serializeInfinite(tricycleGigsKey)
+
+export function useMyTricycleGigs() {
+  const { isAuthenticated } = useAuth()
+  const infiniteKey = isAuthenticated ? tricycleGigsInfiniteKey() : null
+  useVisibilityRevalidate(infiniteKey)
+  const { data, setSize, isLoading, isValidating } = useSWRInfinite<Page<JobPostDTO>>(
+    (page, prev) => (!isAuthenticated || prev?.last ? null : tricycleGigsKey(page)),
+    ([, { page }]) => api.jobs.mine(page, TRICYCLE_GIGS_PAGE_SIZE, true),
+    {
+      // Posting a gig shifts every page, so refetch them all or page 2 would repeat page 1's last gig.
+      revalidateAll: true,
+      refreshInterval: liveRefreshInterval,
+      revalidateOnFocus: true,
+      onErrorRetry: retryWhenVisible,
+    },
+  )
+  const last = data?.[data.length - 1]
+  return {
+    jobs: data?.flatMap((p) => p.content) ?? [],
+    hasMore: last != null && !last.last,
+    loadMore: () => void setSize((n) => n + 1),
+    isLoading,
+    isLoadingMore: isValidating && data != null && data.length > 0 && !isLoading,
+  }
+}
+
 export function useJobApplications(jobId: number, enabled: boolean) {
   const key = enabled ? ['/jobs/:id/applications', jobId] : null
   useVisibilityRevalidate(key)
@@ -299,7 +332,8 @@ export function useChatMessages(threadId: number | null) {
 /** Revalidates every cached query after a write. Small app, so a broad refresh keeps things simple. */
 export function useRefreshAll() {
   const { mutate } = useSWRConfig()
-  return useCallback(() => mutate(() => true), [mutate])
+  // `() => true` skips `$inf$` keys, so the infinite Book list is revalidated explicitly.
+  return useCallback(() => Promise.all([mutate(() => true), mutate(tricycleGigsInfiniteKey())]), [mutate])
 }
 
 export function useCrossTabRevalidation(revalidate: () => void) {

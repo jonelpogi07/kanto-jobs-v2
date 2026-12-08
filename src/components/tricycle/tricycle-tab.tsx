@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Bike, CarFront, Loader2, ShoppingBag } from 'lucide-react'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 import { PostTricycleGigSheet } from '@/components/tricycle/post-tricycle-gig-sheet'
 import { TricycleGigCard } from '@/components/tricycle/tricycle-gig-card'
-import { useMyJobs, useMyTricycleDriver, useRefreshAll, useTricycleFeed } from '@/hooks/use-api'
+import { useMyTricycleDriver, useMyTricycleGigs, useRefreshAll, useTricycleFeed } from '@/hooks/use-api'
 import { loginHref } from '@/components/require-auth'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -69,10 +69,7 @@ function BookPanel({
   onBook: (mode: 'PASAKAY' | 'PABILI') => void
   onRefresh: () => Promise<unknown>
 }) {
-  const { data: myJobs, isLoading } = useMyJobs()
-  const myTricycleGigs = (myJobs?.content ?? []).filter(
-    (job) => job.tricycleMode != null,
-  )
+  const { jobs: myTricycleGigs, hasMore, loadMore, isLoading, isLoadingMore } = useMyTricycleGigs()
 
   return (
     <PullToRefresh onRefresh={onRefresh} className="flex flex-col gap-4">
@@ -116,6 +113,12 @@ function BookPanel({
             ))}
           </ul>
         )}
+        {hasMore ? (
+          <Button variant="outline" className="w-full" disabled={isLoadingMore} onClick={loadMore}>
+            {isLoadingMore ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            Load more
+          </Button>
+        ) : null}
       </div>
     </PullToRefresh>
   )
