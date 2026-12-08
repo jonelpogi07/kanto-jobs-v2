@@ -199,7 +199,7 @@ function ChatConversation() {
     )
   }
 
-  const firstName = thread.otherUser.fullName.split(' ')[0]
+  const firstName = (thread.otherUser.fullName ?? '').split(' ')[0]
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -253,20 +253,23 @@ function ChatConversation() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="z-10 flex shrink-0 flex-col border-b border-border bg-background">
         <header className="flex h-16 shrink-0 items-center justify-between gap-2 px-2">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <Button variant="ghost" size="icon-lg" onClick={() => navigate('/messages')}>
               <ArrowLeft aria-hidden="true" />
               <span className="sr-only">Back to inbox</span>
             </Button>
             {isSystemThread ? (
-              <span className="flex size-9 items-center justify-center rounded-full bg-warning-soft text-warning-ink">
-                <AlertCircle className="size-5" aria-hidden="true" />
-              </span>
+              <>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning-ink">
+                  <AlertCircle className="size-5" aria-hidden="true" />
+                </span>
+                <p className="min-w-0 flex-1 truncate text-sm font-bold">System Notification</p>
+              </>
             ) : (
               <>
                 <UserAvatar user={thread.otherUser} className="size-9" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold">{thread.otherUser.fullName}</p>
+                  <p className="truncate text-sm font-bold">{thread.otherUser.fullName?.trim() || 'System Notification'}</p>
                   <p className="truncate text-[11px] text-muted-foreground">
                     {thread.otherUser.phoneVerified ? 'Phone verified' : 'KantoJobs member'}
                   </p>
