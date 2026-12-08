@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
+import { useGoBack } from '@/hooks/use-go-back'
 import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
 import { ArrowLeft, AlertCircle, Loader2, MessageCircle, Send, ShieldAlert, ShieldCheck, X } from 'lucide-react'
@@ -31,7 +32,7 @@ export function ChatPage() {
 
 function ChatConversation() {
   const { threadId: raw } = useParams()
-  const navigate = useNavigate()
+  const goBack = useGoBack('/messages')
   const { user } = useAuth()
   const parsedId = Number(raw)
   const { data: threads, isLoading: threadsLoading, mutate: mutateThreads } = useChatThreads()
@@ -254,9 +255,9 @@ function ChatConversation() {
       <div className="z-10 flex shrink-0 flex-col border-b border-border bg-background">
         <header className="flex h-16 shrink-0 items-center justify-between gap-2 px-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <Button variant="ghost" size="icon-lg" onClick={() => navigate('/messages')}>
+            <Button variant="ghost" size="icon-lg" onClick={goBack}>
               <ArrowLeft aria-hidden="true" />
-              <span className="sr-only">Back to inbox</span>
+              <span className="sr-only">Back</span>
             </Button>
             {isSystemThread ? (
               <>

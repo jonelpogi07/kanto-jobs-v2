@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle } from 'lucide-react'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
@@ -95,6 +95,9 @@ function normalizeVoiceSearchQuery(results: VoiceSearchResultsLike) {
 
 type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
 const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'gigsters', 'merchant', 'services']
+// Survive Explore unmounting (opening a detail page), so coming back restores the tab and its scroll.
+let lastExploreTab: ExploreTab = 'gigs'
+const savedTabScrollTops: Partial<Record<ExploreTab, number>> = {}
 /** Scroll movement (px) ignored before the header reacts, so it never jitters. */
 const HEADER_SCROLL_THRESHOLD = 10
 /** Downward finger drag (px) at the top of the feed that pulls the header back. */
@@ -389,7 +392,21 @@ export function ExplorePage() {
   const { user } = useAuth()
   const { open: openPostJob } = usePostJobModal()
   const { data: systemSettings } = useSystemSettings()
-  const [tab, setTab] = useState<ExploreTab>('gigs')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [tab, setTab] = useState<ExploreTab>(() => {
+    const requested = searchParams.get('tab') as ExploreTab | null
+    return requested && EXPLORE_TAB_ORDER.includes(requested) ? requested : lastExploreTab
+  })
+  // The tab lives in the URL so history back (and links like /explore?tab=merchant) land on it.
+  useEffect(() => {
+    lastExploreTab = tab
+    if (searchParams.get('tab') !== tab) {
+      setSearchParams((params) => {
+        params.set('tab', tab)
+        return params
+      }, { replace: true })
+    }
+  }, [tab, searchParams, setSearchParams])
   const activeTabRef = useRef(tab)
   const voiceSearchSourceTabRef = useRef<ExploreTab>(tab)
   const [isVoiceSearching, setIsVoiceSearching] = useState(false)
@@ -937,7 +954,7 @@ setAppsByGig(map)
   const headerHideDistanceRef = useRef(0)
   const lastScrollTopRef = useRef(0)
   // Saved per tab in expanded-header coordinates, so restoring works in either header state.
-  const tabScrollTopsRef = useRef<Partial<Record<ExploreTab, number>>>({})
+  const tabScrollTopsRef = useRef(savedTabScrollTops)
 
   // A hidden header also gives up its layout space (negative margin), so a feed at the top
   // starts right under the pinned switcher instead of under an empty band.
@@ -1088,12 +1105,15 @@ setAppsByGig(map)
   // Each tab keeps its own scroll position; a hidden header stays hidden across switches.
   const isFirstTabRenderRef = useRef(true)
   useLayoutEffect(() => {
-    if (isFirstTabRenderRef.current) {
-      isFirstTabRenderRef.current = false
-      return
-    }
     const scroller = headerRef.current?.closest('main')
     if (!scroller) return
+    if (isFirstTabRenderRef.current) {
+      // Back from a detail page: return to where this tab was left (header starts expanded, so no offset).
+      isFirstTabRenderRef.current = false
+      scroller.scrollTop = tabScrollTopsRef.current[tab] ?? 0
+      lastScrollTopRef.current = scroller.scrollTop
+      return
+    }
     if (headerCollapsedRef.current) revealLockedRef.current = true
     const hiddenOffset = headerHiddenRef.current ? headerHideDistanceRef.current : 0
     scroller.scrollTop = Math.max(0, (tabScrollTopsRef.current[tab] ?? 0) - hiddenOffset)

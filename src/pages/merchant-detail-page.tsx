@@ -9,6 +9,7 @@ import { RatingInline } from '@/components/rating'
 import { useMerchant } from '@/hooks/use-api'
 import { MERCHANT_CATEGORY_LABELS } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { useGoBack } from '@/hooks/use-go-back'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 
 export function MerchantDetailPage() {
@@ -20,16 +21,10 @@ export function MerchantDetailPage() {
   const [confirming, setConfirming] = useState(false)
   useDocumentTitle(merchant ? merchant.name : 'Storefront')
 
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1)
-    } else {
-      navigate('/explore')
-    }
-  }
+  const handleBack = useGoBack('/explore?tab=merchant')
 
   if (!Number.isFinite(merchantId)) {
-    navigate('/explore', { replace: true })
+    navigate('/explore?tab=merchant', { replace: true })
     return null
   }
   if (isLoading) {
@@ -38,7 +33,7 @@ export function MerchantDetailPage() {
   if (error || !merchant) {
     return (
       <>
-        <PageHeader title="Store not found" action={<Link to="/explore" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Explore</Link>} />
+        <PageHeader title="Store not found" action={<Link to="/explore?tab=merchant" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Explore</Link>} />
         <p role="alert" className="m-4 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
           {error?.message ?? 'This store may have been removed.'}
         </p>
@@ -47,6 +42,7 @@ export function MerchantDetailPage() {
   }
 
   const selectedCount = Object.values(selection).reduce((sum, item) => sum + item.quantity, 0)
+  const subtotal = merchant.products.reduce((sum, product) => sum + Number(product.price) * (selection[product.id]?.quantity ?? 0), 0)
   const products = merchant.products.filter((item) => item.inStock)
 
   return (
@@ -112,12 +108,13 @@ export function MerchantDetailPage() {
           )}
         </div>
       </main>
-      {merchant.isOpen ? (
-        <div className="sticky bottom-0 border-t border-border bg-background/95 p-4 backdrop-blur">
-          <Button className="h-12 w-full font-bold" disabled={selectedCount === 0} onClick={() => setConfirming(true)}>
-            Generate Gig{selectedCount ? ` · ${selectedCount} item${selectedCount === 1 ? '' : 's'}` : ''}
+      {merchant.isOpen && selectedCount > 0 ? (
+        // Anchored like the bottom nav (fixed on phones, absolute in the desktop frame), flush on top of its h-16 + border.
+        <div className="fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-30 mx-auto w-full max-w-md border-t border-border bg-background px-4 pt-3 pb-3 sm:absolute animate-in slide-in-from-bottom fade-in duration-300 ease-out motion-reduce:animate-none">
+          <Button className="h-12 w-full text-base font-bold" onClick={() => setConfirming(true)}>
+            Generate Gig · {selectedCount} {selectedCount === 1 ? 'item' : 'items'} (₱{subtotal.toLocaleString('en-PH')})
           </Button>
-          {selectedCount === 0 ? <p className="mt-1 text-center text-xs text-muted-foreground">Choose at least one product to continue.</p> : null}
+          <p className="mt-1.5 text-center text-xs text-muted-foreground">Runner fee is set on the next step.</p>
         </div>
       ) : null}
       <GenerateGigModal open={confirming} onClose={() => setConfirming(false)} merchant={merchant} selection={selection} />

@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { JobStatus } from '@/types'
 import { useJobDocumentTitle } from '@/hooks/use-document-title'
+import { useGoBack } from '@/hooks/use-go-back'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { RatingModal, getWorkTypeForJob } from '@/components/rating-modal'
 import type { UserSummaryDTO } from '@/types'
@@ -58,6 +59,7 @@ export function JobDetailsPage() {
   const counterpartyRating = myReview ?? null
 
   useJobDocumentTitle(job?.title ?? null, isLoading)
+  const goBack = useGoBack('/explore')
 
   async function respondToInvitation(applicationId: number, accept: boolean) {
     if (isAdmin) {
@@ -143,7 +145,7 @@ export function JobDetailsPage() {
     <>
       <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl">
         <div className="flex min-w-0 items-center gap-2">
-          <Button variant="ghost" size="icon-lg" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/explore'))} aria-label="Back">
+          <Button variant="ghost" size="icon-lg" onClick={goBack} aria-label="Back">
             <ArrowLeft aria-hidden="true" />
             <span className="sr-only">Back</span>
           </Button>

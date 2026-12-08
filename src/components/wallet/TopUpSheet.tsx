@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, Copy, Download, Loader2, Paperclip, Smartphone } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { useGoBack } from '@/hooks/use-go-back'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,7 @@ import { GigCoinBadge } from '@/components/GigCoinBadge'
 const QUICK_AMOUNTS = [25, 50, 100, 200] as const
 
 export function TopUpSheet() {
-  const navigate = useNavigate()
+  const goBack = useGoBack('/profile')
   const { user } = useAuth()
   const fileRef = useRef<HTMLInputElement>(null)
   const requestsRef = useRef<HTMLElement>(null)
@@ -157,7 +157,7 @@ export function TopUpSheet() {
     <div className="min-h-dvh bg-background">
       <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} aria-label="Back">
+          <Button variant="ghost" size="sm" onClick={goBack} aria-label="Back">
             <ArrowLeft className="size-4" />
           </Button>
           <h1 className="truncate text-lg font-extrabold text-foreground">Top Up GigCoins</h1>

@@ -10,6 +10,7 @@ import { VerifiedBadge } from '@/components/badges'
 import { useServiceProvider } from '@/hooks/use-api'
 import { SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { useGoBack } from '@/hooks/use-go-back'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 
 export function ServiceDetailPage() {
@@ -20,9 +21,10 @@ export function ServiceDetailPage() {
   const [selected, setSelected] = useState<number[]>([])
   const [confirming, setConfirming] = useState(false)
   useDocumentTitle(provider ? provider.name : 'Service Provider')
+  const handleBack = useGoBack('/explore?tab=services')
 
   if (!Number.isFinite(providerId)) {
-    navigate('/explore', { replace: true })
+    navigate('/explore?tab=services', { replace: true })
     return null
   }
   if (isLoading) {
@@ -31,7 +33,7 @@ export function ServiceDetailPage() {
   if (error || !provider) {
     return (
       <>
-        <PageHeader title="Provider not found" action={<Link to="/explore" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Explore</Link>} />
+        <PageHeader title="Provider not found" action={<Link to="/explore?tab=services" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Explore</Link>} />
         <p role="alert" className="m-4 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
           {error?.message ?? 'This service provider may have been removed.'}
         </p>
@@ -48,9 +50,9 @@ export function ServiceDetailPage() {
         action={
           <>
             <GigCoinBadge />
-            <Link to="/explore" aria-label="Back to Explore" className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })} ml-2>
+            <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={handleBack} className="ml-2">
               <ArrowLeft aria-hidden="true" />
-            </Link>
+            </Button>
           </>
         }
       />
