@@ -35,8 +35,8 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Navigate to="/explore" replace /> },
-      { path: '/merchants/:id', element: <MerchantDetailPage /> },
-      { path: '/services/:id', element: <ServiceDetailPage /> },
+      { path: '/merchants/:id', element: <NonAdminOnly><MerchantDetailPage /></NonAdminOnly> },
+      { path: '/services/:id', element: <NonAdminOnly><ServiceDetailPage /></NonAdminOnly> },
       {
         path: '/merchant-dashboard',
         element: (
@@ -66,7 +66,7 @@ const router = createBrowserRouter([
         ),
       },
       { path: '/jobs/:id', element: <JobDetailsPage /> },
-      { path: '/jobs/:id/edit', element: <EditJobPage /> },
+      { path: '/jobs/:id/edit', element: <NonAdminOnly><EditJobPage /></NonAdminOnly> },
       {
         path: '/my-gigs',
         element: (
@@ -75,10 +75,10 @@ const router = createBrowserRouter([
           </NonAdminOnly>
         ),
       },
-      { path: '/messages', element: <MessagesPage /> },
-      { path: '/messages/:threadId', element: <ChatPage /> },
+      { path: '/messages', element: <NonAdminOnly><MessagesPage /></NonAdminOnly> },
+      { path: '/messages/:threadId', element: <NonAdminOnly><ChatPage /></NonAdminOnly> },
       { path: '/profile', element: <ProfilePage /> },
-      { path: '/top-up', element: <RequireAuth title="Log in to top up"><TopUpPage /></RequireAuth> },
+      { path: '/top-up', element: <RequireAuth title="Log in to top up"><NonAdminOnly><TopUpPage /></NonAdminOnly></RequireAuth> },
       {
         path: '/admin',
         element: (

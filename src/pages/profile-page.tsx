@@ -153,6 +153,8 @@ function ProfileContent() {
         </Button>
         </section>
 
+        {user.role !== 'ADMIN' && (
+        <>
         <Stats user={user} />
 
       <section aria-labelledby="skills-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
@@ -172,9 +174,8 @@ function ProfileContent() {
 
       <WorkPreferences user={user} />
 
-      {user.role !== 'ADMIN' ? <MyGigsterServices /> : null}
+      <MyGigsterServices />
 
-      {user?.role !== 'ADMIN' && (
         <section aria-labelledby="catalog-profiles-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
           <h2 id="catalog-profiles-heading" className="text-sm font-bold">Merchant & service profiles</h2>
           <Link to="/merchant-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
@@ -192,11 +193,12 @@ function ProfileContent() {
             </span>
           </Link>
         </section>
-      )}
+        </>
+        )}
 
       <ContactCard user={user} />
 
-      <Reviews user={user} />
+      {user.role !== 'ADMIN' && <Reviews user={user} />}
 
       <AppAppearanceSection accent={accent} setAccent={setAccent} presets={presets} />
 

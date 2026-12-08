@@ -88,8 +88,8 @@ export function useMerchant(id: number) {
 }
 
 export function useMyMerchant() {
-  const { isAuthenticated } = useAuth()
-  const key = isAuthenticated ? '/merchants/me' : null
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/merchants/me' : null
   return useSWR(key, () => api.merchants.mine(), {
     revalidateOnFocus: false,
     dedupingInterval: 30_000,
@@ -108,8 +108,8 @@ export function useServiceProvider(id: number | null) {
 }
 
 export function useMyServiceProvider() {
-  const { isAuthenticated } = useAuth()
-  const key = isAuthenticated ? '/service-providers/me' : null
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/service-providers/me' : null
   return useSWR(key, () => api.serviceProviders.mine(), {
     revalidateOnFocus: false,
     dedupingInterval: 30_000,
@@ -154,8 +154,9 @@ export function useJobApplications(jobId: number, enabled: boolean) {
 }
 
 export function useMyApplications() {
-  const { isAuthenticated } = useAuth()
-  const key = isAuthenticated ? '/applications/mine' : null
+  const { isAuthenticated, user } = useAuth()
+  // Admins are not marketplace users; the API refuses them.
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/applications/mine' : null
   useVisibilityRevalidate(key)
   return useSWR(key, () => api.applications.mine(), {
     refreshInterval: liveRefreshInterval,
@@ -191,7 +192,8 @@ export function useChatThreads(options?: { refreshInterval?: number }) {
     }
   }, [isAuthenticated, mutate])
 
-  return useSWR(isAuthenticated ? CHAT_THREADS_KEY : null, () => api.chat.threads(), {
+  const { user } = useAuth()
+  return useSWR(isAuthenticated && user?.role !== 'ADMIN' ? CHAT_THREADS_KEY : null, () => api.chat.threads(), {
     refreshInterval: () => (document.hidden ? 0 : baseInterval),
     revalidateOnFocus: true,
   })

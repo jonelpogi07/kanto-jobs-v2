@@ -29,7 +29,6 @@ const NAV_ITEMS: NavItem[] = [
 
 const ADMIN_ITEM = { to: '/admin', label: 'Admin', icon: Shield }
 const ADMIN_NAV_ITEMS: NavItem[] = [
-  { to: '/messages', label: 'Inbox', icon: MessageCircle },
   { to: '/profile', label: 'Profile', icon: UserRound },
   ADMIN_ITEM,
 ]
@@ -187,7 +186,7 @@ function BottomNav() {
         aria-label="Primary"
         className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border/80 bg-card/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] overflow-visible sm:absolute"
       >
-        <ul className="grid grid-cols-3 items-end">
+        <ul className="grid grid-cols-2 items-end">
           {ADMIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <NavLink
