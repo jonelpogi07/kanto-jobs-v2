@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle } from 'lucide-react'
@@ -94,6 +94,21 @@ function normalizeVoiceSearchQuery(results: VoiceSearchResultsLike) {
 }
 
 type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
+const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'gigsters', 'merchant', 'services']
+/** Scroll movement (px) ignored before the header reacts, so it never jitters. */
+const HEADER_SCROLL_THRESHOLD = 10
+/** Breathing room kept above the pinned mode switcher when the header collapses. */
+const PINNED_SWITCHER_GAP = 8
+const SWIPE_MIN_DISTANCE = 50
+
+/** True when the touch started inside something that already scrolls sideways (pills, carousels). */
+function startsInHorizontalScroller(target: Element | null, boundary: Element) {
+  for (let node = target; node && node !== boundary; node = node.parentElement) {
+    const { overflowX } = getComputedStyle(node)
+    if ((overflowX === 'auto' || overflowX === 'scroll') && node.scrollWidth > node.clientWidth) return true
+  }
+  return false
+}
 
 const GIGSTER_SORT_OPTIONS: { value: 'recommended' | 'rating' | 'completed'; label: string }[] = [
   { value: 'recommended', label: 'Recommended' },
@@ -319,7 +334,7 @@ function CatalogCategoryPills<Category extends string>({
   const isSelected = (cat: Category) => selectedValues.includes(cat)
   
   return (
-    <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4" role="group" aria-label="Categories">
+    <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="Categories">
       <button
         type="button"
         aria-pressed={selectedValues.length === 0}
@@ -376,7 +391,11 @@ export function ExplorePage() {
   const voiceSearchSilenceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const voiceSearchStopRequestedRef = useRef(false)
   const voiceSearchSilenceNoticeShownRef = useRef(false)
+  const [tabEnterFrom, setTabEnterFrom] = useState<'left' | 'right' | null>(null)
   const selectExploreTab = useCallback((nextTab: ExploreTab) => {
+    if (nextTab !== activeTabRef.current) {
+      setTabEnterFrom(EXPLORE_TAB_ORDER.indexOf(nextTab) > EXPLORE_TAB_ORDER.indexOf(activeTabRef.current) ? 'right' : 'left')
+    }
     activeTabRef.current = nextTab
     if (voiceSearchRecognitionRef.current) voiceSearchSourceTabRef.current = nextTab
     setTab(nextTab)
@@ -899,6 +918,76 @@ setAppsByGig(map)
     }
   }
 
+  // Facebook-style header: the upper header slides away while scrolling down and
+  // returns on any upward scroll; the mode switcher stays pinned at the top.
+  const headerRef = useRef<HTMLElement>(null)
+  const modeSwitcherRef = useRef<HTMLDivElement>(null)
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
+  const [headerCollapsed, setHeaderCollapsed] = useState(false)
+  const [headerFocused, setHeaderFocused] = useState(false)
+  const [headerHideDistance, setHeaderHideDistance] = useState(0)
+  const headerHideDistanceRef = useRef(0)
+  const lastScrollTopRef = useRef(0)
+  const tabScrollTopsRef = useRef<Partial<Record<ExploreTab, number>>>({})
+
+  useEffect(() => {
+    const header = headerRef.current
+    const switcher = modeSwitcherRef.current
+    if (!header || !switcher) return
+    const measure = () => {
+      const distance = Math.max(0, switcher.offsetTop - PINNED_SWITCHER_GAP)
+      headerHideDistanceRef.current = distance
+      setHeaderHideDistance(distance)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const scroller = headerRef.current?.closest('main')
+    if (!scroller) return
+    let frame = 0
+    lastScrollTopRef.current = scroller.scrollTop
+    const update = () => {
+      frame = 0
+      const y = scroller.scrollTop
+      tabScrollTopsRef.current[activeTabRef.current] = y
+      if (y <= HEADER_SCROLL_THRESHOLD) {
+        lastScrollTopRef.current = y
+        setHeaderCollapsed(false)
+        return
+      }
+      const delta = y - lastScrollTopRef.current
+      if (Math.abs(delta) < HEADER_SCROLL_THRESHOLD) return
+      lastScrollTopRef.current = y
+      setHeaderCollapsed(delta > 0 && y > headerHideDistanceRef.current)
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  // Each tab keeps its own scroll position; switching always lands with the header open.
+  const isFirstTabRenderRef = useRef(true)
+  useLayoutEffect(() => {
+    if (isFirstTabRenderRef.current) {
+      isFirstTabRenderRef.current = false
+      return
+    }
+    const scroller = headerRef.current?.closest('main')
+    if (!scroller) return
+    scroller.scrollTop = tabScrollTopsRef.current[tab] ?? 0
+    lastScrollTopRef.current = scroller.scrollTop
+    setHeaderCollapsed(false)
+  }, [tab])
+
   // Background refresh of cached feeds only (never during the first paint).
   const feedUpdating =
     tab === 'gigs' ? jobsValidating && Boolean(data)
@@ -921,8 +1010,19 @@ setAppsByGig(map)
 
   return (
     <PullToRefresh onRefresh={refreshFeeds} className="flex flex-col">
-      <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border/80 bg-background/85 px-4 pb-3 backdrop-blur-xl">
-        <div className="flex h-16 shrink-0 items-center justify-between gap-2">
+      <header
+        ref={headerRef}
+        // Search input or keyboard focus keeps it open; focus restored after closing a dialog does not.
+        onFocus={(event) => {
+          setHeaderFocused(event.target.id === 'explore-search' || event.target.matches(':focus-visible'))
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeaderFocused(false)
+        }}
+        style={{ transform: headerCollapsed && !headerFocused ? `translateY(-${headerHideDistance}px)` : undefined }}
+        className="sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background/85 px-4 pb-2 backdrop-blur-xl transition-transform duration-300 ease-out motion-reduce:transition-none"
+      >
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2">
           <Link
             to="/explore"
             aria-label="Kanto Jobs home"
@@ -1090,7 +1190,7 @@ setAppsByGig(map)
             onChange={(value) => setServiceCategory(Array.isArray(value) ? value[0] : value)}
           />
         )}
-        <div className="flex gap-1 rounded-full bg-muted/80 p-1">
+        <div ref={modeSwitcherRef} className="flex gap-1 rounded-full bg-muted/80 p-1">
           {exploreTabs.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -1120,6 +1220,42 @@ setAppsByGig(map)
         ) : null}
       </header>
 
+      <div
+        key={tab}
+        className={cn(
+          'flex flex-col',
+          tabEnterFrom && 'animate-in fade-in duration-200 ease-out motion-reduce:animate-none',
+          tabEnterFrom === 'right' && 'slide-in-from-right-6',
+          tabEnterFrom === 'left' && 'slide-in-from-left-6',
+        )}
+        onTouchStart={(event) => {
+          const target = event.target as Element
+          const touch = event.touches[0]
+          swipeStartRef.current =
+            event.touches.length === 1 &&
+            // Portaled modals/drawers bubble through React but live outside this node.
+            event.currentTarget.contains(target) &&
+            !target.closest('[role="dialog"], [role="alertdialog"]') &&
+            !startsInHorizontalScroller(target, event.currentTarget)
+              ? { x: touch.clientX, y: touch.clientY }
+              : null
+        }}
+        onTouchEnd={(event) => {
+          const start = swipeStartRef.current
+          swipeStartRef.current = null
+          if (!start) return
+          const touch = event.changedTouches[0]
+          const deltaX = touch.clientX - start.x
+          const deltaY = touch.clientY - start.y
+          if (Math.abs(deltaX) <= SWIPE_MIN_DISTANCE || Math.abs(deltaX) <= Math.abs(deltaY) * 1.5) return
+          const index = exploreTabs.findIndex(({ id }) => id === tab)
+          const next = exploreTabs[index + (deltaX < 0 ? 1 : -1)]
+          if (next) selectExploreTab(next.id)
+        }}
+        onTouchCancel={() => {
+          swipeStartRef.current = null
+        }}
+      >
       {tab === 'gigs' ? (
         <section aria-labelledby="feed-heading" className="flex flex-col gap-3 px-4 pt-5">
           <div className="flex items-center justify-between gap-2">
@@ -1308,6 +1444,7 @@ setAppsByGig(map)
           )}
         </section>
       )}
+      </div>
 
       {detailGigster && (
         <GigsterDetailSheet

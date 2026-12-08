@@ -2,7 +2,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useEffect, useRef } from 'react'
 import { Briefcase, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
-import { useChatThreads } from '@/hooks/use-api'
+import { useChatThreads, useMyApplications } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { loginHref } from '@/components/require-auth'
@@ -55,7 +55,7 @@ function AppShellInner() {
           isAdminRoute && 'md:max-w-7xl',
         )}
       >
-        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))]">
+        <main className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))]">
           <Outlet />
         </main>
         <InstallPwaPrompt />
@@ -100,6 +100,7 @@ function PostJobModal() {
 function BottomNav() {
   const { user, isAuthenticated } = useAuth()
   const { data: threads } = useChatThreads({ refreshInterval: 30_000 })
+  const { data: myApplications } = useMyApplications()
   const { open: openPostJobModal, openVoiceToGig } = usePostJobModal()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -175,6 +176,10 @@ function BottomNav() {
         (t.jobStatus === 'CANCELLED' && t.hasReportNotice),
     )
     .reduce((total, thread) => total + thread.unreadCount, 0)
+  // Counteroffers waiting on me as an applicant; the list is already polled live.
+  const offersAwaitingMe = (myApplications?.content ?? [])
+    .filter((a) => a.offerStatus === 'PENDING_APPLICANT' && a.job?.status === 'OPEN').length
+  const badges: Record<string, number> = { '/messages': unread, '/my-gigs': offersAwaitingMe }
 
   if (isAdmin) {
     return (
@@ -272,9 +277,9 @@ function BottomNav() {
                       )}
                     >
                       <Icon className="size-5" aria-hidden="true" strokeWidth={isActive ? 2.4 : 2} />
-                      {to === '/messages' && unread > 0 ? (
+                      {badges[to] > 0 ? (
                         <span className="absolute -top-1.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground ring-2 ring-card">
-                          {unread > 9 ? '9+' : unread}
+                          {badges[to] > 9 ? '9+' : badges[to]}
                         </span>
                       ) : null}
                     </span>

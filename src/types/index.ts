@@ -289,6 +289,17 @@ export interface ApplicantDTO extends UserSummaryDTO {
   completedGigs?: number
 }
 
+export type OfferParty = 'POSTER' | 'APPLICANT'
+export type OfferStatus = 'PENDING_POSTER' | 'PENDING_APPLICANT' | 'ACCEPTED' | 'REJECTED'
+
+export interface OfferEntry {
+  senderRole: OfferParty
+  amount: number
+  note: string | null
+  createdAt: string
+  status: 'PENDING' | 'SUPERSEDED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN'
+}
+
 export interface ApplicationDTO {
   id: number
   jobId: number
@@ -297,8 +308,18 @@ export interface ApplicationDTO {
   applicant: ApplicantDTO
   applicantCompletedGigs?: number
   pitch: string
-  /** Price the gigster asked for with the pitch; null means they accepted the posted budget. */
+  /** Price currently on the table (the gigster's opening quote or the latest counteroffer); null = posted budget. */
   quoteAmount: number | null
+  /** Who proposed quoteAmount. */
+  offerBy?: OfferParty | null
+  /** Whose turn it is in the price negotiation, or how it ended. Null when no price was ever quoted. */
+  offerStatus?: OfferStatus | null
+  /** Counteroffers made so far; capped at maxOfferRounds. */
+  offerRound?: number
+  maxOfferRounds?: number
+  /** Send back with accept/counter/withdraw; the server rejects it if the price has changed since. */
+  activeOfferId?: number | null
+  offerHistory?: OfferEntry[]
   status: ApplicationStatus
   /** Applicant contact, visible to the poster when SCREENING or ACCEPTED. */
   applicantContact: ContactInfoDTO | null

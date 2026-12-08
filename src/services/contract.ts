@@ -175,8 +175,15 @@ export interface KantoApi {
     screen(id: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/accept */
     accept(id: number): Promise<ApplicationDTO>
-    /** POST /applications/{id}/accept-quotation — agrees to the gigster's price and sends the offer. */
-    acceptQuotation(id: number): Promise<ApplicationDTO>
+    /**
+     * POST /applications/{id}/accept-offer — accepts the price on the table. Poster: sends the hire offer
+     * at that price. Gigster: accepting the poster's counteroffer hires them at it.
+     */
+    acceptOffer(id: number, offerId: number): Promise<ApplicationDTO>
+    /** POST /applications/{id}/counter-offer — answers the price on the table with a new one. */
+    counterOffer(id: number, offerId: number, amount: number, note?: string): Promise<ApplicationDTO>
+    /** POST /applications/{id}/withdraw-offer — takes back your pending counteroffer. */
+    withdrawOffer(id: number, offerId: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/decline */
     decline(id: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/cancel (applicant cancels their own application) */

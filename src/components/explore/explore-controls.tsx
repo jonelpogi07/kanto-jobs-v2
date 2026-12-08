@@ -42,7 +42,7 @@ export function CategoryPills({
       <div className="relative min-w-0 flex-1">
         <div
           ref={rowRef}
-          className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-1.5 pr-8"
+          className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-1 pr-8"
           role="group"
           aria-label="Categories"
         >

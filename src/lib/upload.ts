@@ -1,9 +1,11 @@
 import { API_BASE_URL } from '@/services/api'
 import { tokenStorage } from '@/services/token'
-import { assertImageSize } from '@/lib/image'
+import { assertImageSize, toUploadableImage } from '@/lib/image'
 
 /** Uploads an image to `/uploads/{folder}` and returns its public URL. */
-async function uploadImage(file: File, folder: string): Promise<string> {
+async function uploadImage(original: File, folder: string): Promise<string> {
+  assertImageSize(original)
+  const file = await toUploadableImage(original)
   assertImageSize(file)
   const formData = new FormData()
   formData.append('file', file)

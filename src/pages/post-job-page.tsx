@@ -492,7 +492,7 @@ export function PostJobModalContent() {
       <div className="flex flex-col min-h-0 flex-1">
       <ProgressStepper currentStep={currentStep} />
 
-      <form id="post-gig-form" ref={scrollContainerRef} onSubmit={onSubmit} noValidate className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
+      <form id="post-gig-form" ref={scrollContainerRef} onSubmit={onSubmit} noValidate className="no-scrollbar flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
         {currentStep === 'details' && (
           <StepDetails
             title={title}

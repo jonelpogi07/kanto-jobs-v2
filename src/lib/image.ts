@@ -30,6 +30,29 @@ export function assertImageSize(file: File): void {
   }
 }
 
+// Must match CloudinaryService.ALLOWED on the backend.
+const UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+
+/** Re-encodes formats the backend rejects (HEIC, AVIF, BMP, image/jpg…) as JPEG. */
+export async function toUploadableImage(file: File): Promise<File> {
+  if (UPLOAD_TYPES.has(file.type.toLowerCase())) return file
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await loadImage(url).catch(() => {
+      throw new Error(`"${file.name}" isn't a supported format. Please use JPG, PNG or WebP.`)
+    })
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    canvas.getContext('2d')?.drawImage(img, 0, 0)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+    if (!blob) throw new Error(`Could not convert "${file.name}".`)
+    return new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' })
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 export async function prepareImageFile(file: File): Promise<string> {
   assertImageSize(file)
   const dataUrl = await readAsDataUrl(file)
