@@ -97,8 +97,14 @@ type ExploreTab = 'gigs' | 'gigsters' | 'merchant' | 'services'
 const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'gigsters', 'merchant', 'services']
 /** Scroll movement (px) ignored before the header reacts, so it never jitters. */
 const HEADER_SCROLL_THRESHOLD = 10
-/** Upward scroll (px) that counts as an intentional request to bring the header back. */
-const HEADER_REVEAL_THRESHOLD = 12
+/** Downward finger drag (px) at the top of the feed that pulls the header back. */
+const HEADER_PULL_THRESHOLD = 40
+/** Within this distance (px) of the feed top, scrolling up brings the header back; nowhere else does. */
+const HEADER_NEAR_TOP = 80
+/** Cumulative downward scroll (px) needed to hide the header... */
+const HEADER_HIDE_THRESHOLD = 45
+/** ...once the feed is scrolled past this point (px). */
+const HEADER_HIDE_MIN_TOP = 120
 /** Breathing room kept above the pinned mode switcher when the header collapses. */
 const PINNED_SWITCHER_GAP = 8
 const SWIPE_MIN_DISTANCE = 50
@@ -921,7 +927,7 @@ setAppsByGig(map)
   }
 
   // Facebook-style header: the upper header slides away while scrolling down and
-  // returns on any upward scroll; the mode switcher stays pinned at the top.
+  // returns only back at the top of the feed; the mode switcher stays pinned.
   const headerRef = useRef<HTMLElement>(null)
   const modeSwitcherRef = useRef<HTMLDivElement>(null)
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
@@ -988,6 +994,8 @@ setAppsByGig(map)
     if (!scroller) return
     let frame = 0
     let touchStart: { x: number; y: number } | null = null
+    // Downward scroll since the user last scrolled up.
+    let downTotal = 0
     lastScrollTopRef.current = scroller.scrollTop
     // We compensate the header's layout change ourselves; browser anchoring would double it.
     const previousAnchor = scroller.style.overflowAnchor
@@ -1003,17 +1011,31 @@ setAppsByGig(map)
       // Sideways swipes and post-switch scroll jumps never move the header.
       if (isSwipingRef.current || revealLockedRef.current) {
         lastScrollTopRef.current = y
+        downTotal = 0
         return
       }
       const delta = y - lastScrollTopRef.current
-      if (delta < -HEADER_REVEAL_THRESHOLD || (y <= HEADER_SCROLL_THRESHOLD && delta < 0)) {
-        lastScrollTopRef.current = y
-        collapseHeader(false)
+      lastScrollTopRef.current = y
+      if (delta === 0) return
+      if (delta < 0) {
+        downTotal = 0
+        // Facebook-style: scrolling up never brings the header back mid-feed, only at the top.
+        if (headerCollapsedRef.current && y <= HEADER_NEAR_TOP) collapseHeader(false)
         return
       }
-      if (delta < HEADER_SCROLL_THRESHOLD) return
-      lastScrollTopRef.current = y
-      if (y > headerHideDistanceRef.current) collapseHeader(true)
+      downTotal += delta
+      if (
+        !headerCollapsedRef.current &&
+        downTotal >= HEADER_HIDE_THRESHOLD &&
+        y > Math.max(HEADER_HIDE_MIN_TOP, headerHideDistanceRef.current)
+      ) {
+        downTotal = 0
+        collapseHeader(true)
+      }
+    }
+    // Pulling down or wheeling up at the top reveals the header even when the feed can't scroll further.
+    const pullAtTop = () => {
+      if (headerCollapsedRef.current && scroller.scrollTop <= HEADER_NEAR_TOP) reveal()
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
@@ -1029,8 +1051,11 @@ setAppsByGig(map)
       const dx = Math.abs(touch.clientX - touchStart.x)
       const dy = touch.clientY - touchStart.y
       if (!isSwipingRef.current && dx > HEADER_SCROLL_THRESHOLD && dx > Math.abs(dy)) isSwipingRef.current = true
+      if (isSwipingRef.current || Math.abs(dy) <= dx) return
+      // The user is scrolling now, so later scroll events are theirs, not tab-switch restoration.
+      revealLockedRef.current = false
       // Finger dragging down = pulling the feed toward the top.
-      if (!isSwipingRef.current && revealLockedRef.current && dy > HEADER_REVEAL_THRESHOLD && dy > dx * 1.5) reveal()
+      if (dy > HEADER_PULL_THRESHOLD) pullAtTop()
     }
     const onTouchEnd = () => {
       touchStart = null
@@ -1038,7 +1063,9 @@ setAppsByGig(map)
       lastScrollTopRef.current = scroller.scrollTop
     }
     const onWheel = (event: WheelEvent) => {
-      if (revealLockedRef.current && event.deltaY < -HEADER_REVEAL_THRESHOLD && Math.abs(event.deltaY) > Math.abs(event.deltaX)) reveal()
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+      revealLockedRef.current = false
+      if (event.deltaY < 0) pullAtTop()
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
     scroller.addEventListener('touchstart', onTouchStart, { passive: true })
