@@ -208,7 +208,7 @@ export function useMyTricycleGigs() {
   const { isAuthenticated } = useAuth()
   const infiniteKey = isAuthenticated ? tricycleGigsInfiniteKey() : null
   useVisibilityRevalidate(infiniteKey)
-  const { data, setSize, isLoading, isValidating } = useSWRInfinite<Page<JobPostDTO>>(
+  const { data, size, setSize, isLoading } = useSWRInfinite<Page<JobPostDTO>>(
     (page, prev) => (!isAuthenticated || prev?.last ? null : tricycleGigsKey(page)),
     ([, { page }]) => api.jobs.mine(page, TRICYCLE_GIGS_PAGE_SIZE, true),
     {
@@ -225,7 +225,8 @@ export function useMyTricycleGigs() {
     hasMore: last != null && !last.last,
     loadMore: () => void setSize((n) => n + 1),
     isLoading,
-    isLoadingMore: isValidating && data != null && data.length > 0 && !isLoading,
+    // Only a requested-but-unloaded page counts; background revalidation must not flash the button.
+    isLoadingMore: data != null && size > data.length,
   }
 }
 
