@@ -66,8 +66,16 @@ export function resolveSearchTab(
   intent: ExploreTabIntent | undefined,
   currentResultCount: number,
   query = '',
+  enabledTabs?: readonly ExploreTab[],
 ): ExploreTab {
   if (!intent || intent.tab === current) return current
+  if (enabledTabs && !enabledTabs.includes(intent.tab)) return current
   if (currentResultCount > 0 && (!query || searchTermForTab(query, intent) !== '')) return current
   return intent.tab
+}
+
+/** What the source tab searches for: lead-ins removed, and a bare name of that same tab ("gigster linis") too. */
+export function queryForTab(query: string, tab: ExploreTab): string {
+  const intent = findExploreTabIntent(query)
+  return intent && intent.tab === tab ? searchTermForTab(query, intent) : cleanSearchLeadIns(query)
 }

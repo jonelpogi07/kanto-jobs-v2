@@ -36,9 +36,9 @@ import { useSystemSettings } from '@/hooks/use-system-settings'
 import { FeatureTutorialModal, VOICE_SEARCH_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
 import { MicPermissionDialog } from '@/components/mic-permission-dialog'
 import {
-  cleanSearchLeadIns,
   findExploreTabIntent,
   hasIncompleteTabKeywordPhrase,
+  queryForTab,
   resolveSearchTab,
   searchTermForTab,
   type ExploreTab,
@@ -430,7 +430,7 @@ export function ExplorePage() {
       return
     }
     // Search the current tab first; only a submitted search may move to another tab.
-    const cleanedQuery = cleanSearchLeadIns(nextQuery)
+    const cleanedQuery = queryForTab(nextQuery, sourceTab)
     setQueries((current) => ({ ...current, [sourceTab]: cleanedQuery }))
     setSearchInputs((current) => ({
       ...current,
@@ -841,6 +841,9 @@ setAppsByGig(map)
     : nearbyError
   const gigstersNotice = getSearchNotice(gigsterSearchResults.mode, deferredQuery, 'gigsters')
 
+  const merchantsEnabled = systemSettings?.merchantsEnabled
+  const servicesEnabled = systemSettings?.servicesEnabled
+  const tricycleEnabled = systemSettings?.tricycleEnabled
   const hasMatches = (mode: string, count: number) => (mode === 'exact' || mode === 'closest' ? count : 0)
   // Tricycle results live inside TricycleTab, so a search there that names another tab moves on.
   const currentTabMatchCount =
@@ -860,14 +863,20 @@ setAppsByGig(map)
       return
     }
     if (deferredQuery !== queries[tab] || currentTabLoading) return
-    const nextTab = resolveSearchTab(tab, pendingTabIntent.intent, currentTabMatchCount, pendingTabIntent.query)
+    // Same rule as the visible tab list: a tab turned off in System Settings is never a destination.
+    const enabledTabs = EXPLORE_TAB_ORDER.filter((id) =>
+      (id !== 'merchant' || merchantsEnabled !== false) &&
+      (id !== 'services' || servicesEnabled !== false) &&
+      (id !== 'tricycle' || tricycleEnabled !== false))
+    const nextTab = resolveSearchTab(tab, pendingTabIntent.intent, currentTabMatchCount, pendingTabIntent.query, enabledTabs)
     setPendingTabIntent(null)
     if (nextTab === tab) return
     const term = searchTermForTab(pendingTabIntent.query, pendingTabIntent.intent)
     setQueries((current) => ({ ...current, [tab]: '', [nextTab]: term }))
     setSearchInputs((current) => ({ ...current, [tab]: '', [nextTab]: term }))
     selectExploreTab(nextTab)
-  }, [pendingTabIntent, tab, deferredQuery, queries, currentTabLoading, currentTabMatchCount, selectExploreTab])
+  }, [pendingTabIntent, tab, deferredQuery, queries, currentTabLoading, currentTabMatchCount, selectExploreTab,
+    merchantsEnabled, servicesEnabled, tricycleEnabled])
 
   const GLOBAL_MEAN_RATING = gigsters.length
     ? gigsters.reduce((s, g) => s + g.ratingAverage, 0) / gigsters.length
