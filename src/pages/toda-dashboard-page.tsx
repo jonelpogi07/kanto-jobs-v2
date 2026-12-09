@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { LocationSelect } from '@/components/ui/location-select'
 import { DocumentUpload } from '@/components/tricycle/document-upload'
+import { DocumentButton } from '@/components/photo-lightbox'
 import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
 import { useMyToda, useTodaDrivers } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
@@ -274,14 +275,9 @@ function DriverList({
           <p className="text-xs text-muted-foreground">
             {driver.plateNumber} · License {driver.licenseNumber}
           </p>
-          <a
-            href={driver.licenseUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="w-fit text-xs font-semibold text-[var(--accent-ink)] underline"
-          >
+          <DocumentButton href={driver.licenseUrl} className="w-fit text-xs font-semibold text-[var(--accent-ink)] underline">
             View license
-          </a>
+          </DocumentButton>
           <div className="flex flex-wrap gap-2">
             {!members ? (
               <Button size="sm" onClick={() => void onReview(driver, { action: 'APPROVE' })}>

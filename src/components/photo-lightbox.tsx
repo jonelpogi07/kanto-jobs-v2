@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -147,5 +147,18 @@ export function PhotoLightbox({
       </div>
     </div>,
     document.body,
+  )
+}
+/** Button that opens a single document/image URL in the lightbox (non-images get its open-link fallback). */
+export function DocumentButton({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+  const [index, setIndex] = useState<number | null>(null)
+  const name = href.split('?')[0].split('/').pop() || undefined
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setIndex(0)}>
+        {children}
+      </button>
+      <PhotoLightbox items={[{ src: href, name }]} index={index} onClose={() => setIndex(null)} onIndexChange={setIndex} />
+    </>
   )
 }

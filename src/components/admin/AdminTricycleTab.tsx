@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { Loading, EmptyState, Pagination, StatusPill } from '@/components/admin/admin-shared'
 import { useAdminTodas, useAdminTricycleDrivers } from '@/hooks/use-admin-api'
+import { DocumentButton } from '@/components/photo-lightbox'
 import { api } from '@/services/api'
 import type {
   TodaDTO,
@@ -290,10 +291,10 @@ function ReasonActions({
 
 function DocumentLink({ href, label }: { href: string; label: string }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="flex flex-col gap-1 rounded-xl border border-border p-2">
+    <DocumentButton href={href} className="flex flex-col gap-1 rounded-xl border border-border p-2 text-left">
       <span className="text-xs font-semibold text-[var(--accent-ink)] underline">{label}</span>
       <img src={href} alt={label} className="h-28 w-full rounded-lg object-cover" />
-    </a>
+    </DocumentButton>
   )
 }
 
@@ -336,9 +337,9 @@ function TodaDetail({
             <p className="font-bold">President's driver row</p>
             <p>Plate {toda.presidentDriver.plateNumber} · Body #{toda.presidentDriver.bodyNumber}</p>
             <p>License {toda.presidentDriver.licenseNumber}</p>
-            <a href={toda.presidentDriver.licenseUrl} target="_blank" rel="noreferrer" className="font-semibold text-[var(--accent-ink)] underline">
+            <DocumentButton href={toda.presidentDriver.licenseUrl} className="w-fit font-semibold text-[var(--accent-ink)] underline">
               View license
-            </a>
+            </DocumentButton>
           </div>
         ) : null}
         <ReasonActions actions={actions} onConfirm={onModerate} />
