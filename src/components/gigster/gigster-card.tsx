@@ -7,6 +7,7 @@ import { plural } from '@/lib/plural'
 import { RatingInline } from '@/components/rating'
 import { VerifiedBadge } from '@/components/badges'
 import { initials } from '@/lib/utils'
+import { distanceLabel } from '@/lib/nearby'
 
 export function GigsterCard({
   gigster,
@@ -54,6 +55,7 @@ export function GigsterCard({
               <MapPin className="size-3 shrink-0" aria-hidden="true" />
               {gigster.barangay}, {gigster.city}
             </span>
+            {gigster.distanceKm != null ? <span>{distanceLabel(gigster.distanceKm)}</span> : null}
           </div>
         </div>
       </button>

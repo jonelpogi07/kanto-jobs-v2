@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
+import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
+import { openHomePinSheet } from '@/components/home-location-sheet'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { useRefreshAll } from '@/hooks/use-api'
@@ -17,7 +19,7 @@ import { PAYMENT_METHODS, PAYMENT_LABELS, TIMING_LABELS } from '@/lib/format'
 import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
-import type { JobTiming, NearbyGigsterDTO, PaymentMethod } from '@/types'
+import type { JobTiming, NearbyGigsterDTO, PaymentMethod, Pin } from '@/types'
 
 export function BookGigsterModal({
   open,
@@ -40,6 +42,12 @@ export function BookGigsterModal({
   const [scheduledAt, setScheduledAt] = useState('')
   const [duration, setDuration] = useState('')
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
+  const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
+    ? { lat: user.homeLat, lng: user.homeLng }
+    : null
+  const [gigPinSource, setGigPinSource] = useState<'home' | 'custom'>(homePin ? 'home' : 'custom')
+  const [customPin, setCustomPin] = useState<Pin | null>(null)
+  const bookingPin = gigPinSource === 'home' ? homePin : customPin
   const [submitting, setSubmitting] = useState(false)
   // A ref flips at once on the first tap, so a second tap cannot start a second request.
   const submitLockRef = useRef(false)
@@ -59,6 +67,10 @@ export function BookGigsterModal({
       toast.error('Pick a date and time.')
       return
     }
+    if (!bookingPin) {
+      toast.error('Set the service location first.')
+      return
+    }
     if (submitLockRef.current) return
     submitLockRef.current = true
     const [barangay, city] = locationKey.split('|')
@@ -71,6 +83,8 @@ export function BookGigsterModal({
         barangay,
         city,
         landmark: landmark.trim(),
+        locationLat: bookingPin.lat,
+        locationLng: bookingPin.lng,
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
@@ -79,8 +93,14 @@ export function BookGigsterModal({
       onClose()
       navigate(`/jobs/${job.id}`)
     } catch (error) {
+      const message = error instanceof Error ? error.message : ''
+      if (message.includes('Set your home location')) {
+        onClose()
+        openHomePinSheet()
+        return
+      }
       toast.error('Could not book gigster', {
-        description: error instanceof Error ? error.message : 'Please review your details and try again.',
+        description: message || 'Please review your details and try again.',
       })
     } finally {
       submitLockRef.current = false
@@ -113,6 +133,31 @@ export function BookGigsterModal({
               <Label htmlFor="gigster-booking-landmark">Landmark (optional)</Label>
               <Input id="gigster-booking-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} />
             </div>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-sm font-semibold">Service location pin</legend>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-pressed={gigPinSource === 'home'}
+                  disabled={!homePin}
+                  onClick={() => setGigPinSource('home')}
+                  className={`rounded-xl border px-2 py-1.5 text-xs font-semibold ${gigPinSource === 'home' ? 'border-primary bg-primary/10 text-[var(--accent-ink)]' : 'border-border'}`}
+                >
+                  Use my home pin
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={gigPinSource === 'custom'}
+                  onClick={() => setGigPinSource('custom')}
+                  className={`rounded-xl border px-2 py-1.5 text-xs font-semibold ${gigPinSource === 'custom' ? 'border-primary bg-primary/10 text-[var(--accent-ink)]' : 'border-border'}`}
+                >
+                  Set a different spot
+                </button>
+              </div>
+              {gigPinSource === 'custom' || !homePin ? (
+                <LocationPinPicker value={customPin} onChange={setCustomPin} height={160} />
+              ) : null}
+            </fieldset>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
               <Select value={timing} onValueChange={(value) => setTiming(value as JobTiming)}>

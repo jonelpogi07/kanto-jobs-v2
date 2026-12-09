@@ -230,12 +230,14 @@ export interface JobPostDTO {
   screeningFeePaid?: number | null
   screeningUnlockedAt?: string | null
   tricycleMode?: TricycleMode | null
+  /** Gig pin. Present only for people who may see pins (poster, admin, target gigster, applicants). */
+  location?: Pin | null
   pickup?: Pin | null
   dropoff?: Pin | null
   dispatchStage?: DispatchStage | null
   dispatchTodaName?: string | null
   dispatchExpiresAt?: string | null
-  /** Distance from the viewer's TODA terminal to the pickup (driver feed only). */
+  /** Straight-line km from the viewer's home pin to the gig pin. Tricycle feed: terminal to pickup. */
   distanceKm?: number | null
 }
 
@@ -484,6 +486,9 @@ export interface RegisterRequest {
   barangay?: string
   city?: string
   phoneNumber?: string
+  /** Required by the server: every new account needs a home pin. */
+  homeLat?: number
+  homeLng?: number
 }
 
 export interface ForgotPasswordRequest {
@@ -526,6 +531,9 @@ export interface CreateJobPostRequest {
   barangay: string
   city: string
   landmark: string
+  /** Optional. Defaults to the poster's home pin on the server. */
+  locationLat?: number
+  locationLng?: number
   timing: JobTiming
   scheduledAt: string | null
   estimatedDuration: string | null
@@ -689,6 +697,9 @@ export interface CreateGigsterBookingRequest {
   barangay: string
   city: string
   landmark?: string
+  /** Optional. Defaults to the poster's home pin on the server. */
+  locationLat?: number
+  locationLng?: number
   timing: JobTiming
   scheduledAt?: string | null
   estimatedDuration?: string | null
@@ -786,6 +797,8 @@ export interface NearbyGigsterDTO {
   isNegotiable: boolean
   /** Active service items with pictures and rates; empty when the gigster has not added any. */
   services: GigsterServiceDTO[]
+  /** Straight-line km from the search centre; null when the search fell back to barangay text. */
+  distanceKm?: number | null
 }
 
 export interface SearchNearbyGigstersRequest {
@@ -795,6 +808,11 @@ export interface SearchNearbyGigstersRequest {
   city?: string
   /** Search all locations instead of defaulting omitted location fields to the caller's profile. */
   anyLocation?: boolean
+  /** Search centre; the server falls back to the caller's home pin. */
+  lat?: number
+  lng?: number
+  /** Defaults to 1 km on the server and is clamped to [0.5, 20]. */
+  radiusKm?: number
 }
 
 export interface SearchNearbyGigstersResponse {
