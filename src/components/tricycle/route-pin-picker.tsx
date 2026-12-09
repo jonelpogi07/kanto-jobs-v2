@@ -41,7 +41,13 @@ export function RoutePinPicker({
   const [chosen, setChosen] = useState<'pickup' | 'dropoff'>(pickup ? 'dropoff' : 'pickup')
   const selected = hidePickup ? 'dropoff' : chosen
   const value = selected === 'pickup' ? pickup : dropoff
-  const setValue = selected === 'pickup' ? onPickupChange : onDropoffChange
+  const setValue = (pin: Pin) => {
+    if (selected === 'pickup') {
+      onPickupChange(pin)
+      // After the first pickup, the next tap should place the drop-off.
+      if (!hidePickup && !pickup && !dropoff) setChosen('dropoff')
+    } else onDropoffChange(pin)
+  }
   const { locate, locating, locationError } = useLocate((lat, lng) =>
     setValue({ lat, lng, label: value?.label ?? null }),
   )
@@ -74,7 +80,7 @@ export function RoutePinPicker({
               aria-pressed={selected === key}
               onClick={() => setChosen(key)}
               className={cn(
-                'rounded-lg px-3 py-1.5 text-sm font-semibold',
+                'h-11 rounded-lg px-3 text-sm font-semibold',
                 selected === key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground',
               )}
             >
