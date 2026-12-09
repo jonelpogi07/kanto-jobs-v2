@@ -458,7 +458,9 @@ export function ExplorePage() {
 
   const { data: myJobsData } = useMyJobs()
   // Past-due scheduled gigs can't be done any more, so nobody should be invited to them.
-  const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN' && !isPastDue(j, new Date())) ?? [], [myJobsData])
+  // A direct booking already belongs to one gigster, so it is not a gig to invite others to.
+  const openGigs = useMemo(() => myJobsData?.content.filter((j) =>
+    j.status === 'OPEN' && j.visibility !== 'DIRECT' && !isPastDue(j, new Date())) ?? [], [myJobsData])
   const refreshAll = useRefreshAll()
   const refreshFeeds = useRefreshFeeds()
   useBrowseRevalidate()

@@ -277,7 +277,8 @@ export function JobDetailsPage() {
           {job.visibility === 'DIRECT' ? (
             <InfoRow icon={Users} label="Booking" value="Booking request sent" />
           ) : (
-            <InfoRow icon={Users} label="Applicants" value={`${job.applicantCount} sent a pitch`} />
+            // The count also holds gigsters the poster invited, who may not have pitched yet.
+            <InfoRow icon={Users} label="Applicants" value={`${job.applicantCount} interested`} />
           )}
         </dl>
 
