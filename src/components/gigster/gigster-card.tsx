@@ -137,7 +137,7 @@ export function GigsterCard({
           </button>
         ) : (
           <Link
-            to={loginHref('/explore')}
+            to={loginHref('/explore?tab=gigsters')}
             className="flex-1 rounded-xl border border-border px-4 py-2 text-center text-sm font-bold"
           >
             Log in to Invite

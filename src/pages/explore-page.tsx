@@ -45,6 +45,7 @@ import {
   type ExploreTabIntent,
 } from '@/lib/explore-search'
 import { matchesGigsterFilters } from '@/lib/gigster-filters'
+import { isPastDue } from '@/lib/gig-time'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 
@@ -456,7 +457,8 @@ export function ExplorePage() {
   const [appsByGig, setAppsByGig] = useState<Record<number, ApplicationDTO[]>>({})
 
   const { data: myJobsData } = useMyJobs()
-  const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN') ?? [], [myJobsData])
+  // Past-due scheduled gigs can't be done any more, so nobody should be invited to them.
+  const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN' && !isPastDue(j, new Date())) ?? [], [myJobsData])
   const refreshAll = useRefreshAll()
   const refreshFeeds = useRefreshFeeds()
   useBrowseRevalidate()
@@ -1604,10 +1606,10 @@ setAppsByGig(map)
         <GigsterDetailSheet
           gigster={detailGigster}
           onClose={() => setDetailGigster(null)}
-          onInvite={(g) => {
+          onInvite={user ? (g) => {
             setDetailGigster(null)
             setInviteTargetGigster(g)
-          }}
+          } : undefined}
         />
       )}
 

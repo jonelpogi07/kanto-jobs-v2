@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { loginHref } from '@/components/require-auth'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { PackagePicker } from '@/components/service/package-picker'
 import { BookGigsterModal } from '@/components/gigster/book-gigster-modal'
 import { RatingInline } from '@/components/rating'
 import { VerifiedBadge } from '@/components/badges'
-import { initials } from '@/lib/utils'
+import { cn, initials } from '@/lib/utils'
 import type { JobCategory, NearbyGigsterDTO } from '@/types'
 import { CATEGORY_LABELS, RATE_TYPE_VIEW_LABELS, WEEKDAYS } from '@/lib/format'
 
@@ -16,7 +18,8 @@ export function GigsterDetailSheet({
 }: {
   gigster: NearbyGigsterDTO
   onClose: () => void
-  onInvite: (gigster: NearbyGigsterDTO) => void
+  /** Missing for guests: they get a login link instead. */
+  onInvite?: (gigster: NearbyGigsterDTO) => void
 }) {
   const [selected, setSelected] = useState<number[]>([])
   const [booking, setBooking] = useState(false)
@@ -103,9 +106,15 @@ export function GigsterDetailSheet({
           <Button className="h-12 w-full font-bold" disabled={!chosen} onClick={() => setBooking(true)}>
             {chosen ? `Book · ₱${chosen.rate}` : 'Select a service to book'}
           </Button>
-          <Button variant="outline" className="h-11 w-full font-bold" onClick={() => onInvite(gigster)}>
-            Invite to Gig
-          </Button>
+          {onInvite ? (
+            <Button variant="outline" className="h-11 w-full font-bold" onClick={() => onInvite(gigster)}>
+              Invite to Gig
+            </Button>
+          ) : (
+            <Link to={loginHref('/explore?tab=gigsters')} className={cn(buttonVariants({ variant: 'outline' }), 'h-11 w-full font-bold')}>
+              Log in to Invite
+            </Link>
+          )}
         </div>
       </BottomSheetModal>
       {chosen ? (
