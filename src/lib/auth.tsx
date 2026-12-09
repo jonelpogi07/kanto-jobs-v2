@@ -28,7 +28,7 @@ export const ME_KEY = '/users/me'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const token = useSyncExternalStore(subscribe, tokenStorage.get)
-  const { mutate } = useSWRConfig()
+  const { mutate, cache } = useSWRConfig()
   const { data: user, isLoading } = useSWR(token ? [ME_KEY, token] : null, () => api.users.me(), {
     shouldRetryOnError: false,
   })
@@ -44,7 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // User-scoped entries are memory-only; public browse feeds stay cached for instant loads.
   const clearPrivateCache = useCallback(() => {
     void mutate((key: string) => !isPublicFeedKey(key), undefined, { revalidate: false })
-  }, [mutate])
+    // SWR's filter mutate skips `$inf$` (useSWRInfinite) keys, so clear those explicitly.
+    for (const key of Array.from(cache.keys())) {
+      if (key.startsWith('$inf$')) void mutate(key, undefined, { revalidate: false })
+    }
+  }, [mutate, cache])
 
   const signOut = useCallback(() => {
     tokenStorage.clear()
