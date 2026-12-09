@@ -44,6 +44,7 @@ import {
   type ExploreTab,
   type ExploreTabIntent,
 } from '@/lib/explore-search'
+import { matchesGigsterFilters } from '@/lib/gigster-filters'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 
@@ -876,6 +877,7 @@ setAppsByGig(map)
   }
 
   const filteredGigsters = useMemo(() => gigsterSearchResults.items
+    .filter((g) => matchesGigsterFilters(g, filters))
     .sort((a, b) => {
       if (searchQuery) {
         const scoreA = getSearchMatchScore(searchQuery, [
@@ -899,7 +901,7 @@ setAppsByGig(map)
       const scoreA = bayesianRating(a) * 20 + Math.sqrt(a.completedGigs)
       const scoreB = bayesianRating(b) * 20 + Math.sqrt(b.completedGigs)
       return scoreB - scoreA
-    }), [gigsterSearchResults.items, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
+    }), [gigsterSearchResults.items, filters, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
 
   const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = ([
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },

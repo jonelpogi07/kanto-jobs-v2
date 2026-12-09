@@ -181,7 +181,8 @@ const springBootApi: KantoApi = {
     removeGigsterService: (id: number) => data(http.delete<void>(`/users/me/gigster-services/${id}`)),
   },
   jobs: {
-    search: (params) => data(http.get<Page<JobPostDTO>>('/jobs', { params })),
+    // Repeat list params (timing=A&timing=B) so Spring binds them as lists.
+    search: (params) => data(http.get<Page<JobPostDTO>>('/jobs', { params, paramsSerializer: { indexes: null } })),
     getById: (id) => data(http.get<JobPostDTO>(`/jobs/${id}`)),
     create: (req) => data(http.post<JobPostDTO>('/jobs', req)),
     createFromMerchant: (req: CreateMerchantGigRequest) =>
