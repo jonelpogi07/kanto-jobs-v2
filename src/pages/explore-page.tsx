@@ -35,6 +35,17 @@ import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { FeatureTutorialModal, VOICE_SEARCH_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
 import { MicPermissionDialog } from '@/components/mic-permission-dialog'
+import {
+  findExploreTabIntent,
+  hasIncompleteTabKeywordPhrase,
+  queryForTab,
+  resolveSearchTab,
+  searchTermForTab,
+  type ExploreTab,
+  type ExploreTabIntent,
+} from '@/lib/explore-search'
+import { matchesGigsterFilters } from '@/lib/gigster-filters'
+import { isPastDue } from '@/lib/gig-time'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 
@@ -101,7 +112,6 @@ function normalizeVoiceSearchQuery(results: VoiceSearchResultsLike) {
     .slice(0, 500)
 }
 
-type ExploreTab = 'gigs' | 'tricycle' | 'gigsters' | 'merchant' | 'services'
 const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'tricycle', 'gigsters', 'merchant', 'services']
 // Survive Explore unmounting (opening a detail page), so coming back restores the tab and its scroll.
 let lastExploreTab: ExploreTab = 'gigs'
@@ -134,55 +144,6 @@ const GIGSTER_SORT_OPTIONS: { value: 'recommended' | 'rating' | 'completed'; lab
   { value: 'rating', label: 'Highest Rating' },
   { value: 'completed', label: 'Most Gigs Completed' },
 ]
-
-const EXPLORE_TAB_KEYWORDS: Record<ExploreTab, readonly string[]> = {
-  merchant: ['merchant', 'merchants', 'store', 'stores', 'shop', 'shops', 'tindahan', 'kainan', 'cafe', 'kapehan', 'bakery', 'resto', 'restaurant', 'stall', 'seller'],
-  gigsters: ['gigster', 'gigsters', 'helper', 'helpers', 'worker', 'workers', 'freelancer', 'gig worker', 'gig workers', 'maglilinis', 'magluluto'],
-  services: ['service', 'services', 'serbisyo', 'repair', 'cleaning', 'tutor', 'tutoring', 'plumbing', 'aircon', 'electrical', 'pa-ayos', 'pa-linis'],
-  tricycle: ['tricycle', 'trike', 'pasakay', 'sakay', 'hatid', 'padeliver', 'pabili', 'padala', 'delivery', 'errand', 'errands'],
-  gigs: ['gig', 'gigs', 'job', 'jobs', 'raket', 'task', 'tasks'],
-}
-
-type ExploreTabIntent = { tab: ExploreTab; keyword: string; index: number; length: number }
-
-function findExploreTabIntent(query: string): ExploreTabIntent | undefined {
-  const matches: ExploreTabIntent[] = []
-  for (const [tab, keywords] of Object.entries(EXPLORE_TAB_KEYWORDS) as [ExploreTab, readonly string[]][]) {
-    for (const keyword of keywords) {
-      const phrase = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/gu, '\\s+')
-      const match = new RegExp(`\\b${phrase}\\b`, 'giu').exec(query)
-      if (match) matches.push({ tab, keyword, index: match.index, length: match[0].length })
-    }
-  }
-  return matches.sort((a, b) => a.index - b.index || b.length - a.length)[0]
-}
-
-function hasIncompleteTabKeywordPhrase(query: string, intent: { index: number; keyword: string }) {
-  if (intent.keyword.includes(' ')) return false
-  const typedTail = query.slice(intent.index).toLowerCase()
-  return Object.values(EXPLORE_TAB_KEYWORDS).some((keywords) =>
-    keywords.some((keyword) => {
-      const phrase = keyword.toLowerCase()
-      return phrase.includes(' ') && phrase.length > typedTail.length && phrase.startsWith(typedTail)
-    }),
-  )
-}
-
-function cleanSearchLeadIns(query: string) {
-  return query
-    .replace(/^(?:(?:i['’]?m\s+looking\s+for|looking\s+for|naghahanap(?:\s+ako)?\s+ng|gusto\s+ko\s+ng|pabili\s+ng|pa[-\s]?order\s+ng|search(?:\s+for)?|find|show(?:\s+me)?)(?:\s+(?:a|an|the))?\b[\s,.:;-]*)+/iu, '')
-    .replace(/^[\s,.:;!?-]+|[\s,.:;!?-]+$/gu, '')
-    .replace(/\s+/gu, ' ')
-    .trim()
-}
-
-function cleanExploreSearchQuery(query: string, intentTab: ExploreTab) {
-  const withoutLeadIn = cleanSearchLeadIns(query)
-  const normalizedIntent = findExploreTabIntent(withoutLeadIn)
-  if (!normalizedIntent || normalizedIntent.tab !== intentTab) return withoutLeadIn
-  const withoutKeyword = `${withoutLeadIn.slice(0, normalizedIntent.index)} ${withoutLeadIn.slice(normalizedIntent.index + normalizedIntent.length)}`
-  return cleanSearchLeadIns(withoutKeyword)
-}
 
 function normalizeSearchText(value: string) {
   return value
@@ -458,34 +419,24 @@ export function ExplorePage() {
   const deferredQuery = useDeferredValue(queries[tab])
   const searchQuery = normalizeSearchText(deferredQuery)
 
+  // A submitted search that names another tab; resolved once the current tab's results are in.
+  const [pendingTabIntent, setPendingTabIntent] = useState<{ sourceTab: ExploreTab; query: string; intent: ExploreTabIntent } | null>(null)
+
   function applySearchQuery(nextQuery: string, sourceTab: ExploreTab, isFinal = false) {
     const intent = findExploreTabIntent(nextQuery)
-    if (!intent) {
-      const cleanedQuery = cleanSearchLeadIns(nextQuery)
-      setQueries((current) => ({ ...current, [sourceTab]: cleanedQuery }))
-      setSearchInputs((current) => ({
-        ...current,
-        [sourceTab]: !isFinal && !cleanedQuery ? nextQuery : cleanedQuery,
-      }))
-      return
-    }
-
-    if (!isFinal && hasIncompleteTabKeywordPhrase(nextQuery, intent)) {
+    if (intent && !isFinal && hasIncompleteTabKeywordPhrase(nextQuery, intent)) {
       setQueries((current) => ({ ...current, [sourceTab]: nextQuery }))
       setSearchInputs((current) => ({ ...current, [sourceTab]: nextQuery }))
       return
     }
-
-    const cleanedQuery = cleanExploreSearchQuery(nextQuery, intent.tab)
-    setQueries((current) => ({
-      ...current,
-      [intent.tab]: cleanedQuery,
-    }))
+    // Search the current tab first; only a submitted search may move to another tab.
+    const cleanedQuery = queryForTab(nextQuery, sourceTab)
+    setQueries((current) => ({ ...current, [sourceTab]: cleanedQuery }))
     setSearchInputs((current) => ({
       ...current,
-      [intent.tab]: !isFinal && !cleanedQuery ? nextQuery : cleanedQuery,
+      [sourceTab]: !isFinal && !cleanedQuery ? nextQuery : cleanedQuery,
     }))
-    selectExploreTab(intent.tab)
+    setPendingTabIntent(isFinal && intent && intent.tab !== sourceTab ? { sourceTab, query: nextQuery, intent } : null)
   }
 
   const [category, setCategory] = useState<JobCategory | undefined>()
@@ -506,7 +457,8 @@ export function ExplorePage() {
   const [appsByGig, setAppsByGig] = useState<Record<number, ApplicationDTO[]>>({})
 
   const { data: myJobsData } = useMyJobs()
-  const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN') ?? [], [myJobsData])
+  // Past-due scheduled gigs can't be done any more, so nobody should be invited to them.
+  const openGigs = useMemo(() => myJobsData?.content.filter((j) => j.status === 'OPEN' && !isPastDue(j, new Date())) ?? [], [myJobsData])
   const refreshAll = useRefreshAll()
   const refreshFeeds = useRefreshFeeds()
   useBrowseRevalidate()
@@ -889,6 +841,43 @@ setAppsByGig(map)
     : nearbyError
   const gigstersNotice = getSearchNotice(gigsterSearchResults.mode, deferredQuery, 'gigsters')
 
+  const merchantsEnabled = systemSettings?.merchantsEnabled
+  const servicesEnabled = systemSettings?.servicesEnabled
+  const tricycleEnabled = systemSettings?.tricycleEnabled
+  const hasMatches = (mode: string, count: number) => (mode === 'exact' || mode === 'closest' ? count : 0)
+  // Tricycle results live inside TricycleTab, so a search there that names another tab moves on.
+  const currentTabMatchCount =
+    tab === 'gigs' ? hasMatches(jobSearchResults.mode, jobs.length) :
+    tab === 'gigsters' ? hasMatches(gigsterSearchResults.mode, gigsterSearchResults.items.length) :
+    tab === 'merchant' ? hasMatches(merchantSearchResults.mode, merchants.length) :
+    tab === 'services' ? hasMatches(providerSearchResults.mode, providers.length) : 0
+  const currentTabLoading =
+    tab === 'gigs' ? gigsLoading :
+    tab === 'gigsters' ? Boolean(gigstersLoading) :
+    tab === 'merchant' ? merchantsLoading :
+    tab === 'services' ? servicesLoading : false
+  useEffect(() => {
+    if (!pendingTabIntent) return
+    if (pendingTabIntent.sourceTab !== tab) {
+      setPendingTabIntent(null)
+      return
+    }
+    if (deferredQuery !== queries[tab] || currentTabLoading) return
+    // Same rule as the visible tab list: a tab turned off in System Settings is never a destination.
+    const enabledTabs = EXPLORE_TAB_ORDER.filter((id) =>
+      (id !== 'merchant' || merchantsEnabled !== false) &&
+      (id !== 'services' || servicesEnabled !== false) &&
+      (id !== 'tricycle' || tricycleEnabled !== false))
+    const nextTab = resolveSearchTab(tab, pendingTabIntent.intent, currentTabMatchCount, pendingTabIntent.query, enabledTabs)
+    setPendingTabIntent(null)
+    if (nextTab === tab) return
+    const term = searchTermForTab(pendingTabIntent.query, pendingTabIntent.intent)
+    setQueries((current) => ({ ...current, [tab]: '', [nextTab]: term }))
+    setSearchInputs((current) => ({ ...current, [tab]: '', [nextTab]: term }))
+    selectExploreTab(nextTab)
+  }, [pendingTabIntent, tab, deferredQuery, queries, currentTabLoading, currentTabMatchCount, selectExploreTab,
+    merchantsEnabled, servicesEnabled, tricycleEnabled])
+
   const GLOBAL_MEAN_RATING = gigsters.length
     ? gigsters.reduce((s, g) => s + g.ratingAverage, 0) / gigsters.length
     : 0
@@ -899,6 +888,7 @@ setAppsByGig(map)
   }
 
   const filteredGigsters = useMemo(() => gigsterSearchResults.items
+    .filter((g) => matchesGigsterFilters(g, filters))
     .sort((a, b) => {
       if (searchQuery) {
         const scoreA = getSearchMatchScore(searchQuery, [
@@ -922,7 +912,7 @@ setAppsByGig(map)
       const scoreA = bayesianRating(a) * 20 + Math.sqrt(a.completedGigs)
       const scoreB = bayesianRating(b) * 20 + Math.sqrt(b.completedGigs)
       return scoreB - scoreA
-    }), [gigsterSearchResults.items, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
+    }), [gigsterSearchResults.items, filters, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
 
   const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = ([
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },
@@ -1625,10 +1615,10 @@ setAppsByGig(map)
         <GigsterDetailSheet
           gigster={detailGigster}
           onClose={() => setDetailGigster(null)}
-          onInvite={(g) => {
+          onInvite={user ? (g) => {
             setDetailGigster(null)
             setInviteTargetGigster(g)
-          }}
+          } : undefined}
         />
       )}
 

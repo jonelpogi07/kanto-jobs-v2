@@ -247,7 +247,7 @@ function ProfileContent() {
         open={confirmLogout}
         onOpenChange={setConfirmLogout}
         intent="destructive"
-        title="Log out of KantoJobs?"
+        title="Log out of Kanto-Jobs?"
         description="You can sign back in anytime with your email and password."
         confirmLabel="Log out"
         cancelLabel="Stay signed in"

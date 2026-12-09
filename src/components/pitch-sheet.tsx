@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useRefreshAll } from '@/hooks/use-api'
+import { useSystemSettings } from '@/hooks/use-system-settings'
 import { formatPay } from '@/lib/format'
 import { api } from '@/services/api'
 import type { JobPostDTO } from '@/types'
@@ -32,6 +33,14 @@ export function PitchSheet({
 }) {
   const [pitch, setPitch] = useState('')
   const [quote, setQuote] = useState('')
+  const { data: systemSettings } = useSystemSettings()
+  // Same floor the server enforces (System Settings → minimum gig rate).
+  const minQuote = systemSettings?.minGigRate ?? 20
+  const quoteValue = Number(quote)
+  const quoteError = quote.trim() === '' ? null
+    : !(quoteValue >= minQuote) ? `Your price must be at least ₱${minQuote}`
+    : quoteValue > 1000000 ? 'Your price must be at most ₱1,000,000'
+    : null
   const [submitting, setSubmitting] = useState(false)
   const refreshAll = useRefreshAll()
 
@@ -112,21 +121,26 @@ export function PitchSheet({
                 id="quote"
                 type="number"
                 inputMode="decimal"
-                min={1}
+                min={minQuote}
                 max={1000000}
                 step="0.01"
                 value={quote}
                 onChange={(e) => setQuote(e.target.value)}
                 placeholder="Leave blank to work at the posted rate"
                 className="pl-7 text-base"
+                aria-invalid={Boolean(quoteError)}
+                aria-describedby={quoteError ? 'quote-error' : undefined}
               />
             </div>
+            {quoteError ? (
+              <p id="quote-error" role="alert" className="text-xs font-medium text-destructive">{quoteError}</p>
+            ) : null}
             <p className="text-xs text-muted-foreground">
               {`Posted: ${formatPay(job.amount, job.compensationType)}. Ask for a different price and the client can agree to it before screening.`}
             </p>
           </div>
 
-          <Button className="h-12 text-base font-bold" disabled={pitch.trim().length < 5 || submitting} onClick={submit}>
+          <Button className="h-12 text-base font-bold" disabled={pitch.trim().length < 5 || submitting || Boolean(quoteError)} onClick={submit}>
             {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
             Send pitch
           </Button>

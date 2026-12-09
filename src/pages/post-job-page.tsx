@@ -397,8 +397,8 @@ export function PostJobModalContent() {
     if (currentStepIndex < STEPS.length - 1) {
       const nextStep = STEPS[currentStepIndex + 1].id
       setCurrentStep(nextStep)
-      // The rate is required, so its warning shows as soon as the pay step opens.
-      setShowErrors(nextStep === 'pay-location')
+      // Warnings wait until a field is left or Continue is pressed.
+      setShowErrors(false)
     }
   }
 
@@ -1168,12 +1168,11 @@ function StepPayLocation({
             value={scheduledAt}
             onChange={setScheduledAt}
             disabled={isFormDisabled}
-            aria-invalid={showErrors && (Boolean(errors.schedule) || Boolean(errors.pastDate))}
-            error={showErrors ? (errors.schedule || errors.pastDate) : undefined}
+            // Review stays disabled until a date is set, so say why right away.
+            aria-invalid={Boolean(errors.schedule) || Boolean(errors.pastDate)}
+            error={errors.schedule || errors.pastDate || undefined}
           />
         ) : null}
-        {err('schedule')}
-        {err('pastDate')}
         <Label htmlFor="duration" className="mt-2">
           Estimated duration (optional)
         </Label>
