@@ -50,6 +50,10 @@ export function ServiceDashboardPage() {
     setIsAvailable(provider.isAvailable)
     setResponseTimeEstimate(provider.responseTimeEstimate ?? '')
     setStartingRate(String(provider.startingRate))
+    // Only /me carries the pin; never overwrite a pin the user already set this session.
+    if (provider.lat != null && provider.lng != null) {
+      setBasePin((current) => current ?? { lat: provider.lat!, lng: provider.lng! })
+    }
   }, [provider])
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {

@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
-import { Loading, EmptyState, Pagination, StatusPill } from '@/components/admin/admin-shared'
+import { Input } from '@/components/ui/input'
+import { Loading, EmptyState, Pagination, StatusPill, useDebouncedValue } from '@/components/admin/admin-shared'
 import { useAdminTodas, useAdminTricycleDrivers } from '@/hooks/use-admin-api'
 import { DocumentButton } from '@/components/photo-lightbox'
 import { api } from '@/services/api'
@@ -40,13 +41,18 @@ export function AdminTricycleTab() {
   const [todaPage, setTodaPage] = useState(0)
   const [driverPage, setDriverPage] = useState(0)
   const [todaFilter, setTodaFilter] = useState('ALL')
+  const [todaQuery, setTodaQuery] = useState('')
+  const [selectedToda, setSelectedToda] = useState<TodaDTO | null>(null)
   const [todaDetail, setTodaDetail] = useState<TodaDTO | null>(null)
   const [driverDetail, setDriverDetail] = useState<TricycleDriverDTO | null>(null)
   const { mutate } = useSWRConfig()
 
   const todas = useAdminTodas({ status: todaStatus === 'ALL' ? undefined : todaStatus, page: todaPage })
-  // shortcut: filter lists only the newest 20 TODAs; add a size/search param when there are more.
-  const todaChoices = useAdminTodas({ page: 0 })
+  const todaChoices = useAdminTodas({ q: useDebouncedValue(todaQuery).trim() || undefined, page: 0 })
+  // Keep the selected TODA listed even when a new search drops it from the results.
+  const todaOptions = todaChoices.data?.content ?? []
+  const todaOptionsShown =
+    selectedToda && !todaOptions.some((item) => item.id === selectedToda.id) ? [selectedToda, ...todaOptions] : todaOptions
   const drivers = useAdminTricycleDrivers({
     status: driverStatus === 'ALL' ? undefined : driverStatus,
     todaId: todaFilter === 'ALL' ? undefined : Number(todaFilter),
@@ -160,17 +166,29 @@ export function AdminTricycleTab() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={todaFilter} onValueChange={(value) => { setDriverPage(0); setTodaFilter(value ?? 'ALL') }}>
+            <Input
+              aria-label="Search TODA name"
+              placeholder="Search TODA name"
+              value={todaQuery}
+              onChange={(event) => setTodaQuery(event.target.value)}
+              className="h-10 w-52 rounded-xl"
+            />
+            <Select
+              value={todaFilter}
+              onValueChange={(value) => {
+                setDriverPage(0)
+                setTodaFilter(value ?? 'ALL')
+                setSelectedToda(todaOptionsShown.find((item) => String(item.id) === value) ?? null)
+              }}
+            >
               <SelectTrigger aria-label="Filter drivers by TODA" className="h-10 w-52 rounded-xl">
                 <SelectValue>
-                  {todaFilter === 'ALL'
-                    ? 'All TODAs'
-                    : todaChoices.data?.content.find((item) => String(item.id) === todaFilter)?.name ?? 'TODA'}
+                  {todaFilter === 'ALL' ? 'All TODAs' : selectedToda?.name ?? 'TODA'}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All TODAs</SelectItem>
-                {(todaChoices.data?.content ?? []).map((item) => (
+                {todaOptionsShown.map((item) => (
                   <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>
                 ))}
               </SelectContent>
