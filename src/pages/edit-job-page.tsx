@@ -190,8 +190,8 @@ export function EditJobPage() {
         compensationType,
         amount: amountNum,
         paymentMethods,
-        barangay: isTricycle ? job!.barangay : loc.barangay,
-        city: isTricycle ? job!.city : loc.city,
+        barangay: isTricycle ? (job!.barangay ?? loc.barangay) : loc.barangay,
+        city: isTricycle ? (job!.city ?? loc.city) : loc.city,
         landmark: isTricycle ? job!.landmark : landmark.trim(),
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
@@ -283,7 +283,7 @@ export function EditJobPage() {
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">Compensation</legend>
-            <div className="grid grid-cols-2 gap-2">
+            {!isTricycle ? <div className="grid grid-cols-2 gap-2">
               {(['FIXED', 'HOURLY'] as const).map((t) => (
                 <button
                   key={t}
@@ -295,7 +295,7 @@ export function EditJobPage() {
                   {COMPENSATION_TYPE_LABELS[t]}
                 </button>
               ))}
-            </div>
+            </div> : null}
             <Label htmlFor="amount" className="sr-only">
               Amount in pesos
             </Label>
@@ -390,16 +390,20 @@ export function EditJobPage() {
                   error={showErrors ? errors.schedule : null}
                 />
             ) : null}
-            <Label htmlFor="duration" className="mt-2">
-              Estimated duration (optional)
-            </Label>
-            <Input
-              id="duration"
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-              placeholder="e.g. 2-3 hours"
-              className="h-11 bg-card"
-            />
+            {!isTricycle ? (
+              <>
+                <Label htmlFor="duration" className="mt-2">
+                  Estimated duration (optional)
+                </Label>
+                <Input
+                  id="duration"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="e.g. 2-3 hours"
+                  className="h-11 bg-card"
+                />
+              </>
+            ) : null}
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
