@@ -3,6 +3,7 @@ import { MapPin, UserRound } from 'lucide-react'
 import { loginHref } from '@/components/require-auth'
 import type { JobCategory, NearbyGigsterDTO } from '@/types'
 import { CATEGORY_LABELS, RATE_TYPE_VIEW_LABELS, WEEKDAYS } from '@/lib/format'
+import { plural } from '@/lib/plural'
 import { RatingInline } from '@/components/rating'
 import { VerifiedBadge } from '@/components/badges'
 import { initials } from '@/lib/utils'
@@ -48,7 +49,7 @@ export function GigsterCard({
           ) : null}
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <RatingInline average={gigster.ratingAverage} count={gigster.ratingCount} />
-            <span>{gigster.completedGigs} gigs completed</span>
+            <span>{plural(gigster.completedGigs, 'gig', 'gigs')} completed</span>
             <span className="flex items-center gap-1">
               <MapPin className="size-3 shrink-0" aria-hidden="true" />
               {gigster.barangay}, {gigster.city}
@@ -120,13 +121,15 @@ export function GigsterCard({
       )}
 
       <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          className="flex-1 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
-          onClick={onOpen}
-        >
-          Book
-        </button>
+        {services.length > 0 ? (
+          <button
+            type="button"
+            className="flex-1 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
+            onClick={onOpen}
+          >
+            Book
+          </button>
+        ) : null}
         {onInvite ? (
           <button
             type="button"

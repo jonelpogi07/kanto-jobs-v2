@@ -10,6 +10,7 @@ import { VerifiedBadge } from '@/components/badges'
 import { cn, initials } from '@/lib/utils'
 import type { JobCategory, NearbyGigsterDTO } from '@/types'
 import { CATEGORY_LABELS, RATE_TYPE_VIEW_LABELS, WEEKDAYS } from '@/lib/format'
+import { plural } from '@/lib/plural'
 
 export function GigsterDetailSheet({
   gigster,
@@ -54,7 +55,7 @@ export function GigsterDetailSheet({
               </div>
               <RatingInline average={gigster.ratingAverage} count={gigster.ratingCount} />
               <p className="mt-1 text-xs text-muted-foreground">
-                {gigster.completedGigs} gigs completed · {gigster.barangay}, {gigster.city}
+                {plural(gigster.completedGigs, 'gig', 'gigs')} completed · {gigster.barangay}, {gigster.city}
               </p>
               {metaPills.length ? (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">

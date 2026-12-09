@@ -274,7 +274,11 @@ export function JobDetailsPage() {
             value={`${job.barangay}, ${job.city}`}
           />
           {job.landmark ? <InfoRow icon={Landmark} label="Landmark" value={job.landmark} /> : null}
-          <InfoRow icon={Users} label="Applicants" value={`${job.applicantCount} sent a pitch`} />
+          {job.visibility === 'DIRECT' ? (
+            <InfoRow icon={Users} label="Booking" value="Booking request sent" />
+          ) : (
+            <InfoRow icon={Users} label="Applicants" value={`${job.applicantCount} sent a pitch`} />
+          )}
         </dl>
 
         <section aria-labelledby="desc-heading" className="flex flex-col gap-2">

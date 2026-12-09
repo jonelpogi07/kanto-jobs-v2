@@ -11,11 +11,16 @@ function Slider({
   "aria-valuetext": ariaValueText,
   ...props
 }: SliderPrimitive.Root.Props) {
+  // A single number is a one-thumb slider; only fall back to a min–max range when nothing is given.
   const _values = Array.isArray(value)
     ? value
-    : Array.isArray(defaultValue)
-      ? defaultValue
-      : [min, max]
+    : typeof value === "number"
+      ? [value]
+      : Array.isArray(defaultValue)
+        ? defaultValue
+        : typeof defaultValue === "number"
+          ? [defaultValue]
+          : [min, max]
 
   return (
     <SliderPrimitive.Root

@@ -87,8 +87,8 @@ export const RATE_TYPE_LABELS: Record<GigsterRateType, string> = {
 /** Profile display labels for the preferred rate type. */
 export const RATE_TYPE_VIEW_LABELS: Record<GigsterRateType, string> = {
   hourly: 'Hourly',
-  per_gig: 'Fixed',
-  both: 'Hourly & Fixed',
+  per_gig: 'Per gig',
+  both: 'Hourly & per gig',
 }
 
 /** Formats an ISO timestamp as "MMM YYYY" (e.g. "Nov 2026"). */

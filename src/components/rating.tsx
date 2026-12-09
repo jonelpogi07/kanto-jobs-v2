@@ -1,5 +1,6 @@
 import { Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { plural } from '@/lib/plural'
 
 export function RatingInline({ average, count, className }: { average: number; count: number; className?: string }) {
   if (count === 0) return <span className={cn('text-xs text-muted-foreground', className)}>New</span>
@@ -9,7 +10,7 @@ export function RatingInline({ average, count, className }: { average: number; c
       {average.toFixed(1)}
       <span className="font-normal text-muted-foreground">({count})</span>
       <span className="sr-only">
-        {`Rated ${average.toFixed(1)} out of 5 from ${count} reviews`}
+        {`Rated ${average.toFixed(1)} out of 5 from ${plural(count, 'review', 'reviews')}`}
       </span>
     </span>
   )

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,28 @@ interface BottomSheetModalProps {
   className?: string
 }
 
+// Open sheets, oldest first: Escape closes only the one on top.
+const openSheets: object[] = []
+
 export function BottomSheetModal({ isOpen, onClose, children, title, className }: BottomSheetModalProps) {
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  useEffect(() => {
+    if (!isOpen) return
+    const sheet = {}
+    openSheets.push(sheet)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || openSheets[openSheets.length - 1] !== sheet) return
+      event.stopPropagation()
+      onCloseRef.current()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      openSheets.splice(openSheets.indexOf(sheet), 1)
+    }
+  }, [isOpen])
+
   if (!isOpen) return null
 
   return (
