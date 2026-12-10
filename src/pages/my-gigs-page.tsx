@@ -29,13 +29,17 @@ import type { ApplicationDTO, ApplicationStatus, ChatThreadDTO, JobPostDTO, User
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { OfferNegotiationPanel, isMyTurn, isNegotiating } from '@/components/offer-negotiation'
 import { usePostJobModal } from '@/context/PostJobModalContext'
+import { StaysTab } from '@/components/property/stays-tab'
 
 export function MyGigsPage() {
   const { user } = useAuth()
   const { data: serviceProvider } = useMyServiceProvider()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
-  const tab = requestedTab === 'applied' ? 'applied' : requestedTab === 'direct' && serviceProvider ? 'direct' : 'posted'
+  const tab = requestedTab === 'applied' ? 'applied'
+    : requestedTab === 'direct' && serviceProvider ? 'direct'
+    : requestedTab === 'stays' ? 'stays'
+    : 'posted'
   const refreshAll = useRefreshAll()
   useDocumentTitle('My Gigs')
   return (
@@ -53,7 +57,7 @@ export function MyGigsPage() {
           className="gap-0"
         >
           <div className="px-4 pt-3">
-            <TabsList className={`grid h-11 w-full ${serviceProvider ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <TabsList className={`grid h-11 w-full ${serviceProvider ? 'grid-cols-4' : 'grid-cols-3'}`}>
               <TabsTrigger value="posted" className="text-sm font-semibold">
                 Posted by Me
               </TabsTrigger>
@@ -65,6 +69,9 @@ export function MyGigsPage() {
                   Direct Requests
                 </TabsTrigger>
               ) : null}
+              <TabsTrigger value="stays" className="text-sm font-semibold">
+                Stays
+              </TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value="posted">
@@ -72,6 +79,9 @@ export function MyGigsPage() {
           </TabsContent>
           <TabsContent value="applied">
             <AppliedTab />
+          </TabsContent>
+          <TabsContent value="stays">
+            <StaysTab />
           </TabsContent>
           {serviceProvider ? (
             <TabsContent value="direct">

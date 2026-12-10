@@ -244,10 +244,12 @@ function ChatConversation() {
     setAppealOpen(true)
   }
 
-  const isLocked = !canChat(thread.applicationStatus)
-  const isSystemThread = thread.id < 0
+  // Stay threads use ids at or below -2_000_000_000 and stay open for both sides.
+  const isStayThread = thread.id <= -2_000_000_000
+  const isLocked = isStayThread ? false : !canChat(thread.applicationStatus)
+  const isSystemThread = thread.id < 0 && !isStayThread
   const canQuickReport = !isSystemThread && thread.otherUser.id !== user?.id
-  const isAccepted = thread.applicationStatus === 'ACCEPTED' || thread.jobStatus === 'IN_PROGRESS'
+  const isAccepted = isStayThread || thread.applicationStatus === 'ACCEPTED' || thread.jobStatus === 'IN_PROGRESS'
   const safetyNoticeKey = `${thread.id}:${isAccepted ? 'accepted' : 'before-acceptance'}`
   const isSafetyNoticeDismissed = dismissedSafetyNoticeKeys.has(safetyNoticeKey)
 
@@ -299,13 +301,23 @@ function ChatConversation() {
         </header>
 
         <div className="flex items-center gap-2 px-4 pb-2">
-          <ApplicationStatusBadge status={thread.applicationStatus} />
-          <Link
-            to={`/jobs/${thread.jobId}`}
-            className="min-w-0 truncate text-xs font-medium text-muted-foreground hover:text-[var(--accent-ink)]"
-          >
-            {thread.jobTitle}
-          </Link>
+          {isStayThread ? (
+            <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-ink)]">
+              Stay
+            </span>
+          ) : (
+            <ApplicationStatusBadge status={thread.applicationStatus} />
+          )}
+          {isStayThread || thread.jobId == null ? (
+            <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{thread.jobTitle}</span>
+          ) : (
+            <Link
+              to={`/jobs/${thread.jobId}`}
+              className="min-w-0 truncate text-xs font-medium text-muted-foreground hover:text-[var(--accent-ink)]"
+            >
+              {thread.jobTitle}
+            </Link>
+          )}
         </div>
 
         {!isSystemThread && !isSafetyNoticeDismissed ? (
