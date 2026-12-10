@@ -14,6 +14,7 @@ import { EditJobPage } from '@/pages/edit-job-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { TopUpPage } from '@/pages/top-up-page'
 import { ServiceDetailPage } from '@/pages/service-detail-page'
+import { PropertyDetailPage } from '@/pages/property-detail-page'
 import { ServiceDashboardPage } from '@/pages/service-dashboard-page'
 import { TricycleDriverPage } from '@/pages/tricycle-driver-page'
 import { TodaDashboardPage } from '@/pages/toda-dashboard-page'
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/explore" replace /> },
       { path: '/merchants/:id', element: <NonAdminOnly><MerchantDetailPage /></NonAdminOnly> },
       { path: '/services/:id', element: <NonAdminOnly><ServiceDetailPage /></NonAdminOnly> },
+      { path: '/properties/:id', element: <NonAdminOnly><PropertyDetailPage /></NonAdminOnly> },
       {
         path: '/merchant-dashboard',
         element: (

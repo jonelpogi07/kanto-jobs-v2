@@ -1,0 +1,172 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ArrowLeft, BedDouble, Loader2, MapPin } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { PageHeader } from '@/components/layout/app-shell'
+import { RatingInline } from '@/components/rating'
+import { VerifiedBadge } from '@/components/badges'
+import { DistanceLine } from '@/components/location/distance-line'
+import { BookStaySheet } from '@/components/property/book-stay-sheet'
+import { useProperty } from '@/hooks/use-api'
+import { useDocumentTitle } from '@/hooks/use-document-title'
+import { useGoBack } from '@/hooks/use-go-back'
+import { formatPeso, PROPERTY_TYPE_LABELS } from '@/lib/format'
+import type { RoomTypeDTO } from '@/types'
+
+export function PropertyDetailPage() {
+  const { id } = useParams()
+  const propertyId = Number(id)
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') ?? '')
+  const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') ?? '')
+  const [guests, setGuests] = useState(1)
+  const [booking, setBooking] = useState<RoomTypeDTO | null>(null)
+  const dated = Boolean(checkIn && checkOut && checkOut > checkIn)
+  const { data: property, error, isLoading } = useProperty(
+    propertyId,
+    dated ? { checkIn, checkOut } : undefined,
+  )
+  useDocumentTitle(property ? property.name : 'Property')
+  const handleBack = useGoBack('/explore?tab=properties')
+
+  if (!Number.isFinite(propertyId)) {
+    navigate('/explore?tab=properties', { replace: true })
+    return null
+  }
+  if (isLoading) {
+    return <div className="flex flex-1 items-center justify-center" role="status"><Loader2 className="size-6 animate-spin" aria-hidden="true" /><span className="sr-only">Loading property</span></div>
+  }
+  if (error || !property) {
+    return (
+      <>
+        <PageHeader title="Property not found" action={<Link to="/explore?tab=properties" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Explore</Link>} />
+        <p role="alert" className="m-4 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+          {error?.message ?? 'This property may have been removed.'}
+        </p>
+      </>
+    )
+  }
+
+  const rooms = property.rooms.filter((room) => room.isActive)
+
+  return (
+    <>
+      <PageHeader
+        title={property.name}
+        action={
+          <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={handleBack} className="ml-2">
+            <ArrowLeft aria-hidden="true" />
+          </Button>
+        }
+      />
+      <main className="flex-1 pb-28">
+        <section className="flex items-center gap-4 border-b border-border p-4">
+          <div className="size-24 shrink-0 overflow-hidden rounded-2xl bg-secondary">
+            {property.thumbnailImage ? (
+              <img src={property.thumbnailImage} alt="" className="size-full object-cover" />
+            ) : (
+              <div className="flex size-full items-center justify-center text-muted-foreground"><BedDouble className="size-10" aria-hidden="true" /></div>
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[10px] font-bold uppercase text-[var(--accent-ink)]">{PROPERTY_TYPE_LABELS[property.type]}</span>
+              {property.isVerified ? <VerifiedBadge compact /> : null}
+            </div>
+            <h1 className="mt-1 text-xl font-extrabold">{property.name}</h1>
+            <RatingInline average={property.ratingAverage} count={property.ratingCount} />
+            <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+              <MapPin className="size-3" aria-hidden="true" />
+              {[property.barangay, property.city].filter(Boolean).join(', ')}
+            </p>
+            <DistanceLine target={property.lat != null && property.lng != null ? { lat: property.lat, lng: property.lng } : null} />
+          </div>
+        </section>
+
+        <div className="space-y-4 px-4 py-4">
+          {property.description ? <p className="text-sm leading-relaxed text-muted-foreground">{property.description}</p> : null}
+          <p className="text-sm text-muted-foreground">
+            Check-in {property.checkInTime ?? 'any time'} · Check-out {property.checkOutTime ?? 'any time'}
+          </p>
+          {property.photos.length > 0 ? (
+            <ul className="flex gap-2 overflow-x-auto">
+              {property.photos.map((photo) => (
+                <li key={photo} className="size-24 shrink-0 overflow-hidden rounded-xl bg-secondary">
+                  <img src={photo} alt="" className="size-full object-cover" />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-xs font-semibold">
+              Check-in
+              <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            </label>
+            <label className="text-xs font-semibold">
+              Check-out
+              <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-border bg-border/40 px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            </label>
+            <label className="col-span-2 text-xs font-semibold">
+              Guests
+              <input type="number" min={1} value={guests}
+                onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))}
+                className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            </label>
+          </div>
+          {checkIn && checkOut && !dated ? (
+            <p className="text-xs text-destructive">Check-out must be after check-in.</p>
+          ) : null}
+
+          <h2 className="text-lg font-extrabold">Rooms</h2>
+          {rooms.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No rooms are available right now.</p>
+          ) : (
+            <ul className="space-y-3">
+              {rooms.map((room) => {
+                const soldOut = room.freeUnits != null && room.freeUnits < 1
+                const tooSmall = room.maxGuests < guests
+                return (
+                  <li key={room.id} className="rounded-2xl border border-border p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-extrabold">{room.name}</p>
+                        {room.description ? <p className="truncate text-xs text-muted-foreground">{room.description}</p> : null}
+                        <p className="mt-1 text-xs text-muted-foreground">Up to {room.maxGuests} guests</p>
+                      </div>
+                      <p className="shrink-0 text-sm font-bold">{formatPeso(room.pricePerNight)}<span className="text-xs font-normal text-muted-foreground"> / night</span></p>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="text-xs text-muted-foreground">
+                        {room.freeUnits == null ? 'Choose dates for availability' : soldOut ? 'Sold out' : `${room.freeUnits} left`}
+                      </span>
+                      <Button size="sm" className="font-bold" disabled={!dated || soldOut || tooSmall}
+                        onClick={() => setBooking(room)}>
+                        {tooSmall ? 'Too many guests' : 'Book'}
+                      </Button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+      </main>
+
+      {booking ? (
+        <BookStaySheet
+          open
+          onClose={() => setBooking(null)}
+          property={property}
+          room={booking}
+          checkIn={checkIn}
+          checkOut={checkOut}
+          guests={guests}
+        />
+      ) : null}
+    </>
+  )
+}
