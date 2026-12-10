@@ -6,6 +6,7 @@ import type {
   AdminCatalogPartnerSearchParams,
   AdminGigSearchParams,
   AdminReportSearchParams,
+  AdminStaySearchParams,
   AdminUserSearchParams,
   TodaSearchParams,
   TricycleDriverSearchParams,
@@ -76,6 +77,26 @@ export function useAdminUserGigsterServices(userId: number | null) {
   const enabled = useAdminEnabled()
   const key = enabled && userId !== null ? `/admin/users/${userId}/gigster-services` : null
   return useSWR(key, () => api.admin.userGigsterServices(userId!), {
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useAdminProperties(params: AdminCatalogPartnerSearchParams) {
+  const enabled = useAdminEnabled()
+  const key = enabled ? ['/admin/properties', params] : null
+  return useSWR(key, () => api.admin.properties(params), {
+    keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useAdminStays(params: AdminStaySearchParams) {
+  const enabled = useAdminEnabled()
+  const key = enabled ? ['/admin/stays', params] : null
+  return useSWR(key, () => api.admin.stays(params), {
+    keepPreviousData: true,
     refreshInterval: adminRefreshInterval,
     revalidateOnFocus: true,
   })

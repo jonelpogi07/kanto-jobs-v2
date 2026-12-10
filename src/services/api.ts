@@ -5,6 +5,22 @@ import type {
   AdminApplicationSearchParams,
   AdminCatalogPartnerDTO,
   AdminCatalogPartnerSearchParams,
+  AdminStayDTO,
+  AdminStaySearchParams,
+  CancelStayRequest,
+  CreatePropertyRequest,
+  CreateReviewRequest,
+  CreateStayRequest,
+  PropertyBookingDTO,
+  PropertyDTO,
+  PropertySearchParams,
+  RoomBlockDTO,
+  RoomBlockRequest,
+  RoomTypeDTO,
+  RoomTypeRequest,
+  StayBookingDTO,
+  StayStatus,
+  UpdatePropertyRequest,
   AdminGigDTO,
   AdminGigSearchParams,
   AdminOverviewDTO,
@@ -265,6 +281,38 @@ const springBootApi: KantoApi = {
     setPackageActive: (id: number, packageId: number, isActive: boolean) =>
       data(http.put<ServicePackageDTO>(`/service-providers/${id}/packages/${packageId}/active`, { isActive })),
   },
+  properties: {
+    search: (params: PropertySearchParams) => data(http.get<Page<PropertyDTO>>('/properties', { params })),
+    getById: (id: number, dates?: { checkIn?: string; checkOut?: string }) =>
+      data(http.get<PropertyDTO>(`/properties/${id}`, { params: dates })),
+    mine: () => data(http.get<PropertyDTO[]>('/properties/mine')),
+    create: (req: CreatePropertyRequest) => data(http.post<PropertyDTO>('/properties', req)),
+    update: (id: number, req: UpdatePropertyRequest) => data(http.put<PropertyDTO>(`/properties/${id}`, req)),
+    remove: (id: number) => data(http.delete<void>(`/properties/${id}`)),
+    addRoom: (id: number, req: RoomTypeRequest) => data(http.post<RoomTypeDTO>(`/properties/${id}/rooms`, req)),
+    updateRoom: (id: number, roomId: number, req: RoomTypeRequest) =>
+      data(http.put<RoomTypeDTO>(`/properties/${id}/rooms/${roomId}`, req)),
+    removeRoom: (id: number, roomId: number) => data(http.delete<void>(`/properties/${id}/rooms/${roomId}`)),
+    blocks: (id: number, roomId: number) =>
+      data(http.get<RoomBlockDTO[]>(`/properties/${id}/rooms/${roomId}/blocks`)),
+    addBlock: (id: number, roomId: number, req: RoomBlockRequest) =>
+      data(http.post<RoomBlockDTO>(`/properties/${id}/rooms/${roomId}/blocks`, req)),
+    removeBlock: (id: number, roomId: number, blockId: number) =>
+      data(http.delete<void>(`/properties/${id}/rooms/${roomId}/blocks/${blockId}`)),
+    bookings: (id: number, status?: StayStatus) =>
+      data(http.get<PropertyBookingDTO[]>(`/properties/${id}/bookings`, { params: { status } })),
+  },
+  stays: {
+    book: (req: CreateStayRequest) => data(http.post<StayBookingDTO>('/stays', req)),
+    mine: (params?: { role?: 'guest' | 'owner'; status?: StayStatus }) =>
+      data(http.get<StayBookingDTO[]>('/stays/mine', { params })),
+    getById: (id: number) => data(http.get<StayBookingDTO>(`/stays/${id}`)),
+    cancel: (id: number, req?: CancelStayRequest) => data(http.post<StayBookingDTO>(`/stays/${id}/cancel`, req ?? {})),
+    checkIn: (id: number) => data(http.post<StayBookingDTO>(`/stays/${id}/check-in`)),
+    complete: (id: number) => data(http.post<StayBookingDTO>(`/stays/${id}/complete`)),
+    noShow: (id: number) => data(http.post<StayBookingDTO>(`/stays/${id}/no-show`)),
+    review: (id: number, req: CreateReviewRequest) => data(http.post<ReviewDTO>(`/stays/${id}/reviews`, req)),
+  },
   topups: {
     create: (req: CreateGigcoinTopupRequest) =>
       data(http.post<GigcoinTopupRequestDTO>('/topups', req)),
@@ -327,6 +375,15 @@ const springBootApi: KantoApi = {
     serviceProvider: (id: number) => data(http.get<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}`)),
     moderateServiceProvider: (id: number, req: UpdateAdminCatalogModerationRequest) =>
       data(http.patch<AdminCatalogPartnerDTO>(`/admin/service-providers/${id}/moderation`, req)),
+    properties: (params: AdminCatalogPartnerSearchParams) =>
+      data(http.get<Page<AdminCatalogPartnerDTO>>('/admin/properties', { params })),
+    property: (id: number) => data(http.get<AdminCatalogPartnerDTO>(`/admin/properties/${id}`)),
+    moderateProperty: (id: number, req: UpdateAdminCatalogModerationRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/properties/${id}/moderation`, req)),
+    updatePropertyCompletionDeduction: (id: number, req: UpdateCompletionDeductionRequest) =>
+      data(http.patch<AdminCatalogPartnerDTO>(`/admin/properties/${id}/completion-deduction`, req)),
+    stays: (params: AdminStaySearchParams) =>
+      data(http.get<Page<AdminStayDTO>>('/admin/stays', { params })),
     setUserStatus: (id, enabled) =>
       data(http.patch<AdminUserDTO>(`/admin/users/${id}/status`, { enabled })),
     adjustGigCoins: (id, req: AdjustGigCoinsRequest) =>

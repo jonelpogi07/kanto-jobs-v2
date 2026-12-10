@@ -10,6 +10,8 @@ import type {
   Page,
   ChatMessageDTO,
   JobSearchParams,
+  PropertySearchParams,
+  StayStatus,
   SearchNearbyGigstersRequest,
   TricycleDriverStatus,
   TricycleFeedParams,
@@ -124,6 +126,41 @@ export function useMyServiceProvider() {
     revalidateOnFocus: false,
     dedupingInterval: 30_000,
   })
+}
+
+export function useProperties(params: PropertySearchParams | null, options: { keepPreviousData?: boolean } = {}) {
+  return useSWR(params ? ['/properties', params] : null, () => api.properties.search(params!), {
+    keepPreviousData: options.keepPreviousData ?? true,
+    dedupingInterval: BROWSE_FRESH_FOR,
+  })
+}
+
+export function useProperty(id: number | null, dates?: { checkIn?: string; checkOut?: string }) {
+  return useSWR(
+    id != null && Number.isFinite(id) ? ['/properties/:id', id, dates ?? null] : null,
+    () => api.properties.getById(id!, dates),
+  )
+}
+
+export function useMyProperties() {
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/properties/mine' : null
+  return useSWR(key, () => api.properties.mine(), {
+    revalidateOnFocus: false,
+    dedupingInterval: 30_000,
+  })
+}
+
+export function useMyStays(params: { role?: 'guest' | 'owner'; status?: StayStatus } = {}) {
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? ['/stays/mine', params] : null
+  return useSWR(key, () => api.stays.mine(params), {
+    revalidateOnFocus: true,
+  })
+}
+
+export function useStay(id: number | null) {
+  return useSWR(id != null && Number.isFinite(id) ? ['/stays/:id', id] : null, () => api.stays.getById(id!))
 }
 
 export function useMyGigsterServices() {

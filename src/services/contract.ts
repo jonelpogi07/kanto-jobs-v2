@@ -10,6 +10,21 @@ import type {
   AdminGigDTO,
   AdminGigSearchParams,
   AdminOverviewDTO,
+  AdminStayDTO,
+  AdminStaySearchParams,
+  CancelStayRequest,
+  CreatePropertyRequest,
+  CreateStayRequest,
+  PropertyBookingDTO,
+  PropertyDTO,
+  PropertySearchParams,
+  RoomBlockDTO,
+  RoomBlockRequest,
+  RoomTypeDTO,
+  RoomTypeRequest,
+  StayBookingDTO,
+  StayStatus,
+  UpdatePropertyRequest,
   AdminReportDTO,
   AdminReportSearchParams,
   AdminTopupRequestDTO,
@@ -202,6 +217,53 @@ export interface KantoApi {
     removePackage(id: number, packageId: number): Promise<void>
     setPackageActive(id: number, packageId: number, isActive: boolean): Promise<ServicePackageDTO>
   }
+  properties: {
+    /** GET /properties?q=&type=&city=&barangay=&checkIn=&checkOut=&guests= */
+    search(params: PropertySearchParams): Promise<Page<PropertyDTO>>
+    /** GET /properties/{id}?checkIn=&checkOut= */
+    getById(id: number, dates?: { checkIn?: string; checkOut?: string }): Promise<PropertyDTO>
+    /** GET /properties/mine */
+    mine(): Promise<PropertyDTO[]>
+    /** POST /properties */
+    create(req: CreatePropertyRequest): Promise<PropertyDTO>
+    /** PUT /properties/{id} */
+    update(id: number, req: UpdatePropertyRequest): Promise<PropertyDTO>
+    /** DELETE /properties/{id} */
+    remove(id: number): Promise<void>
+    /** POST /properties/{id}/rooms */
+    addRoom(id: number, req: RoomTypeRequest): Promise<RoomTypeDTO>
+    /** PUT /properties/{id}/rooms/{roomId} */
+    updateRoom(id: number, roomId: number, req: RoomTypeRequest): Promise<RoomTypeDTO>
+    /** DELETE /properties/{id}/rooms/{roomId} */
+    removeRoom(id: number, roomId: number): Promise<void>
+    /** GET /properties/{id}/rooms/{roomId}/blocks */
+    blocks(id: number, roomId: number): Promise<RoomBlockDTO[]>
+    /** POST /properties/{id}/rooms/{roomId}/blocks */
+    addBlock(id: number, roomId: number, req: RoomBlockRequest): Promise<RoomBlockDTO>
+    /** DELETE /properties/{id}/rooms/{roomId}/blocks/{blockId} */
+    removeBlock(id: number, roomId: number, blockId: number): Promise<void>
+    /** GET /properties/{id}/bookings?status= */
+    bookings(id: number, status?: StayStatus): Promise<PropertyBookingDTO[]>
+  }
+  /** Instant-confirm stay bookings, paid at the property. */
+  stays: {
+    /** POST /stays */
+    book(req: CreateStayRequest): Promise<StayBookingDTO>
+    /** GET /stays/mine?role=guest|owner&status= */
+    mine(params?: { role?: 'guest' | 'owner'; status?: StayStatus }): Promise<StayBookingDTO[]>
+    /** GET /stays/{id} */
+    getById(id: number): Promise<StayBookingDTO>
+    /** POST /stays/{id}/cancel */
+    cancel(id: number, req?: CancelStayRequest): Promise<StayBookingDTO>
+    /** POST /stays/{id}/check-in */
+    checkIn(id: number): Promise<StayBookingDTO>
+    /** POST /stays/{id}/complete */
+    complete(id: number): Promise<StayBookingDTO>
+    /** POST /stays/{id}/no-show */
+    noShow(id: number): Promise<StayBookingDTO>
+    /** POST /stays/{id}/reviews */
+    review(id: number, req: CreateReviewRequest): Promise<ReviewDTO>
+  }
   /** POST /api/v1/topups  (authenticated user) */
   topups: {
     /** POST /api/v1/topups — creates a PENDING GCash top-up request. */
@@ -284,6 +346,16 @@ export interface KantoApi {
     serviceProvider(id: number): Promise<AdminCatalogPartnerDTO>
     /** PATCH /admin/service-providers/{id}/moderation */
     moderateServiceProvider(id: number, req: UpdateAdminCatalogModerationRequest): Promise<AdminCatalogPartnerDTO>
+    /** GET /admin/properties */
+    properties(params: AdminCatalogPartnerSearchParams): Promise<Page<AdminCatalogPartnerDTO>>
+    /** GET /admin/properties/{id} */
+    property(id: number): Promise<AdminCatalogPartnerDTO>
+    /** PATCH /admin/properties/{id}/moderation — deactivating cancels upcoming confirmed stays. */
+    moderateProperty(id: number, req: UpdateAdminCatalogModerationRequest): Promise<AdminCatalogPartnerDTO>
+    /** PATCH /admin/properties/{id}/completion-deduction */
+    updatePropertyCompletionDeduction(id: number, req: UpdateCompletionDeductionRequest): Promise<AdminCatalogPartnerDTO>
+    /** GET /admin/stays */
+    stays(params: AdminStaySearchParams): Promise<Page<AdminStayDTO>>
     /** PATCH /admin/users/{id}/status */
     setUserStatus(id: number, enabled: boolean): Promise<AdminUserDTO>
     /** POST /admin/users/{id}/gigcoins */

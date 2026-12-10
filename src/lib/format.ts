@@ -8,7 +8,9 @@ import type {
   PaymentMethod,
   GigsterRateType,
   MerchantCategory,
+  PropertyType,
   ServiceCategory,
+  StayStatus,
 } from '@/types'
 import {
   formatManilaDateTime,
@@ -95,6 +97,22 @@ export const RATE_TYPE_VIEW_LABELS: Record<GigsterRateType, string> = {
 export function formatMemberSince(iso?: string | null) {
   if (!iso) return ''
   return formatManilaDateTime(iso, { month: 'short', year: 'numeric' })
+}
+
+export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
+  APARTMENT: 'Apartment',
+  HOTEL: 'Hotel',
+  RESORT: 'Resort',
+}
+
+export const PROPERTY_TYPES = Object.keys(PROPERTY_TYPE_LABELS) as PropertyType[]
+
+export const STAY_STATUS_LABELS: Record<StayStatus, string> = {
+  CONFIRMED: 'Confirmed',
+  CHECKED_IN: 'Checked in',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+  NO_SHOW: 'No-show',
 }
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
@@ -195,6 +213,15 @@ export function formatDayLabel(iso: string) {
   const yesterday = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day) - 24 * 60 * 60 * 1000)
   if (dateKey === manilaDateKey(yesterday)) return 'Yesterday'
   return formatManilaDateTime(date, { weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+/** "3 nights" / "1 night" from two ISO dates (checkOut is exclusive). */
+export function formatNights(checkIn: string, checkOut: string) {
+  const start = new Date(`${checkIn}T00:00:00Z`).getTime()
+  const end = new Date(`${checkOut}T00:00:00Z`).getTime()
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return ''
+  const nights = Math.max(0, Math.round((end - start) / 86_400_000))
+  return `${nights} ${nights === 1 ? 'night' : 'nights'}`
 }
 
 /** Normalizes PH mobile numbers to +63 E.164 for tel:/sms:/viber: links. */

@@ -358,6 +358,189 @@ export interface ServiceProviderDTO {
   packages: ServicePackageDTO[]
 }
 
+export type PropertyType = 'APARTMENT' | 'HOTEL' | 'RESORT'
+export type StayStatus = 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW'
+
+export interface PropertySearchParams {
+  q?: string
+  type?: PropertyType
+  city?: string
+  barangay?: string
+  /** ISO dates; both are needed to filter by availability. checkOut is exclusive. */
+  checkIn?: string
+  checkOut?: string
+  guests?: number
+  page?: number
+  size?: number
+}
+
+export interface RoomTypeDTO {
+  id: number
+  name: string
+  description: string | null
+  photos: string[]
+  pricePerNight: number
+  maxGuests: number
+  unitCount: number
+  isActive: boolean
+  /** Free rooms for the requested dates; null when no dates were sent. */
+  freeUnits: number | null
+}
+
+export interface PropertyDTO {
+  id: number
+  ownerId: number
+  ownerName: string
+  name: string
+  type: PropertyType
+  description: string | null
+  thumbnailImage: string | null
+  photos: string[]
+  barangay: string
+  city: string
+  lat: number | null
+  lng: number | null
+  checkInTime: string | null
+  checkOutTime: string | null
+  isVerified: boolean
+  isActive: boolean
+  ratingAverage: number
+  ratingCount: number
+  /** Cheapest active room price per night; null when no active room. */
+  fromPrice: number | null
+  rooms: RoomTypeDTO[]
+}
+
+export interface CreatePropertyRequest {
+  name: string
+  type: PropertyType
+  description?: string | null
+  thumbnailImage?: string | null
+  photos?: string[]
+  barangay: string
+  city: string
+  lat?: number | null
+  lng?: number | null
+  checkInTime?: string | null
+  checkOutTime?: string | null
+}
+
+export type UpdatePropertyRequest = CreatePropertyRequest & { isActive?: boolean }
+
+export interface RoomTypeRequest {
+  name: string
+  description?: string | null
+  photos?: string[]
+  pricePerNight: number
+  maxGuests: number
+  unitCount: number
+  isActive?: boolean
+}
+
+export interface RoomBlockDTO {
+  id: number
+  roomTypeId: number
+  startDate: string
+  endDate: string
+  units: number
+  note: string | null
+}
+
+export interface RoomBlockRequest {
+  startDate: string
+  endDate: string
+  units: number
+  note?: string | null
+}
+
+export interface CreateStayRequest {
+  roomTypeId: number
+  checkIn: string
+  checkOut: string
+  quantity: number
+  guests: number
+  paymentMethod: PaymentMethod
+}
+
+export interface StayBookingDTO {
+  id: number
+  status: StayStatus
+  property: {
+    id: number
+    name: string
+    type: PropertyType
+    thumbnailImage: string | null
+    city: string
+    barangay: string
+    checkInTime: string | null
+    checkOutTime: string | null
+  }
+  roomType: { id: number; name: string }
+  guest: { id: number; fullName: string; avatarUrl: string | null }
+  ownerId: number
+  quantity: number
+  guests: number
+  checkIn: string
+  checkOut: string
+  nights: number
+  totalPrice: number
+  paymentMethod: PaymentMethod
+  cancelReason: string | null
+  cancelledByOwner: boolean
+  threadId: number | null
+  createdAt: string
+}
+
+export interface CancelStayRequest {
+  /** Required when the property owner cancels. */
+  reason?: string
+}
+
+export interface PropertyBookingDTO {
+  id: number
+  roomTypeId: number
+  roomTypeName: string
+  guestId: number
+  guestName: string
+  quantity: number
+  checkIn: string
+  checkOut: string
+  guests: number
+  paymentMethod: PaymentMethod
+  totalPrice: number
+  status: StayStatus
+}
+
+export interface AdminStayDTO {
+  id: number
+  status: StayStatus
+  propertyId: number
+  propertyName: string
+  ownerId: number
+  ownerName: string
+  guestId: number
+  guestName: string
+  roomTypeName: string
+  quantity: number
+  checkIn: string
+  checkOut: string
+  totalPrice: number
+  paymentMethod: PaymentMethod
+  cancelReason: string | null
+  cancelledByOwner: boolean
+  createdAt: string
+}
+
+export interface AdminStaySearchParams {
+  status?: StayStatus
+  propertyId?: number
+  from?: string
+  to?: string
+  q?: string
+  page?: number
+  size?: number
+}
+
 export interface ApplicantDTO extends UserSummaryDTO {
   skills: string[]
   completedGigs?: number
@@ -864,6 +1047,12 @@ export interface AdminOverviewDTO {
   openReportsCount: number
   pendingAppealsCount: number
   topBarangays: BarangayStatsDTO[]
+  totalProperties?: number
+  activeProperties?: number
+  pendingProperties?: number
+  staysByStatus?: Partial<Record<StayStatus, number>>
+  /** Gig Coins charged to owners when stays completed. */
+  stayGigCoinsEarned?: number
 }
 
 /** Admin gigs list item: a gig plus the poster's name/email. */
@@ -1050,6 +1239,8 @@ export interface AdminCatalogPartnerDTO {
   gigCoinsBalance: number
   gigPostCost: number | null
   screeningUnlockCost: number | null
+  /** Properties only: how many upcoming stays the owner cancelled. */
+  ownerCancellationCount?: number | null
 }
 
 export interface UpdateAdminCatalogModerationRequest {
@@ -1065,6 +1256,7 @@ export interface SystemSettingsDTO {
   minGigRate: number
   merchantsEnabled: boolean
   servicesEnabled: boolean
+  propertiesEnabled: boolean
   tricycleEnabled: boolean
   tricycleScreeningUnlockCost: number
   tricycleDispatchMinutes: number
@@ -1090,6 +1282,7 @@ export interface UpdateSystemSettingsRequest {
   minGigRate?: number
   merchantsEnabled?: boolean
   servicesEnabled?: boolean
+  propertiesEnabled?: boolean
   tricycleEnabled?: boolean
   tricycleScreeningUnlockCost?: number
   tricycleDispatchMinutes?: number
