@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
-import { VENUE_COPY, type VenueKind } from '@/lib/venue'
+import { VENUE_COPY, venueReminder, type VenueKind } from '@/lib/venue'
 import type { Pin } from '@/types'
 
 type Source = 'home' | 'custom' | 'none'
 
-/** Where a booking, order or gig happens. Starts at the home pin when the account has one. */
+/**
+ * Where a booking, order or gig happens. `value` undefined means nothing is chosen yet (open gigs);
+ * null means "no fixed place" when allowBlank, otherwise the default source.
+ */
 export function VenuePinField({
   kind,
   homePin,
@@ -14,17 +17,24 @@ export function VenuePinField({
   saveAsHome,
   onSaveAsHomeChange,
   allowBlank = false,
+  hideSaveHome = false,
 }: {
   kind: VenueKind
   homePin: Pin | null
-  value: Pin | null
+  value: Pin | null | undefined
   onChange: (pin: Pin | null) => void
   saveAsHome: boolean
   onSaveAsHomeChange: (on: boolean) => void
   allowBlank?: boolean
+  hideSaveHome?: boolean
 }) {
-  const [source, setSource] = useState<Source>(homePin ? 'home' : allowBlank ? 'none' : 'custom')
-  const [customPin, setCustomPin] = useState<Pin | null>(homePin ? null : value)
+  const sameAsHome = Boolean(value && homePin && value.lat === homePin.lat && value.lng === homePin.lng)
+  const [source, setSource] = useState<Source | null>(() => {
+    if (value === undefined) return null
+    if (value === null) return allowBlank ? 'none' : homePin ? 'home' : 'custom'
+    return sameAsHome ? 'home' : 'custom'
+  })
+  const [customPin, setCustomPin] = useState<Pin | null>(value && !sameAsHome ? value : null)
   const copy = VENUE_COPY[kind]
 
   function choose(next: Source) {
@@ -42,6 +52,9 @@ export function VenuePinField({
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-semibold">{copy.title}</legend>
       <p className="text-xs text-muted-foreground">{copy.help}</p>
+      {source === 'home' && venueReminder(kind, true) ? (
+        <p className="text-xs font-medium text-[var(--accent-ink)]">{venueReminder(kind, true)}</p>
+      ) : null}
       <div className={`grid gap-2 ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
         {options.map((option) => (
           <button
@@ -66,7 +79,7 @@ export function VenuePinField({
           height={160}
         />
       ) : null}
-      {!homePin && value ? <SaveHomePinCheckbox checked={saveAsHome} onChange={onSaveAsHomeChange} /> : null}
+      {!homePin && value && !hideSaveHome ? <SaveHomePinCheckbox checked={saveAsHome} onChange={onSaveAsHomeChange} /> : null}
     </fieldset>
   )
 }

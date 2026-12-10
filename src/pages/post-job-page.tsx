@@ -108,11 +108,11 @@ export function PostJobModalContent() {
   const [images, setImages] = useState<GigImage[]>([])
   const [isNegotiable, setIsNegotiable] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
-  // Optional venue: the poster's home pin by default, another place, or none.
+  // Venue is chosen on purpose (undefined = not chosen yet): the home pin, another place, or none.
   const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
     ? { lat: user.homeLat, lng: user.homeLng }
     : null
-  const [venue, setVenue] = useState<Pin | null>(homePin)
+  const [venue, setVenue] = useState<Pin | null | undefined>(undefined)
   const [saveAsHome, setSaveAsHome] = useState(true)
   const saveHomePin = useSaveHomePin()
   const imagesScrollRef = useRef<HTMLDivElement>(null)
@@ -163,6 +163,7 @@ export function PostJobModalContent() {
   const minDateTimeLocal = `${manilaParts.year}-${pad(manilaParts.month)}-${pad(manilaParts.day)}T${pad(manilaParts.hour)}:${pad(manilaParts.minute)}`
 
   const errors = {
+    venue: venue === undefined ? 'Choose where the work happens, or pick No fixed place.' : null,
     title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
     category: !category ? 'Pick a category.' : null,
     amount: Number.isNaN(amountNum) || amountNum < minGigAmount ? amountRequiredMessage : null,
@@ -313,7 +314,7 @@ export function PostJobModalContent() {
         ? 'Nearby part-timers have been notified.'
         : 'Your gig is live on Explore for part-timers to discover.'
       toast.success('Gig posted', { description: nearbyMessage })
-      await saveHomePin(venue, saveAsHome)
+      await saveHomePin(venue ?? null, saveAsHome)
       await refreshAll()
       closeModal()
       navigate(`/jobs/${job.id}`)
@@ -384,6 +385,7 @@ export function PostJobModalContent() {
     }
     if (currentStep === 'pay-location') {
       const stepErrors = {
+        venue: errors.venue,
         amount: Number.isNaN(amountNum) || amountNum < minGigAmount ? amountRequiredMessage : null,
         payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
         schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
@@ -553,6 +555,7 @@ export function PostJobModalContent() {
             homePin={homePin}
             venue={venue}
             setVenue={setVenue}
+            venueError={showErrors ? errors.venue : null}
             saveAsHome={saveAsHome}
             setSaveAsHome={setSaveAsHome}
             timing={timing}
@@ -1020,6 +1023,7 @@ function StepPayLocation({
   homePin,
   venue,
   setVenue,
+  venueError,
   saveAsHome,
   setSaveAsHome,
   timing,
@@ -1050,8 +1054,9 @@ function StepPayLocation({
   landmark: string
   setLandmark: (v: string) => void
   homePin: Pin | null
-  venue: Pin | null
+  venue: Pin | null | undefined
   setVenue: (v: Pin | null) => void
+  venueError: string | null
   saveAsHome: boolean
   setSaveAsHome: (v: boolean) => void
   timing: JobTiming
@@ -1183,6 +1188,7 @@ function StepPayLocation({
           saveAsHome={saveAsHome}
           onSaveAsHomeChange={setSaveAsHome}
         />
+        {venueError ? <p role="alert" className="text-xs font-medium text-destructive">{venueError}</p> : null}
       </div>
 
       <fieldset className="space-y-2">

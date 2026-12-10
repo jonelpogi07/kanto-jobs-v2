@@ -21,7 +21,8 @@ import { api } from '@/services/api'
 import { manilaDateTimeInputToApi, toManilaDateTimeInput } from '@/lib/date-time'
 import { uploadGigImage } from '@/lib/upload'
 import { useAuth } from '@/lib/auth'
-import type { CompensationType, JobCategory, JobPostDTO, JobTiming, PaymentMethod } from '@/types'
+import { VenuePinField } from '@/components/location/venue-pin-field'
+import type { CompensationType, JobCategory, JobPostDTO, JobTiming, PaymentMethod, Pin } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 
 type GigImage = { id: string; url: string; file?: File }
@@ -33,6 +34,7 @@ export function EditJobPage() {
   const refreshAll = useRefreshAll()
   const { data: systemSettings } = useSystemSettings()
   const { user, isLoading: authLoading } = useAuth()
+  const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null ? { lat: user.homeLat, lng: user.homeLng } : null
 
   const [job, setJob] = useState<JobPostDTO | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -46,6 +48,8 @@ export function EditJobPage() {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
   const [locationKey, setLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
   const [landmark, setLandmark] = useState('')
+  const [venue, setVenue] = useState<Pin | null>(null)
+  const [venueTouched, setVenueTouched] = useState(false)
   const [timing, setTiming] = useState<JobTiming>('URGENT')
   const [scheduledAt, setScheduledAt] = useState('')
   const [duration, setDuration] = useState('')
@@ -73,6 +77,7 @@ export function EditJobPage() {
         setPaymentMethods(j.paymentMethods)
         setLocationKey(`${j.barangay}|${j.city}`)
         setLandmark(j.landmark)
+        setVenue(j.location ? { lat: j.location.lat, lng: j.location.lng, label: j.location.label ?? null } : null)
         setTiming(j.timing)
         setScheduledAt(toManilaDateTimeInput(j.scheduledAt))
         setDuration(j.estimatedDuration ?? '')
@@ -198,6 +203,11 @@ export function EditJobPage() {
         estimatedDuration: duration.trim() || null,
         images: imageUrls,
         isNegotiable,
+        ...(!isTricycle && venueTouched
+          ? venue
+            ? { locationLat: venue.lat, locationLng: venue.lng }
+            : { noVenue: true }
+          : {}),
       })
       toast.success('Gig updated')
       await refreshAll()
@@ -363,6 +373,23 @@ export function EditJobPage() {
                 className="h-11 bg-card"
               />
             </div>
+            {job.applicantCount > 0 ? (
+              <p className="text-xs text-muted-foreground">The exact place can't change once someone has applied.</p>
+            ) : (
+              <VenuePinField
+                kind="gig"
+                allowBlank
+                hideSaveHome
+                homePin={homePin}
+                value={venue}
+                onChange={(pin) => {
+                  setVenue(pin)
+                  setVenueTouched(true)
+                }}
+                saveAsHome={false}
+                onSaveAsHomeChange={() => {}}
+              />
+            )}
           </div> : null}
 
           <fieldset className="flex flex-col gap-2">

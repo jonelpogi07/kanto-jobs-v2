@@ -736,6 +736,10 @@ export interface UpdateJobPostRequest {
   estimatedDuration: string | null
   images: string[]
   isNegotiable?: boolean
+  /** Venue pin, both together. Omit all three to keep the stored place; noVenue clears it. */
+  locationLat?: number
+  locationLng?: number
+  noVenue?: boolean
 }
 
 export interface CreateApplicationRequest {
