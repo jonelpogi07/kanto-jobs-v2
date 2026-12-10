@@ -75,7 +75,7 @@ const chip = 'h-10 rounded-xl border px-3 text-sm font-semibold transition-color
 const chipOn = 'border-primary bg-primary-soft text-[var(--accent-ink)]'
 const chipOff = 'border-border bg-card text-foreground hover:border-foreground/30'
 
-const errorKeys = ['title', 'category', 'amount', 'schedule', 'payment', 'pastDate'] as const
+const errorKeys = ['title', 'category', 'description', 'amount', 'schedule', 'payment', 'pastDate'] as const
 type ErrorKey = typeof errorKeys[number]
 
 type ConfirmationStep = 'idle' | 'searching' | 'confirm' | 'publishing'
@@ -166,6 +166,7 @@ export function PostJobModalContent() {
     venue: venue === undefined ? 'Choose where the work happens, or pick No fixed place.' : null,
     title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
     category: !category ? 'Pick a category.' : null,
+    description: description.trim().length === 0 ? 'Tell people what you need done.' : null,
     amount: Number.isNaN(amountNum) || amountNum < minGigAmount ? amountRequiredMessage : null,
     payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
     schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
@@ -369,6 +370,7 @@ export function PostJobModalContent() {
       const stepErrors = {
         title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
         category: !category ? 'Pick a category.' : null,
+        description: description.trim().length === 0 ? 'Tell people what you need done.' : null,
       }
       const stepHasErrors = Object.values(stepErrors).some(Boolean)
       if (stepHasErrors) {
@@ -471,7 +473,7 @@ export function PostJobModalContent() {
 
   function isStepValid(step: StepId): boolean {
     if (step === 'details') {
-      return title.trim().length >= 5 && Boolean(category)
+      return title.trim().length >= 5 && Boolean(category) && description.trim().length > 0
     }
     if (step === 'pay-location') {
       const amountValid = !Number.isNaN(amountNum) && amountNum >= minGigAmount
@@ -927,7 +929,7 @@ function StepDetails({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="description">Details</Label>
+          <Label htmlFor="description">Details <span className="text-muted-foreground font-normal">(required)</span></Label>
           {isPolishingVoiceText ? (
             <span role="status" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
               <Loader2 className="size-3 animate-spin" aria-hidden="true" />
@@ -946,6 +948,7 @@ function StepDetails({
           className="bg-card"
           disabled={isFormDisabled}
         />
+        {err('description')}
       </div>
 
       <fieldset className="space-y-2">
