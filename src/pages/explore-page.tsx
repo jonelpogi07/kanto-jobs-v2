@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike } from 'lucide-react'
+import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike, BedDouble } from 'lucide-react'
 import { TricycleTab } from '@/components/tricycle/tricycle-tab'
 import {
   DEFAULT_TRICYCLE_FILTERS,
@@ -18,12 +18,12 @@ import { Button } from '@/components/ui/button'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useRefreshFeeds, useBrowseRevalidate, useMerchants, useServiceProviders } from '@/hooks/use-api'
-import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS } from '@/lib/format'
+import { useJobSearch, useMyJobs, useNearbyGigsters, useRefreshAll, useRefreshFeeds, useBrowseRevalidate, useMerchants, useServiceProviders, useProperties } from '@/hooks/use-api'
+import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS, PROPERTY_TYPES, PROPERTY_TYPE_LABELS } from '@/lib/format'
 import { cn, initials } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
-import type { JobCategory, ApplicationDTO, JobPostDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory } from '@/types'
+import type { JobCategory, ApplicationDTO, JobPostDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory, PropertyType } from '@/types'
 import { UrgencyBadge } from '@/components/badges'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { MerchantCard } from '@/components/merchant/merchant-card'
@@ -32,6 +32,8 @@ import { ServiceCard } from '@/components/service/service-card'
 import { GigsterCard } from '@/components/gigster/gigster-card'
 import { GigsterDetailSheet } from '@/components/gigster/gigster-detail-sheet'
 import { ServiceCardSkeleton } from '@/components/service/service-card-skeleton'
+import { PropertyCard } from '@/components/property/property-card'
+import { PropertyCardSkeleton } from '@/components/property/property-card-skeleton'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { FeatureTutorialModal, VOICE_SEARCH_TUTORIAL_STEPS } from '@/components/feature-tutorial-modal'
 import { MicPermissionDialog } from '@/components/mic-permission-dialog'
@@ -112,7 +114,7 @@ function normalizeVoiceSearchQuery(results: VoiceSearchResultsLike) {
     .slice(0, 500)
 }
 
-const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'tricycle', 'gigsters', 'merchant', 'services']
+const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'tricycle', 'gigsters', 'merchant', 'services', 'properties']
 // Survive Explore unmounting (opening a detail page), so coming back restores the tab and its scroll.
 let lastExploreTab: ExploreTab = 'gigs'
 const savedTabScrollTops: Partial<Record<ExploreTab, number>> = {}
@@ -400,13 +402,15 @@ export function ExplorePage() {
     if (tab === 'merchant' && systemSettings?.merchantsEnabled === false) selectExploreTab('gigs')
     if (tab === 'services' && systemSettings?.servicesEnabled === false) selectExploreTab('gigs')
     if (tab === 'tricycle' && systemSettings?.tricycleEnabled === false) selectExploreTab('gigs')
-  }, [selectExploreTab, tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled, systemSettings?.tricycleEnabled])
+    if (tab === 'properties' && systemSettings?.propertiesEnabled === false) selectExploreTab('gigs')
+  }, [selectExploreTab, tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled, systemSettings?.tricycleEnabled, systemSettings?.propertiesEnabled])
   const [queries, setQueries] = useState<Record<ExploreTab, string>>({
     gigs: '',
     tricycle: '',
     gigsters: '',
     merchant: '',
     services: '',
+    properties: '',
   })
   const [searchInputs, setSearchInputs] = useState<Record<ExploreTab, string>>({
     gigs: '',
@@ -414,6 +418,7 @@ export function ExplorePage() {
     gigsters: '',
     merchant: '',
     services: '',
+    properties: '',
   })
   const query = searchInputs[tab]
   const deferredQuery = useDeferredValue(queries[tab])
@@ -445,6 +450,10 @@ export function ExplorePage() {
   const [tricycleFilters, setTricycleFilters] = useState<TricycleFilters>(DEFAULT_TRICYCLE_FILTERS)
   const [merchantCategory, setMerchantCategory] = useState<MerchantCategory[] | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
+  const [propertyType, setPropertyType] = useState<PropertyType | undefined>()
+  const [stayCheckIn, setStayCheckIn] = useState('')
+  const [stayCheckOut, setStayCheckOut] = useState('')
+  const [stayGuests, setStayGuests] = useState(1)
   const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
   const [gigLocation, setGigLocation] = useState<LocationOption | null>(null)
   const [gigsterLocation, setGigsterLocation] = useState<LocationOption | null>(null)
@@ -734,6 +743,21 @@ export function ExplorePage() {
     error: serviceFallbackError,
   } = useServiceProviders(serviceFallbackParams, { keepPreviousData: false })
 
+  const propertySearchParams = tab === 'properties' ? {
+      q: searchQuery,
+      type: propertyType,
+      checkIn: stayCheckIn || undefined,
+      checkOut: stayCheckOut || undefined,
+      guests: stayGuests > 1 ? stayGuests : undefined,
+      size: 50,
+    } : null
+  const {
+    data: propertyData,
+    isLoading: propertiesLoading,
+    error: propertiesError,
+  } = useProperties(propertySearchParams, { keepPreviousData: false })
+  const propertyResults = propertyData?.content ?? []
+
   const gigsters = nearbyData?.gigsters ?? []
   const merchantSearchResults = useMemo(() => filterAndRankSearchResults(
     mergeSearchResults(merchantData?.content ?? [], merchantCandidateData?.content ?? []),
@@ -852,12 +876,14 @@ setAppsByGig(map)
     tab === 'gigs' ? hasMatches(jobSearchResults.mode, jobs.length) :
     tab === 'gigsters' ? hasMatches(gigsterSearchResults.mode, gigsterSearchResults.items.length) :
     tab === 'merchant' ? hasMatches(merchantSearchResults.mode, merchants.length) :
-    tab === 'services' ? hasMatches(providerSearchResults.mode, providers.length) : 0
+    tab === 'services' ? hasMatches(providerSearchResults.mode, providers.length) :
+    tab === 'properties' ? propertyResults.length : 0
   const currentTabLoading =
     tab === 'gigs' ? gigsLoading :
     tab === 'gigsters' ? Boolean(gigstersLoading) :
     tab === 'merchant' ? merchantsLoading :
-    tab === 'services' ? servicesLoading : false
+    tab === 'services' ? servicesLoading :
+    tab === 'properties' ? propertiesLoading : false
   useEffect(() => {
     if (!pendingTabIntent) return
     if (pendingTabIntent.sourceTab !== tab) {
@@ -869,7 +895,8 @@ setAppsByGig(map)
     const enabledTabs = EXPLORE_TAB_ORDER.filter((id) =>
       (id !== 'merchant' || merchantsEnabled !== false) &&
       (id !== 'services' || servicesEnabled !== false) &&
-      (id !== 'tricycle' || tricycleEnabled !== false))
+      (id !== 'tricycle' || tricycleEnabled !== false) &&
+      (id !== 'properties' || systemSettings?.propertiesEnabled !== false))
     const nextTab = resolveSearchTab(tab, pendingTabIntent.intent, currentTabMatchCount, pendingTabIntent.query, enabledTabs)
     setPendingTabIntent(null)
     if (nextTab === tab) return
@@ -878,7 +905,7 @@ setAppsByGig(map)
     setSearchInputs((current) => ({ ...current, [tab]: '', [nextTab]: term }))
     selectExploreTab(nextTab)
   }, [pendingTabIntent, tab, deferredQuery, queries, currentTabLoading, currentTabMatchCount, selectExploreTab,
-    merchantsEnabled, servicesEnabled, tricycleEnabled])
+    merchantsEnabled, servicesEnabled, tricycleEnabled, systemSettings?.propertiesEnabled])
 
   const GLOBAL_MEAN_RATING = gigsters.length
     ? gigsters.reduce((s, g) => s + g.ratingAverage, 0) / gigsters.length
@@ -922,10 +949,12 @@ setAppsByGig(map)
     { id: 'gigsters', label: 'Gigsters', Icon: Users },
     { id: 'merchant', label: 'Merchant', Icon: Store },
     { id: 'services', label: 'Services', Icon: Wrench },
+    { id: 'properties', label: 'Properties', Icon: BedDouble },
   ] satisfies { id: ExploreTab; label: string; Icon: typeof Briefcase }[]).filter(({ id }) =>
     (id !== 'merchant' || systemSettings?.merchantsEnabled !== false) &&
     (id !== 'services' || systemSettings?.servicesEnabled !== false) &&
-    (id !== 'tricycle' || systemSettings?.tricycleEnabled !== false),
+    (id !== 'tricycle' || systemSettings?.tricycleEnabled !== false) &&
+    (id !== 'properties' || systemSettings?.propertiesEnabled !== false),
   )
 
   async function handleInvite(gigId: number) {
@@ -1300,7 +1329,7 @@ setAppsByGig(map)
             <FilterButton
               filters={filters}
               onChange={setFilters}
-              mode={tab === 'merchant' || tab === 'services' ? 'catalog' : tab}
+              mode={tab === 'merchant' || tab === 'services' || tab === 'properties' ? 'catalog' : tab}
               location={
                 tab === 'gigsters' ? activeGigsterLocation :
                 tab === 'merchant' ? activeMerchantLocation :
@@ -1348,6 +1377,42 @@ setAppsByGig(map)
             categories={SERVICE_CATEGORIES}
             onChange={(value) => setServiceCategory(Array.isArray(value) ? value[0] : value)}
           />
+        ) : tab === 'properties' ? (
+          <div className="flex flex-col gap-2">
+            <CatalogCategoryPills
+              value={propertyType}
+              labels={PROPERTY_TYPE_LABELS}
+              categories={PROPERTY_TYPES}
+              onChange={(value) => setPropertyType(Array.isArray(value) ? value[0] : value)}
+            />
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                aria-label="Check-in date"
+                value={stayCheckIn}
+                onChange={(e) => setStayCheckIn(e.target.value)}
+                className="h-9 min-w-0 flex-1 rounded-full border border-border bg-card px-3 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <input
+                type="date"
+                aria-label="Check-out date"
+                value={stayCheckOut}
+                onChange={(e) => setStayCheckOut(e.target.value)}
+                className="h-9 min-w-0 flex-1 rounded-full border border-border bg-card px-3 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <label className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2 text-xs font-semibold">
+                <span className="sr-only">Guests</span>
+                <input
+                  type="number"
+                  min={1}
+                  aria-label="Guests"
+                  value={stayGuests}
+                  onChange={(e) => setStayGuests(Math.max(1, Number(e.target.value) || 1))}
+                  className="h-9 w-10 bg-transparent text-center outline-none"
+                />
+              </label>
+            </div>
+          </div>
         ) : tab === 'tricycle' ? (
           <TricycleHeaderRow view={tricycleView} onViewChange={setTricycleView} mode={tricycleMode} onModeChange={setTricycleMode} />
         ) : null}
@@ -1574,6 +1639,38 @@ setAppsByGig(map)
             <ul className="flex flex-col gap-3 pb-4">
               {merchants.map((merchant) => (
                 <li key={merchant.id}><MerchantCard merchant={merchant} /></li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : tab === 'properties' ? (
+        <section aria-labelledby="properties-heading" className="flex flex-col gap-3 px-4 pt-4">
+          <h2 id="properties-heading" className="text-base font-extrabold">
+            {propertiesLoading ? 'Finding stays...' : `${propertyResults.length} places to stay`}
+          </h2>
+          {propertiesError && (
+            <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+              {propertiesError.message}
+            </p>
+          )}
+          {propertiesLoading ? (
+            <>
+              <PropertyCardSkeleton />
+              <PropertyCardSkeleton />
+              <PropertyCardSkeleton />
+            </>
+          ) : propertyResults.length === 0 ? (
+            propertiesError ? null : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+              <BedDouble className="size-8 text-muted-foreground" aria-hidden="true" />
+              <p className="font-semibold">No places to stay match yet</p>
+              <p className="text-sm text-muted-foreground">Try another type or different dates.</p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-3 pb-4">
+              {propertyResults.map((property) => (
+                <li key={property.id}>
+                  <PropertyCard property={property} dates={{ checkIn: stayCheckIn, checkOut: stayCheckOut }} />
+                </li>
               ))}
             </ul>
           )}

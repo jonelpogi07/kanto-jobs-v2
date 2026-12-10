@@ -1,9 +1,10 @@
-export type ExploreTab = 'gigs' | 'tricycle' | 'gigsters' | 'merchant' | 'services'
+export type ExploreTab = 'gigs' | 'tricycle' | 'gigsters' | 'merchant' | 'services' | 'properties'
 
 export const EXPLORE_TAB_KEYWORDS: Record<ExploreTab, readonly string[]> = {
   merchant: ['merchant', 'merchants', 'store', 'stores', 'shop', 'shops', 'tindahan', 'kainan', 'cafe', 'kapehan', 'bakery', 'resto', 'restaurant', 'stall', 'seller'],
   gigsters: ['gigster', 'gigsters', 'helper', 'helpers', 'worker', 'workers', 'freelancer', 'gig worker', 'gig workers', 'maglilinis', 'magluluto'],
   services: ['service', 'services', 'serbisyo', 'repair', 'cleaning', 'tutor', 'tutoring', 'plumbing', 'aircon', 'electrical', 'pa-ayos', 'pa-linis'],
+  properties: ['property', 'properties', 'hotel', 'resort', 'apartment', 'stay', 'stays', 'tuluyan', 'pahingahan'],
   tricycle: ['tricycle', 'trike', 'pasakay', 'sakay', 'hatid', 'padeliver', 'pabili', 'padala', 'delivery', 'errand', 'errands'],
   gigs: ['gig', 'gigs', 'job', 'jobs', 'raket', 'task', 'tasks'],
 }
@@ -46,6 +47,7 @@ export const TAB_NAME_KEYWORDS: readonly string[] = [
   'merchant', 'merchants', 'store', 'stores', 'shop', 'shops',
   'gigster', 'gigsters', 'service', 'services', 'serbisyo',
   'tricycle', 'trike', 'gig', 'gigs', 'job', 'jobs',
+  'property', 'properties', 'hotel', 'resort', 'apartment', 'stay', 'stays',
 ]
 
 /** The search text to carry to the intent's tab: lead-ins removed, and the keyword too when it only names a tab. */
