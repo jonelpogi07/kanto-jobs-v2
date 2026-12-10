@@ -13,3 +13,14 @@ export function distanceMeters(a: Point, b: Point): number {
     Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2
   return 2 * 6371000 * Math.asin(Math.sqrt(h))
 }
+
+/** Straight-line km between two pins, rounded to 0.1; null when either pin is missing. */
+export function kmBetween(a: Point | null, b: Point | null): number | null {
+  if (!a || !b) return null
+  return Math.round(distanceMeters(a, b) / 100) / 10
+}
+
+/** "1.1 km away"; "Under 0.1 km away" when the rounded distance is zero. */
+export function distanceLabel(km: number): string {
+  return km < 0.1 ? 'Under 0.1 km away' : `${km.toFixed(1)} km away`
+}

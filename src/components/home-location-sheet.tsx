@@ -6,6 +6,7 @@ import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
 import { Button } from '@/components/ui/button'
 import { ME_KEY } from '@/lib/auth'
+import { useRefreshAll } from '@/hooks/use-api'
 import { tokenStorage } from '@/services/token'
 import { api } from '@/services/api'
 import type { Pin } from '@/types'
@@ -20,6 +21,7 @@ export function openHomePinSheet() {
 /** Home pin for pabili, pasakay and padeliver. Opens only when asked. */
 export function HomeLocationSheet() {
   const { mutate } = useSWRConfig()
+  const refreshAll = useRefreshAll()
   const [open, setOpen] = useState(false)
   const [pin, setPin] = useState<Pin | null>(null)
   const [saving, setSaving] = useState(false)
@@ -38,6 +40,7 @@ export function HomeLocationSheet() {
     try {
       await api.users.updateMyLocation({ lat: pin.lat, lng: pin.lng })
       await mutate([ME_KEY, tokenStorage.get()])
+      await refreshAll() // service distances are measured on the server
       toast.success('Home location saved')
       setOpen(false)
     } catch (error) {

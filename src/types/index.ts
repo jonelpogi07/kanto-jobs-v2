@@ -332,6 +332,8 @@ export interface GigsterServiceRequest {
 }
 
 export interface ServiceProviderDTO {
+  /** Straight-line km from the caller's home pin; the provider's own pin is never sent. */
+  distanceKm?: number | null
   id: number
   ownerId: number
   name: string

@@ -3,6 +3,7 @@ import { MapPin, Store } from 'lucide-react'
 import type { MerchantDTO } from '@/types'
 import { MERCHANT_CATEGORY_LABELS } from '@/lib/format'
 import { RatingInline } from '@/components/rating'
+import { DistanceLine } from '@/components/location/distance-line'
 import { cn } from '@/lib/utils'
 
 export function MerchantCard({ merchant }: { merchant: MerchantDTO }) {
@@ -37,6 +38,7 @@ export function MerchantCard({ merchant }: { merchant: MerchantDTO }) {
           </span>
           <span className="shrink-0">{merchant.prepTimeMin}–{merchant.prepTimeMax} min</span>
         </div>
+        <DistanceLine target={merchant.lat != null && merchant.lng != null ? { lat: merchant.lat, lng: merchant.lng } : null} />
         <div className="flex items-center justify-between text-xs">
           <span className={cn('font-bold', merchant.isOpen ? 'text-success-ink' : 'text-muted-foreground')}>
             {merchant.isOpen ? 'OPEN' : 'CLOSED'}
