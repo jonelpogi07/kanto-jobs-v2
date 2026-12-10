@@ -19,6 +19,7 @@ import {
   Check,
   Store,
   Wrench,
+  BedDouble,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSWRConfig } from 'swr'
@@ -195,6 +196,13 @@ function ProfileContent() {
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">{serviceProvider ? 'Manage service profile' : 'Offer home services'}</span>
               <span className="block truncate text-xs text-muted-foreground">{serviceProvider?.name ?? 'Create a professional profile and service packages.'}</span>
+            </span>
+          </Link>
+          <Link to="/property-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+            <BedDouble className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">List your property</span>
+              <span className="block truncate text-xs text-muted-foreground">Apartments, hotels and resorts guests can book.</span>
             </span>
           </Link>
           <Link to="/tricycle-driver" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">

@@ -15,6 +15,7 @@ import { ProfilePage } from '@/pages/profile-page'
 import { TopUpPage } from '@/pages/top-up-page'
 import { ServiceDetailPage } from '@/pages/service-detail-page'
 import { PropertyDetailPage } from '@/pages/property-detail-page'
+import { PropertyDashboardPage } from '@/pages/property-dashboard-page'
 import { ServiceDashboardPage } from '@/pages/service-dashboard-page'
 import { TricycleDriverPage } from '@/pages/tricycle-driver-page'
 import { TodaDashboardPage } from '@/pages/toda-dashboard-page'
@@ -57,6 +58,16 @@ const router = createBrowserRouter([
           <RequireAuth title="Log in to manage your service profile">
             <NonAdminOnly>
               <ServiceDashboardPage />
+            </NonAdminOnly>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/property-dashboard',
+        element: (
+          <RequireAuth title="Log in to manage your properties">
+            <NonAdminOnly>
+              <PropertyDashboardPage />
             </NonAdminOnly>
           </RequireAuth>
         ),
