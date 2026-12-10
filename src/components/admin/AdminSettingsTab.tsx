@@ -56,6 +56,7 @@ export function AdminSettingsTab() {
           gcashGigCoinsPerPhp: value.gcashGigCoinsPerPhp,
           merchantsEnabled: value.merchantsEnabled,
           servicesEnabled: value.servicesEnabled,
+          propertiesEnabled: value.propertiesEnabled,
           tricycleEnabled: value.tricycleEnabled,
           gcashQrUrl: value.gcashQrUrl ?? undefined,
           gcashAccountName: value.gcashAccountName ?? undefined,
@@ -117,6 +118,7 @@ export function AdminSettingsTab() {
         gcashGigCoinsPerPhp: updated.gcashGigCoinsPerPhp,
         merchantsEnabled: updated.merchantsEnabled,
         servicesEnabled: updated.servicesEnabled,
+        propertiesEnabled: updated.propertiesEnabled,
         tricycleEnabled: updated.tricycleEnabled,
         gcashQrUrl: updated.gcashQrUrl ?? undefined,
         gcashAccountName: updated.gcashAccountName ?? undefined,
@@ -420,6 +422,7 @@ export function AdminSettingsTab() {
         {([
           ['merchantsEnabled', 'Merchants'],
           ['servicesEnabled', 'Services'],
+          ['propertiesEnabled', 'Properties'],
         ] as const).map(([field, label]) => (
           <div key={field} className="flex items-center justify-between gap-3">
             <span id={`setting-${field}`} className="text-sm font-medium">{label}</span>

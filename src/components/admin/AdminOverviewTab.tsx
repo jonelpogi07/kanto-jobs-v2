@@ -5,7 +5,7 @@ import { AdminDateRangeFilter, DEFAULT_ADMIN_DATE_RANGE } from '@/components/adm
 import { AdminTimeRangeFilter, DEFAULT_ADMIN_TIME_RANGE } from '@/components/admin/AdminTimeRangeFilter'
 import { GenerateReportButton } from '@/components/admin/GenerateReportButton'
 import { useAdminOverview } from '@/hooks/use-admin-api'
-import { APPLICATION_STATUS_LABELS, formatPeso } from '@/lib/format'
+import { APPLICATION_STATUS_LABELS, formatPeso, STAY_STATUS_LABELS } from '@/lib/format'
 import { exportAdminOverviewReport, loadAdminOverviewReportData } from '@/lib/admin-overview-report'
 import { cn } from '@/lib/utils'
 import type {
@@ -15,6 +15,7 @@ import type {
   ApplicationStatus,
   BarangayStatsDTO,
   ReportStatus,
+  StayStatus,
 } from '@/types'
 import { EmptyState, Loading } from './admin-shared'
 
@@ -134,7 +135,7 @@ export function AdminOverviewTab({
 
   const appsByStatus = data.applicationsByStatus ?? {}
   const totalApplications = data.totalApplications ?? 0
-  const totalPartners = (data.totalMerchants ?? 0) + (data.totalServiceProviders ?? 0)
+  const totalPartners = (data.totalMerchants ?? 0) + (data.totalServiceProviders ?? 0) + (data.totalProperties ?? 0)
 
   function toggleSort(key: SortKey) {
     if (key === sortKey) {
@@ -315,6 +316,12 @@ export function AdminOverviewTab({
             <StatRow label="Total Services" value={data.totalServiceProviders ?? 0} highlight={data.pendingServiceProviders ?? 0} highlightLabel="pending review" onClick={() => onSelectGigsFilter('TOTAL')} />
             <StatRow label="Active Providers" value={data.activeServiceProviders ?? 0} onClick={() => onSelectGigsFilter('TOTAL')} />
             <StatRow label="Verified Providers" value={data.verifiedServiceProviders ?? 0} onClick={() => onSelectGigsFilter('TOTAL')} />
+            <StatRow label="Total Properties" value={data.totalProperties ?? 0} highlight={data.pendingProperties ?? 0} highlightLabel="pending review" />
+            <StatRow label="Active Properties" value={data.activeProperties ?? 0} />
+            {(Object.keys(STAY_STATUS_LABELS) as StayStatus[]).map((status) => (
+              <StatRow key={status} label={`Stays · ${STAY_STATUS_LABELS[status]}`} value={data.staysByStatus?.[status] ?? 0} />
+            ))}
+            <StatRow label="Gig Coins from stays" value={data.stayGigCoinsEarned ?? 0} />
           </div>
         </CollapsibleSection>
       </div>

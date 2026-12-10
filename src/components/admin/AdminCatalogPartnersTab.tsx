@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAdminCatalogPartner, useAdminCatalogPartners } from '@/hooks/use-admin-api'
-import { MERCHANT_CATEGORY_LABELS, SERVICE_CATEGORY_LABELS } from '@/lib/format'
+import { MERCHANT_CATEGORY_LABELS, PROPERTY_TYPE_LABELS, SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { api } from '@/services/api'
 import type { AdminCatalogPartnerDTO, UpdateAdminCatalogModerationRequest } from '@/types'
 import { EmptyState, Loading, Pagination, StatusPill, useDebouncedValue } from './admin-shared'
@@ -15,7 +15,7 @@ import { EmptyState, Loading, Pagination, StatusPill, useDebouncedValue } from '
 const PAGE_SIZE = 20
 type ReviewFilter = 'ALL' | 'PENDING' | 'VERIFIED' | 'SUSPENDED'
 
-export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service-providers' }) {
+export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service-providers' | 'properties' }) {
   const { mutate: globalMutate } = useSWRConfig()
   const [query, setQuery] = useState('')
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('ALL')
@@ -60,6 +60,8 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
     try {
       if (kind === 'merchants') {
         await api.admin.updateMerchantCompletionDeduction(partner.id, { completionGigCoinsDeduction: deduction })
+      } else if (kind === 'properties') {
+        await api.admin.updatePropertyCompletionDeduction(partner.id, { completionGigCoinsDeduction: deduction })
       } else {
         await api.admin.updateServiceProviderCompletionDeduction(partner.id, { completionGigCoinsDeduction: deduction })
       }
@@ -87,6 +89,8 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
     try {
       if (kind === 'merchants') {
         await api.admin.updateMerchantScreeningUnlockCost(partner.id, { screeningUnlockCost: cost })
+      } else if (kind === 'properties') {
+        return
       } else {
         await api.admin.updateServiceProviderGigPostCost(partner.id, { gigPostCost: cost })
       }
@@ -142,6 +146,12 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
     try {
       if (kind === 'merchants') {
         await api.admin.moderateMerchant(partner.id, request)
+      } else if (kind === 'properties') {
+        if (!request.isVerified || !request.isActive) {
+          const ok = window.confirm('Turning this property off cancels its upcoming confirmed stays and tells each guest. Continue?')
+          if (!ok) return
+        }
+        await api.admin.moderateProperty(partner.id, request)
       } else {
         await api.admin.moderateServiceProvider(partner.id, request)
       }
@@ -171,11 +181,13 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
   }
 
   const rows = data?.content ?? []
-  const partnerLabel = kind === 'merchants' ? 'merchant' : 'service provider'
-  const catalogLabel = kind === 'merchants' ? 'products' : 'packages'
+  const partnerLabel = kind === 'merchants' ? 'merchant' : kind === 'properties' ? 'property' : 'service provider'
+  const catalogLabel = kind === 'merchants' ? 'products' : kind === 'properties' ? 'room types' : 'packages'
   const categoryLabels: Record<string, string> = kind === 'merchants'
     ? MERCHANT_CATEGORY_LABELS
-    : SERVICE_CATEGORY_LABELS
+    : kind === 'properties'
+      ? PROPERTY_TYPE_LABELS
+      : SERVICE_CATEGORY_LABELS
 
   const activePartner = rows.find((partner) => partner.id === expandedId) ?? null
   const serverDeduction = details?.completionGigCoinsDeduction ?? activePartner?.completionGigCoinsDeduction ?? 0
@@ -257,12 +269,16 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                       tone={partner.isVerified ? 'green' : 'amber'}
                     />
                     <StatusPill label={partner.isActive ? 'Active' : 'Suspended'} tone={partner.isActive ? 'green' : 'red'} />
-                    <StatusPill
-                      label={partner.isAvailable
-                        ? (kind === 'merchants' ? 'Open' : 'Available')
-                        : (kind === 'merchants' ? 'Closed' : 'Unavailable')}
-                      tone={partner.isAvailable ? 'blue' : 'gray'}
-                    />
+                    {kind === 'properties' ? (
+                      <StatusPill label={`${partner.ownerCancellationCount ?? 0} owner cancels`} tone={(partner.ownerCancellationCount ?? 0) > 0 ? 'amber' : 'gray'} />
+                    ) : (
+                      <StatusPill
+                        label={partner.isAvailable
+                          ? (kind === 'merchants' ? 'Open' : 'Available')
+                          : (kind === 'merchants' ? 'Closed' : 'Unavailable')}
+                        tone={partner.isAvailable ? 'blue' : 'gray'}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -319,7 +335,7 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                           Balance: {(details?.gigCoinsBalance ?? partner.gigCoinsBalance ?? 0).toLocaleString()} GigCoins
                         </p>
                       </div>
-                      <div className="space-y-1">
+                      {kind !== 'properties' ? <div className="space-y-1">
                         <Label className="text-xs">
                           {kind === 'merchants' ? 'Screening Unlock Cost (GigCoins)' : 'Direct Service Posting Cost (GigCoins)'}
                         </Label>
@@ -338,7 +354,7 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                             ? 'Leave blank to use the standard screening cost. Charged once after an applicant applies.'
                             : 'Charged when a client books a direct service. Leave blank to use the standard service cost.'}
                         </p>
-                      </div>
+                      </div> : null}
                     </div>
                     <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       {catalogLabel} ({details?.catalogItemCount ?? partner.catalogItemCount})
@@ -369,7 +385,7 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                           <li key={item.id} className="min-w-0 rounded-xl border border-border bg-background p-3">
                             <div className="flex items-start justify-between gap-2">
                               <p className="break-words text-sm font-semibold">{item.name}</p>
-                              <span className="shrink-0 text-sm font-bold">₱{item.price.toFixed(2)}</span>
+                              <span className="shrink-0 text-sm font-bold">₱{item.price.toFixed(2)}{kind === 'properties' ? ' / night' : ''}</span>
                             </div>
                             {item.description ? (
                               <p className="mt-1 break-words text-xs text-muted-foreground">{item.description}</p>

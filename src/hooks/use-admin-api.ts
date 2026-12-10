@@ -102,15 +102,19 @@ export function useAdminStays(params: AdminStaySearchParams) {
   })
 }
 
+type CatalogKind = 'merchants' | 'service-providers' | 'properties'
+
 export function useAdminCatalogPartners(
-  kind: 'merchants' | 'service-providers',
+  kind: CatalogKind,
   params: AdminCatalogPartnerSearchParams,
 ) {
   const enabled = useAdminEnabled()
   const key = enabled ? [`/admin/${kind}`, params] : null
   return useSWR(key, () => kind === 'merchants'
     ? api.admin.merchants(params)
-    : api.admin.serviceProviders(params), {
+    : kind === 'properties'
+      ? api.admin.properties(params)
+      : api.admin.serviceProviders(params), {
     keepPreviousData: true,
     refreshInterval: adminRefreshInterval,
     revalidateOnFocus: true,
@@ -118,7 +122,7 @@ export function useAdminCatalogPartners(
 }
 
 export function useAdminCatalogPartner(
-  kind: 'merchants' | 'service-providers',
+  kind: CatalogKind,
   id: number | null,
 ) {
   const enabled = useAdminEnabled()
@@ -127,7 +131,9 @@ export function useAdminCatalogPartner(
     key,
     () => {
       if (id === null) throw new Error('Cannot fetch catalog partner details without an ID')
-      return kind === 'merchants' ? api.admin.merchant(id) : api.admin.serviceProvider(id)
+      if (kind === 'merchants') return api.admin.merchant(id)
+      if (kind === 'properties') return api.admin.property(id)
+      return api.admin.serviceProvider(id)
     },
     { revalidateOnFocus: true },
   )
