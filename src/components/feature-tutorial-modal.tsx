@@ -407,7 +407,7 @@ export const APPLY_TO_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
         </div>
         <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
           <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Cancel if your plans change. Contact and messaging unlock when the client screens or accepts you.
+          Cancel if your plans change. Messaging unlocks when the client screens you; contact numbers once you both accept.
         </p>
         <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
           <MessageCircle className="size-4 text-[var(--accent-ink)]" aria-hidden="true" />

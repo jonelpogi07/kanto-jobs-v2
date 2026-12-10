@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { Briefcase, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
 import { useChatThreads, useMyApplications } from '@/hooks/use-api'
+import { canChat } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { loginHref } from '@/components/require-auth'
@@ -172,8 +173,7 @@ function BottomNav() {
   const unread = (threads ?? [])
     .filter(
       (t) =>
-        t.applicationStatus === 'SCREENING' ||
-        t.applicationStatus === 'ACCEPTED' ||
+        canChat(t.applicationStatus) ||
         (t.jobStatus === 'CANCELLED' && t.hasReportNotice),
     )
     .reduce((total, thread) => total + thread.unreadCount, 0)

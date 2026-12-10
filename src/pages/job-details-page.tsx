@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { canChat, contactShared } from '@/lib/application-access'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft,
   CalendarDays,
@@ -355,17 +356,19 @@ export function JobDetailsPage() {
                   : 'The client invited you to apply.'}
               </p>
             ) : null}
-            {(myApplication.status === 'SCREENING' || myApplication.status === 'ACCEPTED') && myApplication.posterContact ? (
+            {contactShared(myApplication.status) && myApplication.posterContact ? (
               <ContactBar contact={myApplication.posterContact} name={job.poster.fullName} />
-            ) : myApplication.status !== 'SCREENING' && myApplication.status !== 'ACCEPTED' ? (
+            ) : (
               <p className="text-xs text-muted-foreground">
                 {myApplication.status === 'OFFERED'
-                  ? 'Accept the offer to take this gig and unlock verified contact details.'
+                  ? 'Accept the offer to take this gig. Contact numbers and the exact place show once you both accept.'
                   : myApplication.status === 'INVITED'
                     ? 'Accept the invitation to go through the client\u2019s screening.'
-                    : 'Messaging & contact details unlock once the client screens or accepts your application.'}
+                    : myApplication.status === 'SCREENING'
+                      ? 'You can message the client. Contact numbers and the exact place show once you both accept.'
+                      : 'Messaging unlocks when the client screens you. Contact numbers and the exact place show once you both accept.'}
               </p>
-            ) : null}
+            )}
             {myApplication.status === 'INVITED' || myApplication.status === 'OFFERED' ? (
               <div className="grid grid-cols-2 gap-2">
                 <Button
@@ -387,7 +390,7 @@ export function JobDetailsPage() {
                 </Button>
               </div>
             ) : null}
-            {myApplication.status === 'SCREENING' || myApplication.status === 'ACCEPTED' ? (
+            {canChat(myApplication.status) ? (
               <Link
                 to={`/messages/${myApplication.id}`}
                 className={cn(buttonVariants({ variant: 'outline' }), 'h-10 w-full font-bold')}

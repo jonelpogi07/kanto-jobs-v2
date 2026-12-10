@@ -19,6 +19,7 @@ import { RatingModal, getWorkTypeForJob } from '@/components/rating-modal'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { UserAvatar } from '@/components/user-avatar'
 import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY, useMyServiceProvider, useUserReviews } from '@/hooks/use-api'
+import { canChat, contactShared } from '@/lib/application-access'
 import { APPLICATION_STATUS_LABELS, formatPay, formatSchedule, timeAgo, CATEGORY_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
@@ -627,7 +628,7 @@ function ApplicantRow({ app, job, locked = false }: { app: ApplicationDTO; job: 
   const isScreening = app.status === 'SCREENING'
   const isAccepted = app.status === 'ACCEPTED'
   const contactUnlocked = isAccepted
-  const messagingUnlocked = isScreening || isAccepted
+  const messagingUnlocked = canChat(app.status)
   const dimmed = !contactUnlocked && job.status !== 'OPEN'
 
   async function confirmScreenFn() {
@@ -798,7 +799,7 @@ function ApplicantRow({ app, job, locked = false }: { app: ApplicationDTO; job: 
       ) : app.status === 'PENDING' && job.status === 'OPEN' ? (
         <>
           <p className="text-xs text-muted-foreground">
-             🔒 Screen this applicant to unlock chat &amp; contact details
+             🔒 Screen this applicant to unlock chat
           </p>
           <div className="grid grid-cols-[1fr_1.35fr] gap-2">
             <Button
@@ -1035,7 +1036,7 @@ function AppliedTab() {
                   {`${app.offerStatus === 'ACCEPTED' ? 'Agreed price' : 'Your price'}: ${formatPay(app.quoteAmount, app.job?.compensationType ?? 'FIXED')}`}
                 </p>
               ) : null}
-               {(app.status === 'SCREENING' || app.status === 'ACCEPTED') && app.posterContact && app.job ? (
+               {contactShared(app.status) && app.posterContact && app.job ? (
                  app.job.status === 'COMPLETED' ? (
                    <p className="flex items-center gap-1.5 text-sm font-semibold text-success-ink">
                      <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden="true" />
@@ -1051,12 +1052,14 @@ function AppliedTab() {
                    </p>
                    <p className="text-xs text-muted-foreground">
                      {app.status === 'OFFERED'
-                       ? 'Accept the offer to take the gig and unlock verified contact details.'
+                       ? 'Accept the offer to take the gig. Contact numbers and the exact place show once you both accept.'
                        : 'Accept the invitation and your application goes to their screening.'}
                    </p>
                  </>
                ) : app.status === 'PENDING' ? (
-                 <p className="text-xs text-muted-foreground">🔒 Messaging & contact details unlock once the client screens or accepts your application.</p>
+                 <p className="text-xs text-muted-foreground">🔒 Messaging unlocks when the client screens you. Contact numbers and the exact place show once you both accept.</p>
+               ) : app.status === 'SCREENING' ? (
+                 <p className="text-xs text-muted-foreground">You can message the client. Contact numbers and the exact place show once you both accept.</p>
                ) : null}
                <div className="flex flex-col gap-2">
                  {app.status === 'INVITED' || app.status === 'OFFERED' ? (
@@ -1088,7 +1091,7 @@ function AppliedTab() {
                      </Button>
                    </div>
                  ) : null}
-{app.status === 'SCREENING' || app.status === 'ACCEPTED' ? (
+{canChat(app.status) ? (
                     <>
                       <Link to={`/messages/${app.id}`} className={cn(buttonVariants({ variant: 'outline' }), 'h-10 w-full font-bold')}>
                         <MessageCircle aria-hidden="true" />
@@ -1238,7 +1241,7 @@ function DirectRequestsTab({ providerId }: { providerId: number }) {
                   </Button>
                 </div>
               ) : null}
-              {application.status === 'ACCEPTED' || application.status === 'SCREENING' ? (
+              {canChat(application.status) ? (
                 <Link to={`/messages/${application.id}`} className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}>
                   <MessageCircle aria-hidden="true" /> Message client
                 </Link>
