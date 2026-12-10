@@ -6,6 +6,7 @@ import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { loginHref } from '@/components/require-auth'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
+import { ApiError } from '@/services/token'
 import { formatNights, formatPeso, PAYMENT_LABELS, PAYMENT_METHODS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { PaymentMethod, PropertyDTO, RoomTypeDTO } from '@/types'
@@ -13,6 +14,8 @@ import type { PaymentMethod, PropertyDTO, RoomTypeDTO } from '@/types'
 interface BookStaySheetProps {
   open: boolean
   onClose: () => void
+  /** Called on 409 (rooms taken): the page revalidates availability and closes the sheet. */
+  onConflict: () => void
   property: PropertyDTO
   room: RoomTypeDTO
   checkIn: string
@@ -21,7 +24,7 @@ interface BookStaySheetProps {
 }
 
 /** Books the room, then opens the stay's chat thread. Payment happens at the property. */
-export function BookStaySheet({ open, onClose, property, room, checkIn, checkOut, guests }: BookStaySheetProps) {
+export function BookStaySheet({ open, onClose, onConflict, property, room, checkIn, checkOut, guests }: BookStaySheetProps) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const maxUnits = Math.max(1, room.freeUnits ?? 1)
@@ -34,6 +37,12 @@ export function BookStaySheet({ open, onClose, property, room, checkIn, checkOut
     (new Date(`${checkOut}T00:00:00Z`).getTime() - new Date(`${checkIn}T00:00:00Z`).getTime()) / 86_400_000,
   ))
   const total = room.pricePerNight * nights * quantity
+
+  function changeQuantity(next: number) {
+    const q = Math.min(maxUnits, Math.max(1, next))
+    setQuantity(q)
+    setGuestCount((g) => Math.min(g, room.maxGuests * q))
+  }
 
   async function submit() {
     if (!user) return
@@ -51,10 +60,12 @@ export function BookStaySheet({ open, onClose, property, room, checkIn, checkOut
       onClose()
       if (booking.threadId != null) navigate(`/messages/${booking.threadId}`)
     } catch (e) {
-      const message = e instanceof Error ? e.message : ''
-      toast.error(/409|not enough|no longer/i.test(message) ? 'No longer available' : 'Could not book the stay', {
-        description: /409|not enough|no longer/i.test(message) ? 'Someone else took the last room. Pick another room or dates.' : message || 'Please try again.',
-      })
+      if (e instanceof ApiError && e.status === 409) {
+        toast.error('No longer available', { description: 'Someone else took the last room. Pick another room or dates.' })
+        onConflict()
+      } else {
+        toast.error('Could not book the stay', { description: e instanceof Error && e.message ? e.message : 'Please try again.' })
+      }
     } finally {
       setSubmitting(false)
     }
@@ -74,10 +85,10 @@ export function BookStaySheet({ open, onClose, property, room, checkIn, checkOut
           <span className="text-sm font-semibold">Rooms</span>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon-sm" aria-label="Fewer rooms" disabled={quantity <= 1}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}>−</Button>
+              onClick={() => changeQuantity(quantity - 1)}>−</Button>
             <span className="w-8 text-center text-sm font-bold">{quantity}</span>
             <Button variant="outline" size="icon-sm" aria-label="More rooms" disabled={quantity >= maxUnits}
-              onClick={() => setQuantity((q) => Math.min(maxUnits, q + 1))}>+</Button>
+              onClick={() => changeQuantity(quantity + 1)}>+</Button>
           </div>
         </div>
 

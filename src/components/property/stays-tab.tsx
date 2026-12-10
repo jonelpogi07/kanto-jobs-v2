@@ -1,17 +1,83 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { BedDouble, MessageCircle } from 'lucide-react'
+import { BedDouble, Loader2, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StarInput } from '@/components/rating'
 import { useMyStays } from '@/hooks/use-api'
 import { api } from '@/services/api'
+import { manilaDateKey } from '@/lib/date-time'
 import { formatPeso, STAY_STATUS_LABELS } from '@/lib/format'
 import type { StayBookingDTO } from '@/types'
+
+interface StayCardProps {
+  stay: StayBookingDTO
+  ownerView: boolean
+  busy: boolean
+  onAct: (stay: StayBookingDTO, action: () => Promise<unknown>, message: string) => Promise<boolean>
+  onOwnerCancel: (stay: StayBookingDTO) => void
+  onRate: (stay: StayBookingDTO) => void
+}
+
+function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onRate }: StayCardProps) {
+  // Manila date, matching the backend's stay-state checks.
+  const today = manilaDateKey(new Date()) ?? ''
+  const canCancel = stay.status === 'CONFIRMED' && (ownerView || today < stay.checkIn)
+  return (
+    <article className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-ink)]">
+          {STAY_STATUS_LABELS[stay.status]}
+        </span>
+        <span className="text-xs text-muted-foreground">{stay.quantity} room{stay.quantity === 1 ? '' : 's'}</span>
+      </div>
+      <Link to={`/properties/${stay.property.id}`} className="font-bold leading-snug hover:text-[var(--accent-ink)]">
+        {stay.property.name}
+      </Link>
+      <p className="text-xs text-muted-foreground">
+        {stay.roomType.name} · {stay.checkIn} to {stay.checkOut} · {stay.nights} night{stay.nights === 1 ? '' : 's'}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {ownerView ? `Guest: ${stay.guest.fullName}` : `Pay at the property: ${formatPeso(stay.totalPrice)}`}
+      </p>
+      {stay.cancelReason ? <p className="text-xs text-muted-foreground italic">Reason: {stay.cancelReason}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {stay.threadId != null ? (
+          <Link to={`/messages/${stay.threadId}`} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-xs font-semibold">
+            <MessageCircle className="size-3.5" aria-hidden="true" /> Chat
+          </Link>
+        ) : null}
+        {canCancel ? (
+          <Button variant="outline" size="sm" disabled={busy}
+            onClick={() => ownerView ? onOwnerCancel(stay) : void onAct(stay, () => api.stays.cancel(stay.id), 'Stay cancelled')}>
+            Cancel
+          </Button>
+        ) : null}
+        {ownerView && stay.status === 'CONFIRMED' && today >= stay.checkIn ? (
+          <Button size="sm" disabled={busy} onClick={() => void onAct(stay, () => api.stays.checkIn(stay.id), 'Guest checked in')}>
+            Check in
+          </Button>
+        ) : null}
+        {ownerView && stay.status === 'CHECKED_IN' && today >= stay.checkOut ? (
+          <Button size="sm" disabled={busy} onClick={() => void onAct(stay, () => api.stays.complete(stay.id), 'Stay completed')}>
+            Complete
+          </Button>
+        ) : null}
+        {ownerView && stay.status === 'CONFIRMED' && today >= stay.checkIn ? (
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => void onAct(stay, () => api.stays.noShow(stay.id), 'Marked as no-show')}>
+            No-show
+          </Button>
+        ) : null}
+        {stay.status === 'COMPLETED' ? (
+          <Button variant="outline" size="sm" onClick={() => onRate(stay)}>Rate</Button>
+        ) : null}
+      </div>
+    </article>
+  )
+}
 
 /** Guest stays and the owner's incoming stays, with the actions each side may take. */
 export function StaysTab() {
@@ -28,17 +94,30 @@ export function StaysTab() {
     await Promise.all([mutateGuest(), mutateOwner()])
   }
 
-  async function act(stay: StayBookingDTO, action: () => Promise<unknown>, message: string) {
+  async function act(stay: StayBookingDTO, action: () => Promise<unknown>, message: string): Promise<boolean> {
     setBusyId(stay.id)
     try {
       await action()
       toast.success(message)
       await refresh()
+      return true
     } catch (e) {
       toast.error('Could not update the stay', { description: e instanceof Error ? e.message : 'Please try again.' })
+      return false
     } finally {
       setBusyId(null)
     }
+  }
+
+  function startOwnerCancel(stay: StayBookingDTO) {
+    setCancelTarget(stay)
+    setCancelReason('')
+  }
+
+  function startRate(stay: StayBookingDTO) {
+    setRateTarget(stay)
+    setRating(0)
+    setComment('')
   }
 
   async function submitCancel() {
@@ -47,9 +126,11 @@ export function StaysTab() {
       toast.error('A reason is required')
       return
     }
-    await act(cancelTarget, () => api.stays.cancel(cancelTarget.id, { reason: cancelReason.trim() }), 'Stay cancelled')
-    setCancelTarget(null)
-    setCancelReason('')
+    const ok = await act(cancelTarget, () => api.stays.cancel(cancelTarget.id, { reason: cancelReason.trim() }), 'Stay cancelled')
+    if (ok) {
+      setCancelTarget(null)
+      setCancelReason('')
+    }
   }
 
   async function submitRating() {
@@ -66,63 +147,6 @@ export function StaysTab() {
     } finally {
       setBusyId(null)
     }
-  }
-
-  const today = new Date().toISOString().slice(0, 10)
-
-  function StayCard({ stay, ownerView }: { stay: StayBookingDTO; ownerView: boolean }) {
-    const canCancel = stay.status === 'CONFIRMED' && (ownerView || today < stay.checkIn)
-    return (
-      <article className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-ink)]">
-            {STAY_STATUS_LABELS[stay.status]}
-          </span>
-          <span className="text-xs text-muted-foreground">{stay.quantity} room{stay.quantity === 1 ? '' : 's'}</span>
-        </div>
-        <Link to={`/properties/${stay.property.id}`} className="font-bold leading-snug hover:text-[var(--accent-ink)]">
-          {stay.property.name}
-        </Link>
-        <p className="text-xs text-muted-foreground">
-          {stay.roomType.name} · {stay.checkIn} to {stay.checkOut} · {stay.nights} night{stay.nights === 1 ? '' : 's'}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {ownerView ? `Guest: ${stay.guest.fullName}` : `Pay at the property: ${formatPeso(stay.totalPrice)}`}
-        </p>
-        {stay.cancelReason ? <p className="text-xs text-muted-foreground italic">Reason: {stay.cancelReason}</p> : null}
-        <div className="flex flex-wrap gap-2">
-          {stay.threadId != null ? (
-            <Link to={`/messages/${stay.threadId}`} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-xs font-semibold">
-              <MessageCircle className="size-3.5" aria-hidden="true" /> Chat
-            </Link>
-          ) : null}
-          {canCancel ? (
-            <Button variant="outline" size="sm" disabled={busyId === stay.id}
-              onClick={() => ownerView ? (setCancelTarget(stay), setCancelReason('')) : void act(stay, () => api.stays.cancel(stay.id), 'Stay cancelled')}>
-              Cancel
-            </Button>
-          ) : null}
-          {ownerView && stay.status === 'CONFIRMED' && today >= stay.checkIn ? (
-            <Button size="sm" disabled={busyId === stay.id} onClick={() => void act(stay, () => api.stays.checkIn(stay.id), 'Guest checked in')}>
-              Check in
-            </Button>
-          ) : null}
-          {ownerView && stay.status === 'CHECKED_IN' && today >= stay.checkOut ? (
-            <Button size="sm" disabled={busyId === stay.id} onClick={() => void act(stay, () => api.stays.complete(stay.id), 'Stay completed')}>
-              Complete
-            </Button>
-          ) : null}
-          {ownerView && stay.status === 'CONFIRMED' && today >= stay.checkIn ? (
-            <Button variant="outline" size="sm" disabled={busyId === stay.id} onClick={() => void act(stay, () => api.stays.noShow(stay.id), 'Marked as no-show')}>
-              No-show
-            </Button>
-          ) : null}
-          {stay.status === 'COMPLETED' ? (
-            <Button variant="outline" size="sm" onClick={() => { setRateTarget(stay); setRating(0); setComment('') }}>Rate</Button>
-          ) : null}
-        </div>
-      </article>
-    )
   }
 
   const guests = guestStays ?? []
@@ -150,7 +174,7 @@ export function StaysTab() {
           </div>
         ) : (
           <ul className="flex flex-col gap-3">
-            {guests.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView={false} /></li>)}
+            {guests.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView={false} busy={busyId === stay.id} onAct={act} onOwnerCancel={startOwnerCancel} onRate={startRate} /></li>)}
           </ul>
         )}
       </section>
@@ -162,7 +186,7 @@ export function StaysTab() {
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {owners.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView /></li>)}
+            {owners.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView busy={busyId === stay.id} onAct={act} onOwnerCancel={startOwnerCancel} onRate={startRate} /></li>)}
           </ul>
         )}
       </section>

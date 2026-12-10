@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { useChatThreads, CHAT_THREADS_KEY, useCrossTabRevalidation } from '@/hooks/use-api'
-import { canChat } from '@/lib/application-access'
+import { canChat, isStayThread } from '@/lib/application-access'
 import { timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useSWRConfig } from 'swr'
@@ -42,6 +42,7 @@ function ThreadList() {
 
   const visible = (threads ?? []).filter(
     (t) =>
+      isStayThread(t.id) ||
       canChat(t.applicationStatus) ||
       (t.jobStatus === 'CANCELLED' && t.hasReportNotice),
   )

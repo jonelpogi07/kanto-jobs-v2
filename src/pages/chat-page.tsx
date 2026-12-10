@@ -13,7 +13,7 @@ import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { AppealModal } from '@/components/appeal-modal'
 import { CHAT_THREADS_KEY, useChatMessages, useChatThreads, useCrossTabRevalidation, useRefreshAll } from '@/hooks/use-api'
-import { canChat } from '@/lib/application-access'
+import { canChat, isStayThread as isStayThreadId } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { parseManilaDateTime } from '@/lib/date-time'
 import { formatClock, formatDayLabel } from '@/lib/format'
@@ -245,7 +245,7 @@ function ChatConversation() {
   }
 
   // Stay threads use ids at or below -2_000_000_000 and stay open for both sides.
-  const isStayThread = thread.id <= -2_000_000_000
+  const isStayThread = isStayThreadId(thread.id)
   const isLocked = isStayThread ? false : !canChat(thread.applicationStatus)
   const isSystemThread = thread.id < 0 && !isStayThread
   const canQuickReport = !isSystemThread && thread.otherUser.id !== user?.id

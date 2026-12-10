@@ -139,6 +139,7 @@ export function useProperty(id: number | null, dates?: { checkIn?: string; check
   return useSWR(
     id != null && Number.isFinite(id) ? ['/properties/:id', id, dates ?? null] : null,
     () => api.properties.getById(id!, dates),
+    { keepPreviousData: true },
   )
 }
 

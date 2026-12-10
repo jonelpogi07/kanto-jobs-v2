@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useAdminStays } from '@/hooks/use-admin-api'
+import { useAdminProperties, useAdminStays } from '@/hooks/use-admin-api'
 import { formatPeso, STAY_STATUS_LABELS } from '@/lib/format'
 import type { AdminStaySearchParams, StayStatus } from '@/types'
 import { EmptyState, Loading, Pagination, StatusPill, useDebouncedValue } from './admin-shared'
@@ -10,25 +10,33 @@ import { EmptyState, Loading, Pagination, StatusPill, useDebouncedValue } from '
 const PAGE_SIZE = 20
 type StatusFilter = 'ALL' | StayStatus
 
-/** Read-only list of stay bookings, filtered by status, property and check-in dates. */
+/** Read-only list of stay bookings, filtered by search, status, property and check-in date range. */
 export function AdminStaysTab() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('ALL')
+  const [propertyId, setPropertyId] = useState('ALL')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const [page, setPage] = useState(0)
+  // shortcut: first 100 properties only, switch to a searchable picker beyond that.
+  const { data: propertyPage } = useAdminProperties({ size: 100 })
   const debouncedQuery = useDebouncedValue(query)
   const params = useMemo<AdminStaySearchParams>(() => ({
     q: debouncedQuery.trim() || undefined,
     status: status === 'ALL' ? undefined : status,
+    propertyId: propertyId === 'ALL' ? undefined : Number(propertyId),
+    from: from || undefined,
+    to: to || undefined,
     page,
     size: PAGE_SIZE,
-  }), [debouncedQuery, status, page])
+  }), [debouncedQuery, status, propertyId, from, to, page])
   const { data, error, isLoading } = useAdminStays(params)
 
   const rows = data?.content ?? []
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex h-28 shrink-0 flex-col justify-center gap-2 px-4">
+      <div className="flex shrink-0 flex-col justify-center gap-2 px-4">
         <div className="relative min-w-0">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
@@ -50,6 +58,23 @@ export function AdminStaysTab() {
             ))}
           </SelectContent>
         </Select>
+        <Select value={propertyId} onValueChange={(value) => { setPropertyId(value ?? 'ALL'); setPage(0) }}>
+          <SelectTrigger aria-label="Filter by property" className="h-10 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All properties</SelectItem>
+            {(propertyPage?.content ?? []).map((item) => (
+              <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="grid grid-cols-2 gap-2">
+          <Input type="date" value={from} max={to || undefined} aria-label="Check-in from" className="h-10"
+            onChange={(event) => { setFrom(event.target.value); setPage(0) }} />
+          <Input type="date" value={to} min={from || undefined} aria-label="Check-in to" className="h-10"
+            onChange={(event) => { setTo(event.target.value); setPage(0) }} />
+        </div>
       </div>
 
       {isLoading && !data ? (
@@ -57,7 +82,7 @@ export function AdminStaysTab() {
       ) : error ? (
         <EmptyState title="Could not load stays" body={error instanceof Error ? error.message : 'Please try again in a moment.'} />
       ) : rows.length === 0 ? (
-        <EmptyState title="No stays found" body="Try adjusting your search or status filter." />
+        <EmptyState title="No stays found" body="Try adjusting your search or filters." />
       ) : (
         <ul className="flex flex-col gap-3 px-4">
           {rows.map((stay) => (

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, BedDouble, Loader2, MapPin } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/layout/app-shell'
@@ -10,20 +10,21 @@ import { BookStaySheet } from '@/components/property/book-stay-sheet'
 import { useProperty } from '@/hooks/use-api'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useGoBack } from '@/hooks/use-go-back'
+import { manilaDateKey } from '@/lib/date-time'
 import { formatPeso, PROPERTY_TYPE_LABELS } from '@/lib/format'
 import type { RoomTypeDTO } from '@/types'
 
 export function PropertyDetailPage() {
   const { id } = useParams()
   const propertyId = Number(id)
-  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') ?? '')
   const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') ?? '')
   const [guests, setGuests] = useState(1)
   const [booking, setBooking] = useState<RoomTypeDTO | null>(null)
-  const dated = Boolean(checkIn && checkOut && checkOut > checkIn)
-  const { data: property, error, isLoading } = useProperty(
+  const dated = Boolean(checkIn && checkOut && checkOut > checkIn && checkIn >= (manilaDateKey(new Date()) ?? ''))
+  const today = manilaDateKey(new Date()) ?? ''
+  const { data: property, error, isLoading, mutate } = useProperty(
     propertyId,
     dated ? { checkIn, checkOut } : undefined,
   )
@@ -31,10 +32,9 @@ export function PropertyDetailPage() {
   const handleBack = useGoBack('/explore?tab=properties')
 
   if (!Number.isFinite(propertyId)) {
-    navigate('/explore?tab=properties', { replace: true })
-    return null
+    return <Navigate to="/explore?tab=properties" replace />
   }
-  if (isLoading) {
+  if (isLoading && !property) {
     return <div className="flex flex-1 items-center justify-center" role="status"><Loader2 className="size-6 animate-spin" aria-hidden="true" /><span className="sr-only">Loading property</span></div>
   }
   if (error || !property) {
@@ -102,12 +102,12 @@ export function PropertyDetailPage() {
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs font-semibold">
               Check-in
-              <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)}
+              <input type="date" value={checkIn} min={today} onChange={(e) => setCheckIn(e.target.value)}
                 className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             </label>
             <label className="text-xs font-semibold">
               Check-out
-              <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)}
+              <input type="date" value={checkOut} min={checkIn > today ? checkIn : today} onChange={(e) => setCheckOut(e.target.value)}
                 className="mt-1 h-10 w-full rounded-xl border border-border bg-border/40 px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             </label>
             <label className="col-span-2 text-xs font-semibold">
@@ -160,6 +160,7 @@ export function PropertyDetailPage() {
         <BookStaySheet
           open
           onClose={() => setBooking(null)}
+          onConflict={() => { setBooking(null); void mutate() }}
           property={property}
           room={booking}
           checkIn={checkIn}

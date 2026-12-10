@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Camera, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { Camera, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -169,6 +169,56 @@ function RoomsSection({ property, onChange }: { property: PropertyDTO; onChange:
   )
 }
 
+const MAX_PHOTOS = 20
+
+/** Uploads on pick and lists the photos with a remove button each. The first photo is the cover. */
+function PhotoField({ label, photos, onChange }: { label: string; photos: string[]; onChange: (photos: string[]) => void }) {
+  const inputId = useId()
+  const [uploading, setUploading] = useState(false)
+
+  async function pick(files: FileList | null) {
+    const picked = Array.from(files ?? []).slice(0, MAX_PHOTOS - photos.length)
+    if (picked.length === 0) return
+    setUploading(true)
+    const added: string[] = []
+    try {
+      for (const file of picked) added.push(await uploadPropertyImage(file))
+    } catch (e) {
+      toast.error('Could not upload the photo', { description: e instanceof Error ? e.message : 'Please try again.' })
+    } finally {
+      if (added.length) onChange([...photos, ...added])
+      setUploading(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={inputId}>{label}</Label>
+      {photos.length > 0 ? (
+        <ul className="flex flex-wrap gap-2">
+          {photos.map((url, index) => (
+            <li key={url} className="relative">
+              <img src={url} alt={`${label} ${index + 1}`} className="size-20 rounded-xl object-cover" />
+              <button type="button" aria-label={`Remove photo ${index + 1}`}
+                onClick={() => onChange(photos.filter((u) => u !== url))}
+                className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-foreground text-background">
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <input id={inputId} type="file" accept="image/*" multiple className="hidden"
+        onChange={(e) => { void pick(e.target.files); e.target.value = '' }} />
+      <Button type="button" variant="outline" disabled={uploading || photos.length >= MAX_PHOTOS}
+        onClick={() => document.getElementById(inputId)?.click()}>
+        {uploading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Camera aria-hidden="true" />}
+        {uploading ? 'Uploading…' : 'Add photos'}
+      </Button>
+    </div>
+  )
+}
+
 function PropertyEditor({
   property,
   onDone,
@@ -181,13 +231,15 @@ function PropertyEditor({
   const [name, setName] = useState(property?.name ?? '')
   const [type, setType] = useState<PropertyType>(property?.type ?? 'APARTMENT')
   const [description, setDescription] = useState(property?.description ?? '')
-  const [thumbnailImage] = useState(property?.thumbnailImage ?? '')
+  const [photos, setPhotos] = useState<string[]>(() => {
+    const existing = property?.photos ?? []
+    return property?.thumbnailImage && !existing.includes(property.thumbnailImage) ? [property.thumbnailImage, ...existing] : existing
+  })
   const [locationKey, setLocationKey] = useState(`${property?.barangay ?? LOCATIONS[0].barangay}|${property?.city ?? LOCATIONS[0].city}`)
   const [pin, setPin] = useState<Pin | null>(property?.lat != null && property?.lng != null ? { lat: property.lat, lng: property.lng } : null)
   const [checkInTime, setCheckInTime] = useState(property?.checkInTime?.slice(0, 5) ?? '14:00')
   const [checkOutTime, setCheckOutTime] = useState(property?.checkOutTime?.slice(0, 5) ?? '12:00')
   const [isActive, setIsActive] = useState(property?.isActive ?? true)
-  const [file, setFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -195,12 +247,12 @@ function PropertyEditor({
     const [barangay, city] = locationKey.split('|')
     setSaving(true)
     try {
-      const image = file ? await uploadPropertyImage(file) : thumbnailImage || null
       const request = {
         name: name.trim(),
         type,
         description: description.trim() || null,
-        thumbnailImage: image,
+        thumbnailImage: photos[0] ?? null,
+        photos,
         barangay,
         city,
         checkInTime: checkInTime || null,
@@ -232,12 +284,7 @@ function PropertyEditor({
         </Select>
       </div>
       <div className="flex flex-col gap-1.5"><Label htmlFor="property-description">Description</Label><Textarea id="property-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} /></div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Photo</Label>
-        {thumbnailImage ? <img src={thumbnailImage} alt="Property preview" className="size-28 rounded-xl object-cover" /> : null}
-        <input id="property-photo" type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <Button type="button" variant="outline" onClick={() => document.getElementById('property-photo')?.click()}><Camera aria-hidden="true" />{file?.name ?? 'Choose image'}</Button>
-      </div>
+      <PhotoField label="Photos (first is the cover)" photos={photos} onChange={setPhotos} />
       <div className="flex flex-col gap-1.5"><Label htmlFor="property-location">Barangay / City</Label><LocationSelect id="property-location" value={locationKey} onValueChange={setLocationKey} required /></div>
       <LocationPinPicker label="Property pin" value={pin} onChange={setPin} height={200} />
       <div className="grid grid-cols-2 gap-2">
@@ -264,6 +311,7 @@ function RoomEditor({ room, onSave, onCancel }: { room?: RoomTypeDTO; onSave: (r
   const [price, setPrice] = useState(String(room?.pricePerNight ?? ''))
   const [maxGuests, setMaxGuests] = useState(String(room?.maxGuests ?? 2))
   const [unitCount, setUnitCount] = useState(String(room?.unitCount ?? 1))
+  const [photos, setPhotos] = useState<string[]>(room?.photos ?? [])
   const [isActive, setIsActive] = useState(room?.isActive ?? true)
   const [saving, setSaving] = useState(false)
 
@@ -274,6 +322,7 @@ function RoomEditor({ room, onSave, onCancel }: { room?: RoomTypeDTO; onSave: (r
       await onSave({
         name: name.trim(),
         description: description.trim() || null,
+        photos,
         pricePerNight: Number(price),
         maxGuests: Number(maxGuests),
         unitCount: Number(unitCount),
@@ -296,6 +345,7 @@ function RoomEditor({ room, onSave, onCancel }: { room?: RoomTypeDTO; onSave: (r
         <div className="flex flex-col gap-1.5"><Label htmlFor="room-guests">Max guests</Label><Input id="room-guests" type="number" min={1} value={maxGuests} onChange={(e) => setMaxGuests(e.target.value)} required /></div>
         <div className="flex flex-col gap-1.5"><Label htmlFor="room-units">Units</Label><Input id="room-units" type="number" min={1} value={unitCount} onChange={(e) => setUnitCount(e.target.value)} required /></div>
       </div>
+      <PhotoField label="Room photos" photos={photos} onChange={setPhotos} />
       <div className="flex items-center justify-between gap-3 text-sm">
         <span id="room-active-label">Active</span>
         <ToggleSwitch aria-labelledby="room-active-label" checked={isActive} onChange={setIsActive} />
@@ -315,24 +365,30 @@ function RoomBlocksSheet({ property, room, onClose }: { property: PropertyDTO; r
   const [units, setUnits] = useState('1')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
-  async function load() {
-    try {
-      setBlocks(await api.properties.blocks(property.id, room.id))
-    } catch (e) {
-      toast.error('Could not load blocked dates', { description: e instanceof Error ? e.message : 'Please try again.' })
-    }
-  }
-  if (blocks === null && !busy) void load()
+  // Load once on open; a failure shows an error instead of retrying.
+  useEffect(() => {
+    let cancelled = false
+    api.properties.blocks(property.id, room.id)
+      .then((result) => { if (!cancelled) setBlocks(result) })
+      .catch((e: unknown) => { if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Please try again.') })
+    return () => { cancelled = true }
+  }, [property.id, room.id])
 
   async function add() {
     if (!startDate || !endDate || endDate <= startDate) {
       toast.error('Pick a check-out date after the check-in date')
       return
     }
+    const unitCount = Number(units)
+    if (!Number.isInteger(unitCount) || unitCount < 1) {
+      toast.error('Units must be a whole number of at least 1')
+      return
+    }
     setBusy(true)
     try {
-      await api.properties.addBlock(property.id, room.id, { startDate, endDate, units: Number(units), note: note.trim() || null })
+      await api.properties.addBlock(property.id, room.id, { startDate, endDate, units: unitCount, note: note.trim() || null })
       setStartDate('')
       setEndDate('')
       setNote('')
@@ -370,7 +426,9 @@ function RoomBlocksSheet({ property, room, onClose }: { property: PropertyDTO; r
         <div className="flex flex-col gap-1"><Label htmlFor="block-note">Note</Label><Input id="block-note" value={note} onChange={(e) => setNote(e.target.value)} /></div>
       </div>
       <Button size="sm" disabled={busy} onClick={() => void add()}>Block dates</Button>
-      {blocks === null ? (
+      {loadError ? (
+        <p role="alert" className="text-xs text-destructive">Could not load blocked dates: {loadError}</p>
+      ) : blocks === null ? (
         <p className="text-xs text-muted-foreground">Loading…</p>
       ) : blocks.length === 0 ? (
         <p className="text-xs text-muted-foreground">No blocked dates.</p>
