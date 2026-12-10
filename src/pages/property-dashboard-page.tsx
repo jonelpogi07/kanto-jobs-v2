@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
-import { Camera, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Camera, Loader2, MessageCircle, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,12 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { PageHeader } from '@/components/layout/app-shell'
-import { useMyProperties, useRefreshAll } from '@/hooks/use-api'
+import { useMyProperties, useMyStays, useRefreshAll } from '@/hooks/use-api'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
 import { uploadPropertyImage } from '@/lib/upload'
-import { PROPERTY_TYPE_LABELS, PROPERTY_TYPES, formatPeso } from '@/lib/format'
+import { PROPERTY_TYPE_LABELS, PROPERTY_TYPES, STAY_STATUS_LABELS, formatPeso } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import type { Pin, PropertyDTO, PropertyType, RoomBlockDTO, RoomTypeDTO, RoomTypeRequest } from '@/types'
 
@@ -68,6 +69,8 @@ export function PropertyDashboardPage() {
             List your first apartment, hotel or resort so guests can book a stay.
           </p>
         ) : (
+          <>
+          <UpcomingBookings />
           <ul className="space-y-3">
             {list.map((property) => (
               <li key={property.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">
@@ -94,9 +97,46 @@ export function PropertyDashboardPage() {
               </li>
             ))}
           </ul>
+          </>
         )}
       </main>
     </>
+  )
+}
+
+/** Compact read-only list of the owner's confirmed / checked-in stays; actions live in My Gigs > Stays. */
+function UpcomingBookings() {
+  const { data } = useMyStays({ role: 'owner' })
+  const stays = (data ?? [])
+    .filter((s) => s.status === 'CONFIRMED' || s.status === 'CHECKED_IN')
+    .sort((a, b) => a.checkIn.localeCompare(b.checkIn))
+  return (
+    <section aria-label="Upcoming bookings" className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{`Upcoming bookings (${stays.length})`}</h2>
+        <Link to="/my-gigs?tab=stays" className="text-xs font-semibold text-[var(--accent-ink)] underline">Manage stays</Link>
+      </div>
+      {stays.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-border px-4 py-4 text-center text-sm text-muted-foreground">No upcoming bookings.</p>
+      ) : (
+        <ul className="space-y-2">
+          {stays.map((stay) => (
+            <li key={stay.id} className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3">
+              <div className="min-w-0 text-xs">
+                <p className="truncate text-sm font-bold">{stay.guest.fullName} · {stay.property.name}</p>
+                <p className="text-muted-foreground">{stay.roomType.name} × {stay.quantity} · {stay.checkIn} to {stay.checkOut}</p>
+                <span className="mt-1 inline-block rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-ink)]">{STAY_STATUS_LABELS[stay.status]}</span>
+              </div>
+              {stay.threadId != null ? (
+                <Link to={`/messages/${stay.threadId}`} aria-label={`Chat with ${stay.guest.fullName}`} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border">
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                </Link>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
