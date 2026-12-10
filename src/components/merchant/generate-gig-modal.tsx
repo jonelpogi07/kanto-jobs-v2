@@ -44,7 +44,7 @@ export function GenerateGigModal({
   const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
     ? { lat: user.homeLat, lng: user.homeLng, label: null }
     : null
-  const [dropoff, setDropoff] = useState<Pin | null>(homePin)
+  const [dropoff, setDropoff] = useState<Pin | null | undefined>(homePin)
   const [landmark, setLandmark] = useState('')
   const [timing, setTiming] = useState<JobTiming>('URGENT')
   const [scheduledAt, setScheduledAt] = useState('')

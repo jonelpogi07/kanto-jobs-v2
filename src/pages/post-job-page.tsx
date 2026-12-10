@@ -1055,7 +1055,7 @@ function StepPayLocation({
   setLandmark: (v: string) => void
   homePin: Pin | null
   venue: Pin | null | undefined
-  setVenue: (v: Pin | null) => void
+  setVenue: (v: Pin | null | undefined) => void
   venueError: string | null
   saveAsHome: boolean
   setSaveAsHome: (v: boolean) => void

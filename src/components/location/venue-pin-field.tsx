@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
-import { VENUE_COPY, venueReminder, type VenueKind } from '@/lib/venue'
+import { VENUE_COPY, venueFor, venueReminder, type VenueKind } from '@/lib/venue'
 import type { Pin } from '@/types'
 
 type Source = 'home' | 'custom' | 'none'
@@ -22,7 +22,7 @@ export function VenuePinField({
   kind: VenueKind
   homePin: Pin | null
   value: Pin | null | undefined
-  onChange: (pin: Pin | null) => void
+  onChange: (pin: Pin | null | undefined) => void
   saveAsHome: boolean
   onSaveAsHomeChange: (on: boolean) => void
   allowBlank?: boolean
@@ -39,7 +39,7 @@ export function VenuePinField({
 
   function choose(next: Source) {
     setSource(next)
-    onChange(next === 'home' ? homePin : next === 'custom' ? customPin : null)
+    onChange(venueFor(next, homePin, customPin))
   }
 
   const options: { key: Source; label: string; disabled?: boolean }[] = [

@@ -641,7 +641,7 @@ function ApplicantRow({ app, job, locked = false }: { app: ApplicationDTO; job: 
     try {
    await api.applications.screen(app.id)
    toast.success(`Screening ${app.applicant.fullName.split(' ')[0]}`, {
-     description: 'Direct messaging and contact details are now unlocked.',
+     description: 'You can now message this applicant. Contact numbers show once you both accept.',
    })
    await refreshAll()
    upsertScreeningThread()
@@ -883,7 +883,7 @@ function ApplicantRow({ app, job, locked = false }: { app: ApplicationDTO; job: 
           <div className="w-full max-w-sm rounded-2xl bg-card p-5">
             <>
               <p className="text-sm font-semibold">
-                Screen {app.applicant.fullName}? This unlocks direct messaging and contact details so you can interview them before accepting.
+                Screen {app.applicant.fullName}? This unlocks direct messaging so you can interview them before accepting. Contact numbers and the exact place show once you both accept.
               </p>
               <div className="mt-4 flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => setConfirmScreen(false)}>Cancel</Button>

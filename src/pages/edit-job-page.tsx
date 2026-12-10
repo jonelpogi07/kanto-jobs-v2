@@ -22,6 +22,7 @@ import { manilaDateTimeInputToApi, toManilaDateTimeInput } from '@/lib/date-time
 import { uploadGigImage } from '@/lib/upload'
 import { useAuth } from '@/lib/auth'
 import { VenuePinField } from '@/components/location/venue-pin-field'
+import { venueEditFields } from '@/lib/venue'
 import type { CompensationType, JobCategory, JobPostDTO, JobTiming, PaymentMethod, Pin } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 
@@ -48,7 +49,7 @@ export function EditJobPage() {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
   const [locationKey, setLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
   const [landmark, setLandmark] = useState('')
-  const [venue, setVenue] = useState<Pin | null>(null)
+  const [venue, setVenue] = useState<Pin | null | undefined>(null)
   const [venueTouched, setVenueTouched] = useState(false)
   const [timing, setTiming] = useState<JobTiming>('URGENT')
   const [scheduledAt, setScheduledAt] = useState('')
@@ -203,11 +204,7 @@ export function EditJobPage() {
         estimatedDuration: duration.trim() || null,
         images: imageUrls,
         isNegotiable,
-        ...(!isTricycle && venueTouched
-          ? venue
-            ? { locationLat: venue.lat, locationLng: venue.lng }
-            : { noVenue: true }
-          : {}),
+        ...(isTricycle ? {} : venueEditFields(venueTouched, venue)),
       })
       toast.success('Gig updated')
       await refreshAll()

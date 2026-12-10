@@ -63,7 +63,7 @@ function ThreadList() {
         </span>
         <p className="text-[15px] font-semibold">No conversations yet</p>
         <p className="text-sm text-pretty text-muted-foreground">
-          Messaging unlocks once a client screens or accepts your pitch.
+          Messaging unlocks once a client screens your pitch.
         </p>
         <Link to="/explore" className="mt-2 text-sm font-semibold text-[var(--accent-ink)] underline-offset-4 hover:underline">
           Explore gigs

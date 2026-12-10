@@ -9,6 +9,27 @@ export const VENUE_COPY: Record<VenueKind, { title: string; help: string }> = {
   delivery: { title: 'Where should we deliver?', help: 'The driver brings the order here.' },
 }
 
+type Place = { lat: number; lng: number; label?: string | null }
+
+/**
+ * The venue a choice stands for. Undefined means "not chosen yet": picking another place
+ * without dropping a pin must not read as "no fixed place".
+ */
+export function venueFor<P extends Place>(source: 'home' | 'custom' | 'none', homePin: P | null, customPin: P | null): P | null | undefined {
+  if (source === 'home') return homePin
+  if (source === 'custom') return customPin ?? undefined
+  return null
+}
+
+/** Venue fields for a gig edit: nothing unless the poster deliberately changed the place. */
+export function venueEditFields(
+  touched: boolean,
+  venue: Place | null | undefined,
+): { locationLat?: number; locationLng?: number; noVenue?: true } {
+  if (!touched || venue === undefined) return {}
+  return venue ? { locationLat: venue.lat, locationLng: venue.lng } : { noVenue: true }
+}
+
 /** One line under the choice buttons while the home pin is the chosen place. */
 export function venueReminder(kind: VenueKind, usingHome: boolean): string | null {
   if (!usingHome) return null

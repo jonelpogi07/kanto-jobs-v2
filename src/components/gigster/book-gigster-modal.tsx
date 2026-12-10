@@ -46,7 +46,7 @@ export function BookGigsterModal({
   const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
     ? { lat: user.homeLat, lng: user.homeLng }
     : null
-  const [bookingPin, setBookingPin] = useState<Pin | null>(homePin)
+  const [bookingPin, setBookingPin] = useState<Pin | null | undefined>(homePin)
   const [saveAsHome, setSaveAsHome] = useState(true)
   const saveHomePin = useSaveHomePin()
   const [submitting, setSubmitting] = useState(false)
