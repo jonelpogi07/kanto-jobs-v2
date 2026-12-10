@@ -15,10 +15,10 @@ import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 import { RatingInline } from '@/components/rating'
 import { RequireAuth } from '@/components/require-auth'
 import { ReportNoShowModal } from '@/components/report-no-show-modal'
-import { RatingModal, getWorkTypeForJob } from '@/components/rating-modal'
+import { RatingModal } from '@/components/rating-modal'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { UserAvatar } from '@/components/user-avatar'
-import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY, useMyServiceProvider, useUserReviews } from '@/hooks/use-api'
+import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY, useMyServiceProvider, useMyJobReview } from '@/hooks/use-api'
 import { canChat, contactShared } from '@/lib/application-access'
 import { APPLICATION_STATUS_LABELS, formatPay, formatSchedule, timeAgo, CATEGORY_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -295,15 +295,11 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
   const reportWindowOpen = appealDeadline ? appealDeadline.getTime() > Date.now() : false
   
     // Load reviews for this job (to show rating status)
-  const { data: reviewsPage } = useUserReviews(user?.id ?? 0)
-  const myReviews = reviewsPage?.content ?? []
-  const myReviewForJob = myReviews.find(r => r.workId === job.id)
+  const { data: myReviewForJob } = useMyJobReview(job.status === 'COMPLETED' ? job.id : undefined)
   const hasRatedByMe = !!myReviewForJob
   
   // Get the counterparty (gigster for client, client for gigster)
   const counterparty: UserSummaryDTO = accepted?.applicant ?? job.poster ?? { id: 0, fullName: '', avatarUrl: null, ratingAverage: 0, ratingCount: 0, completedGigs: 0, firstName: '', lastName: '', barangay: '', city: '', phoneVerified: false }
-  const workType = getWorkTypeForJob(job)
-  const workId = job.id
 
   async function cancel() {
     setCancelling(true)
@@ -514,12 +510,10 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
          <RatingModal
            job={job}
            counterparty={accepted.applicant}
-           workType={workType}
-           workId={workId}
            open={reviewOpen}
            onOpenChange={setReviewOpen}
            hasRatedByMe={hasRatedByMe}
-           counterpartyRating={myReviewForJob ?? null}
+           myReview={myReviewForJob ?? null}
          />
        ) : null}
        {completed && counterparty && !hasRatedByMe && user && user.id !== job.poster.id ? (
@@ -527,12 +521,10 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
          <RatingModal
            job={job}
            counterparty={job.poster}
-           workType={workType}
-           workId={workId}
            open={reviewOpen}
            onOpenChange={setReviewOpen}
            hasRatedByMe={hasRatedByMe}
-           counterpartyRating={myReviewForJob ?? null}
+           myReview={myReviewForJob ?? null}
          />
        ) : null}<ReportNoShowModal
           open={reportOpen}

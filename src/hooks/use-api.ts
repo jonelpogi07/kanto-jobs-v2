@@ -256,6 +256,11 @@ export function useUserReviews(userId: number | undefined) {
   return useSWR(userId ? ['/users/:id/reviews', userId] : null, () => api.users.reviews(userId!))
 }
 
+/** The review I wrote for this job (null until I rate it). */
+export function useMyJobReview(jobId: number | undefined) {
+  return useSWR(jobId ? ['/jobs/:id/reviews/mine', jobId] : null, () => api.jobs.myReview(jobId!))
+}
+
 export const CHAT_THREADS_KEY = '/chat/threads'
 
 /** Inbox list. Polls so new messages and unread counts stay live. */

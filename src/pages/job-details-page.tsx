@@ -26,7 +26,7 @@ import { PitchSheet } from '@/components/pitch-sheet'
 import { RatingInline } from '@/components/rating'
 import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
-import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useUserReviews } from '@/hooks/use-api'
+import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useMyJobReview } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, TRICYCLE_MODE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
 import { RouteMap } from '@/components/tricycle/route-map'
@@ -36,7 +36,7 @@ import type { JobStatus } from '@/types'
 import { useJobDocumentTitle } from '@/hooks/use-document-title'
 import { useGoBack } from '@/hooks/use-go-back'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
-import { RatingModal, getWorkTypeForJob } from '@/components/rating-modal'
+import { RatingModal } from '@/components/rating-modal'
 import type { UserSummaryDTO } from '@/types'
 
 export function JobDetailsPage() {
@@ -55,10 +55,8 @@ export function JobDetailsPage() {
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [responding, setResponding] = useState<'accept' | 'decline' | null>(null)
   const [ratingOpen, setRatingOpen] = useState(false)
-  const { data: myReviews } = useUserReviews(user?.id ?? 0)
-  const myReview = myReviews?.content?.find(r => r.workId === job?.id)
+  const { data: myReview } = useMyJobReview(job?.status === 'COMPLETED' ? job.id : undefined)
   const hasRatedByMe = !!myReview
-  const counterpartyRating = myReview ?? null
 
   useJobDocumentTitle(job?.title ?? null, isLoading)
   const goBack = useGoBack('/explore')
@@ -139,9 +137,7 @@ export function JobDetailsPage() {
   )
 
   // Move counterparty after myApplication so it can reference it
-  const counterparty: UserSummaryDTO = myApplication?.applicant ?? job?.poster ?? { id: 0, fullName: '', avatarUrl: null, ratingAverage: 0, ratingCount: 0, completedGigs: 0, firstName: '', lastName: '', barangay: '', city: '', phoneVerified: false }
-  const workType = job ? getWorkTypeForJob(job) : 'STANDARD'
-  const workId = job?.id ?? 0
+  const counterparty: UserSummaryDTO = (!isOwner ? job.poster : myApplication?.applicant) ?? job?.poster ?? { id: 0, fullName: '', avatarUrl: null, ratingAverage: 0, ratingCount: 0, completedGigs: 0, firstName: '', lastName: '', barangay: '', city: '', phoneVerified: false }
 
   return (
     <>
@@ -425,12 +421,10 @@ export function JobDetailsPage() {
           <RatingModal
             job={job}
             counterparty={counterparty}
-            workType={workType}
-            workId={workId}
             open={ratingOpen}
             onOpenChange={setRatingOpen}
             hasRatedByMe={hasRatedByMe}
-            counterpartyRating={counterpartyRating}
+            myReview={myReview ?? null}
           />
         ) : null
       )}

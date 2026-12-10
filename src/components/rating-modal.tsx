@@ -18,25 +18,19 @@ import { useRefreshAll } from '@/hooks/use-api'
 import { api } from '@/services/api'
 import type { JobPostDTO, UserSummaryDTO, ReviewDTO } from '@/types'
 
-type WorkType = 'STANDARD' | 'INVITE' | 'DIRECT_BOOKING'
-
 export function RatingModal({
   job,
   counterparty,        // the person being rated (gigster for client, client for gigster)
-  workType,
-  workId,
   open,
   onOpenChange,
-  counterpartyRating, // the rating the counterparty gave the current user (if any)
+  myReview,            // the review the current user already wrote for this job (if any)
   hasRatedByMe,        // whether current user has already rated the counterparty
 }: {
   job: JobPostDTO
   counterparty: UserSummaryDTO
-  workType: WorkType
-  workId: number
   open: boolean
   onOpenChange: (open: boolean) => void
-  counterpartyRating?: ReviewDTO | null
+  myReview?: ReviewDTO | null
   hasRatedByMe: boolean
 }) {
   const [rating, setRating] = useState(0)
@@ -46,9 +40,9 @@ export function RatingModal({
   const refreshAll = useRefreshAll()
 
   // If already rated, pre-fill the rating
-  if (hasRatedByMe && rating === 0 && counterpartyRating) {
-    setRating(counterpartyRating.rating)
-    setComment(counterpartyRating.comment || '')
+  if (hasRatedByMe && rating === 0 && myReview) {
+    setRating(myReview.rating)
+    setComment(myReview.comment || '')
   }
 
   async function submit() {
@@ -56,24 +50,30 @@ export function RatingModal({
     setSubmitting(true)
     try {
       // Complete the job if not already completed
+      let completed = job.status === 'COMPLETED'
       try {
         await api.jobs.complete(job.id)
+        completed = true
       } catch {
         // Ignore - the rate endpoint will validate completion status
       }
 
-      // Use the unified rating endpoint
-      await api.jobs.rate(workType, workId, { rating, comment })
+      // The backend works out who gets rated from the job itself.
+      try {
+        await api.jobs.review(job.id, { rating, comment })
+      } catch (e) {
+        toast.error(completed ? "Gig completed, but your rating didn't save" : 'Could not submit rating', {
+          description: e instanceof Error ? e.message : 'Please try again in a moment.',
+        })
+        await refreshAll()
+        return
+      }
       setSubmitted(true)
       toast.success('Gig completed', {
         description: `Thanks for rating ${counterparty.fullName.split(' ')[0]}.`,
       })
       onOpenChange(false)
       await refreshAll()
-    } catch (e) {
-      toast.error('Could not submit rating', {
-        description: e instanceof Error ? e.message : 'Please try again in a moment.',
-      })
     } finally {
       setSubmitting(false)
     }
@@ -115,14 +115,14 @@ export function RatingModal({
           />
         </div>
 
-        {hasRatedByMe && counterpartyRating && (
+        {hasRatedByMe && myReview && (
           <div className="rounded-lg bg-muted/50 p-3 text-sm">
             <p className="font-medium text-muted-foreground">Your previous rating:</p>
             <div className="flex items-center gap-2 mt-1">
-              <Stars value={counterpartyRating.rating} />
-              <span className="font-semibold">{counterpartyRating.rating} / 5</span>
-              {counterpartyRating.comment && (
-                <span className="text-muted-foreground">&mdash; {counterpartyRating.comment}</span>
+              <Stars value={myReview.rating} />
+              <span className="font-semibold">{myReview.rating} / 5</span>
+              {myReview.comment && (
+                <span className="text-muted-foreground">&mdash; {myReview.comment}</span>
               )}
             </div>
           </div>
@@ -141,17 +141,4 @@ export function RatingModal({
       </DialogContent>
     </Dialog>
   )
-}
-
-/**
- * Helper to determine workType and workId based on job source.
- * - STANDARD (regular posted gig): workId = job.id
- * - DIRECT_BOOKING (from-gigster/from-service): workId = job.id
- * - INVITE: workId = application id (passed separately)
- */
-export function getWorkTypeForJob(job: JobPostDTO): WorkType {
-  if (job.sourceType === 'SERVICE' || job.targetGigsterId !== null || job.targetProviderId !== null) {
-    return 'DIRECT_BOOKING'
-  }
-  return 'STANDARD'
 }
