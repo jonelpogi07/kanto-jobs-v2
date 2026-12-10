@@ -1,76 +1,105 @@
 import { Link } from 'react-router'
-import { MapPin } from 'lucide-react'
+import { CarFront, CircleAlert, Package, Radio, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
 import { DispatchCountdown } from '@/components/tricycle/dispatch-countdown'
 import { TRICYCLE_MODE_LABELS, formatPeso, timeAgo } from '@/lib/format'
-import type { JobPostDTO } from '@/types'
+import { cn } from '@/lib/utils'
+import type { JobPostDTO, TricycleMode } from '@/types'
 
 export const DISPATCH_EXHAUSTED_COPY = 'No tricycle driver available — cancelled. Nothing was charged.'
 
+const MODE_ICONS: Record<TricycleMode, LucideIcon> = {
+  PASAKAY: CarFront,
+  PABILI: ShoppingBag,
+  PADELIVER: Package,
+}
+
+/** The state line at the foot of the card: a tinted strip, so a dead or live gig reads before its text does. */
+function StatusStrip({ job }: { job: JobPostDTO }) {
+  const live = job.status === 'OPEN'
+  const base = 'flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium'
+
+  if (job.dispatchStage === 'EXHAUSTED') {
+    return (
+      <p className={cn(base, 'bg-destructive/10 text-destructive')}>
+        <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+        {DISPATCH_EXHAUSTED_COPY}
+      </p>
+    )
+  }
+  if (job.dispatchStage === 'LOCKED') {
+    return (
+      <p className={cn(base, 'bg-secondary text-foreground')}>
+        <Users className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="min-w-0 truncate">
+          {job.applicantCount} applicant{job.applicantCount === 1 ? '' : 's'}
+          {job.dispatchTodaName ? ` · ${job.dispatchTodaName}` : ''}
+        </span>
+      </p>
+    )
+  }
+  if (live && (job.dispatchStage === 'BROADCAST' || job.dispatchTodaName)) {
+    return (
+      <p className={cn(base, 'bg-[var(--accent-soft)] text-[var(--accent-ink)]')}>
+        <Radio className="size-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 truncate">
+          {job.dispatchStage === 'BROADCAST' ? 'Asking all nearby TODAs' : `Finding a driver · ${job.dispatchTodaName}`}
+          <DispatchCountdown prefix=" · " expiresAt={job.dispatchExpiresAt} />
+        </span>
+      </p>
+    )
+  }
+  return <p className="px-1 text-xs font-medium text-muted-foreground">{job.status === 'COMPLETED' ? 'Completed' : job.status}</p>
+}
+
 /** One tricycle gig, as the client or as a driver sees it. */
 export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'client' | 'driver' }) {
-  const mode = job.tricycleMode ? TRICYCLE_MODE_LABELS[job.tricycleMode] : 'Tricycle'
-  const showLive = job.status === 'OPEN'
+  const modeLabel = job.tricycleMode ? TRICYCLE_MODE_LABELS[job.tricycleMode] : 'Tricycle'
+  const ModeIcon = job.tricycleMode ? MODE_ICONS[job.tricycleMode] : CarFront
 
   return (
     <Link
       to={`/jobs/${job.id}`}
-      className="group flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-4 shadow-card transition-colors outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="group flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-card transition-colors outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary py-1 pr-2.5 pl-2 text-[11px] font-bold">
+          <ModeIcon className="size-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
+          {modeLabel}
+        </span>
+        <span className="text-[11px] font-medium text-muted-foreground">
+          {viewer === 'driver' && job.distanceKm != null ? `${job.distanceKm.toFixed(1)} km away` : timeAgo(job.createdAt)}
+        </span>
+      </div>
+
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">{mode}</p>
-          <h3 className="mt-0.5 line-clamp-2 text-pretty text-base leading-snug font-bold break-words [overflow-wrap:anywhere]">
-            {job.title}
-          </h3>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-lg leading-tight font-extrabold text-success-ink">{formatPeso(job.amount)}</p>
-          {viewer === 'driver' && job.distanceKm != null ? (
-            <p className="text-[11px] font-medium text-muted-foreground">{job.distanceKm.toFixed(1)} km away</p>
-          ) : (
-            <p className="text-[11px] text-muted-foreground">{timeAgo(job.createdAt)}</p>
-          )}
-        </div>
+        <h3 className="line-clamp-2 min-w-0 text-pretty text-base leading-snug font-bold break-words [overflow-wrap:anywhere]">
+          {job.title}
+        </h3>
+        <p className="shrink-0 text-xl leading-tight font-extrabold tabular-nums text-success-ink">{formatPeso(job.amount)}</p>
       </div>
 
       {job.pickup || job.dropoff ? (
-        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+        // A short route: the rail joins the pickup ring to the drop-off dot.
+        <ol className="relative flex flex-col gap-2 text-xs text-muted-foreground">
+          {job.pickup && job.dropoff ? (
+            <span className="absolute top-3 bottom-3 left-[5px] w-px bg-border" aria-hidden="true" />
+          ) : null}
           {job.pickup ? (
-            <span className="flex items-center gap-1.5">
-              <MapPin className="size-3.5 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />
+            <li className="relative flex items-center gap-3">
+              <span className="z-10 size-[11px] shrink-0 rounded-full border-2 border-[var(--accent-ink)] bg-card" aria-hidden="true" />
               <span className="truncate">{job.pickup.label || 'Pickup pin'}</span>
-            </span>
+            </li>
           ) : null}
           {job.dropoff ? (
-            <span className="flex items-center gap-1.5">
-              <MapPin className="size-3.5 shrink-0 text-success-ink" aria-hidden="true" />
+            <li className="relative flex items-center gap-3">
+              <span className="z-10 size-[11px] shrink-0 rounded-full bg-success-ink" aria-hidden="true" />
               <span className="truncate">{job.dropoff.label || 'Drop-off pin'}</span>
-            </span>
+            </li>
           ) : null}
-        </div>
+        </ol>
       ) : null}
 
-      <div className="border-t border-border pt-2 text-xs font-medium">
-        {job.dispatchStage === 'EXHAUSTED' ? (
-          <span className="text-destructive">{DISPATCH_EXHAUSTED_COPY}</span>
-        ) : job.dispatchStage === 'LOCKED' ? (
-          <span className="text-foreground">
-            {job.applicantCount} applicant{job.applicantCount === 1 ? '' : 's'}
-            {job.dispatchTodaName ? ` · ${job.dispatchTodaName}` : ''}
-          </span>
-        ) : job.dispatchStage === 'BROADCAST' && showLive ? (
-          <span className="text-[var(--accent-ink)]">
-            Asking all nearby TODAs
-            <DispatchCountdown prefix=" · " expiresAt={job.dispatchExpiresAt} />
-          </span>
-        ) : showLive && job.dispatchTodaName ? (
-          <span className="text-[var(--accent-ink)]">
-            Finding a driver · {job.dispatchTodaName}<DispatchCountdown prefix=" · " expiresAt={job.dispatchExpiresAt} />
-          </span>
-        ) : (
-          <span className="text-muted-foreground">{job.status === 'COMPLETED' ? 'Completed' : job.status}</span>
-        )}
-      </div>
+      <StatusStrip job={job} />
     </Link>
   )
 }

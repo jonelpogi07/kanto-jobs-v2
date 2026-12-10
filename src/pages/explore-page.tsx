@@ -1,8 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike, BedDouble, Home, Minus, Plus } from 'lucide-react'
-import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
+import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike, BedDouble, Home } from 'lucide-react'
 import { TricycleTab } from '@/components/tricycle/tricycle-tab'
 import {
   DEFAULT_TRICYCLE_FILTERS,
@@ -24,7 +23,7 @@ import { formatPay, formatSchedule, CATEGORY_LABELS, MERCHANT_CATEGORIES, MERCHA
 import { cn, initials } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
-import type { JobCategory, ApplicationDTO, JobPostDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory, PropertyType } from '@/types'
+import type { JobCategory, ApplicationDTO, JobPostDTO, NearbyGigsterDTO, LocationOption, MerchantCategory, ServiceCategory } from '@/types'
 import { UrgencyBadge } from '@/components/badges'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { MerchantCard } from '@/components/merchant/merchant-card'
@@ -52,7 +51,13 @@ import { isPastDue } from '@/lib/gig-time'
 import { getManilaDateTimeParts } from '@/lib/date-time'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 import { PullToRefresh } from '@/components/ui/pull-to-refresh'
-import { DatePicker } from '@/components/ui/date-picker'
+import {
+  DEFAULT_PROPERTY_FILTERS,
+  PropertyActiveFilters,
+  PropertyFilterButton,
+  applyPropertyFilters,
+  type PropertyFilters,
+} from '@/components/property/property-filters'
 
 interface VoiceSearchResultLike {
   readonly 0: { transcript: string; isFinal: boolean }
@@ -134,8 +139,6 @@ const HEADER_HIDE_MIN_TOP = 120
 /** Breathing room kept above the pinned mode switcher when the header collapses. */
 const PINNED_SWITCHER_GAP = 8
 const SWIPE_MIN_DISTANCE = 50
-/** Most guests the stay search accepts; the booking still checks each room's limit. */
-const MAX_STAY_GUESTS = 16
 
 /** True when the touch started inside something that already scrolls sideways (pills, carousels). */
 function startsInHorizontalScroller(target: Element | null, boundary: Element) {
@@ -460,12 +463,8 @@ export function ExplorePage() {
   const [tricycleFilters, setTricycleFilters] = useState<TricycleFilters>(DEFAULT_TRICYCLE_FILTERS)
   const [merchantCategory, setMerchantCategory] = useState<MerchantCategory[] | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
-  const [propertyType, setPropertyType] = useState<PropertyType | undefined>()
+  const [propertyFilters, setPropertyFilters] = useState<PropertyFilters>(DEFAULT_PROPERTY_FILTERS)
   const todayKey = getTodayDateKey()
-  const [stayCheckIn, setStayCheckIn] = useState('')
-  const [stayCheckOut, setStayCheckOut] = useState('')
-  const [stayGuests, setStayGuests] = useState(1)
-  const [guestsSheetOpen, setGuestsSheetOpen] = useState(false)
   const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
   const [gigLocation, setGigLocation] = useState<LocationOption | null>(null)
   const [gigsterLocation, setGigsterLocation] = useState<LocationOption | null>(null)
@@ -757,10 +756,12 @@ export function ExplorePage() {
 
   const propertySearchParams = tab === 'properties' ? {
       q: searchQuery,
-      type: propertyType,
-      checkIn: stayCheckIn || undefined,
-      checkOut: stayCheckOut || undefined,
-      guests: stayGuests > 1 ? stayGuests : undefined,
+      type: propertyFilters.type,
+      city: propertyFilters.location?.city,
+      barangay: propertyFilters.location?.barangay,
+      checkIn: propertyFilters.checkIn || undefined,
+      checkOut: propertyFilters.checkOut || undefined,
+      guests: propertyFilters.guests > 1 ? propertyFilters.guests : undefined,
       size: 50,
     } : null
   const {
@@ -769,6 +770,7 @@ export function ExplorePage() {
     error: propertiesError,
   } = useProperties(propertySearchParams, { keepPreviousData: false })
   const propertyResults = propertyData?.content ?? []
+  const visibleProperties = applyPropertyFilters(propertyResults, propertyFilters)
 
   const gigsters = nearbyData?.gigsters ?? []
   const merchantSearchResults = useMemo(() => filterAndRankSearchResults(
@@ -1267,7 +1269,8 @@ setAppsByGig(map)
                   tab === 'gigs' ? 'Search linis, tutor, raket...' :
                   tab === 'tricycle' ? 'Search pasakay, pabili, padeliver...' :
                   tab === 'gigsters' ? 'Search gigsters...' :
-                  tab === 'merchant' ? 'Search stores and products...' : 'Search service providers...'
+                  tab === 'merchant' ? 'Search stores and products...' :
+                  tab === 'properties' ? 'Search places to stay...' : 'Search service providers...'
                 }
                 className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-card pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
@@ -1329,17 +1332,19 @@ setAppsByGig(map)
             </form>
           </div>
           {tab === 'tricycle' ? (
-            tricycleView === 'drive' ? (
-              <div className="shrink-0">
-                <TricycleFilterButton filters={tricycleFilters} onChange={setTricycleFilters} />
-              </div>
-            ) : (
-              // Holds the filter button's width so the search box doesn't resize between Book and Drive.
-              <div className="size-11 shrink-0" aria-hidden="true" />
-            )
+            <div className="shrink-0">
+              <TricycleFilterButton
+                view={tricycleView}
+                mode={tricycleMode}
+                onModeChange={setTricycleMode}
+                filters={tricycleFilters}
+                onChange={setTricycleFilters}
+              />
+            </div>
           ) : tab === 'properties' ? (
-            // Stay search has no filter sheet yet; keep the width so the search box doesn't jump between tabs.
-            <div className="size-11 shrink-0" aria-hidden="true" />
+            <div className="shrink-0">
+              <PropertyFilterButton filters={propertyFilters} onChange={setPropertyFilters} todayKey={todayKey} />
+            </div>
           ) : <div className="shrink-0">
             <FilterButton
               filters={filters}
@@ -1390,14 +1395,14 @@ setAppsByGig(map)
                 aria-pressed={active}
                 className={cn(
                   'group relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 px-0 pt-1 pb-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                  active ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground',
+                  active ? 'text-[var(--accent-ink)]' : 'text-muted-foreground',
                 )}
               >
                 <span
                   className={cn(
                     'flex size-7 items-center justify-center rounded-[0.6rem] transition-[background-color,color,transform,scale,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
                     active
-                      ? 'bg-emerald-500/12 shadow-[inset_0_1px_0_rgb(255_255_255/0.7)] dark:bg-emerald-400/15 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]'
+                      ? 'bg-[var(--accent-soft)] shadow-[inset_0_1px_0_rgb(255_255_255/0.7)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]'
                       : 'group-hover:bg-muted group-hover:text-foreground group-active:scale-90',
                   )}
                 >
@@ -1414,7 +1419,7 @@ setAppsByGig(map)
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'absolute bottom-0 left-1/2 h-[2.5px] w-6 -translate-x-1/2 origin-center rounded-t-full bg-emerald-600 transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none dark:bg-emerald-400',
+                    'absolute bottom-0 left-1/2 h-[2.5px] w-6 -translate-x-1/2 origin-center rounded-t-full bg-[var(--accent-primary)] transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ',
                     active ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0',
                   )}
                 />
@@ -1428,7 +1433,7 @@ setAppsByGig(map)
             headerHidden ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
           )}
         >
-        <div className="min-h-0">
+        <div className="min-h-0 min-w-0">
         {tab === 'gigs' || tab === 'gigsters' ? (
           <CategoryPills value={category} onChange={setCategory} />
         ) : tab === 'merchant' ? (
@@ -1448,10 +1453,10 @@ setAppsByGig(map)
           />
         ) : tab === 'properties' ? (
           <CatalogCategoryPills
-            value={propertyType}
+            value={propertyFilters.type}
             labels={PROPERTY_TYPE_LABELS}
             categories={PROPERTY_TYPES}
-            onChange={(value) => setPropertyType(Array.isArray(value) ? value[0] : value)}
+            onChange={(value) => setPropertyFilters((f) => ({ ...f, type: Array.isArray(value) ? value[0] : value }))}
           />
         ) : tab === 'tricycle' ? (
           <TricycleHeaderRow view={tricycleView} onViewChange={setTricycleView} mode={tricycleMode} onModeChange={setTricycleMode} />
@@ -1668,45 +1673,15 @@ setAppsByGig(map)
         </section>
       ) : tab === 'properties' ? (
         <section aria-labelledby="properties-heading" className="flex flex-col gap-3 px-4 pt-4">
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1 [&_button[aria-label='Clear selected date']]:right-1 [&_button[aria-label='Clear selected date']]:size-5">
-              <DatePicker
-                aria-label="Check-in date"
-                value={stayCheckIn}
-                onChange={(next) => {
-                  setStayCheckIn(next)
-                  // A check-out on or before the new check-in is not a valid stay.
-                  if (next && stayCheckOut && stayCheckOut <= next) setStayCheckOut('')
-                }}
-                placeholder="Check-in"
-                min={todayKey}
-                className="h-9 min-h-9 gap-1.5 rounded-full border-border px-2.5 pr-6 text-[11px] font-semibold [&>svg]:hidden"
-              />
-            </div>
-            <div className="min-w-0 flex-1 [&_button[aria-label='Clear selected date']]:right-1 [&_button[aria-label='Clear selected date']]:size-5">
-              <DatePicker
-                aria-label="Check-out date"
-                value={stayCheckOut}
-                onChange={setStayCheckOut}
-                placeholder="Check-out"
-                min={stayCheckIn || todayKey}
-                className="h-9 min-h-9 gap-1.5 rounded-full border-border px-2.5 pr-6 text-[11px] font-semibold [&>svg]:hidden"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setGuestsSheetOpen(true)}
-              aria-haspopup="dialog"
-              aria-label={`Guests: ${stayGuests}`}
-              className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-2.5 text-[11px] font-semibold outline-none transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:transition-none"
-            >
-              <span className="text-muted-foreground">Guests</span>
-              <span className="tabular-nums text-foreground">{stayGuests}</span>
-            </button>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="properties-heading" className="text-base font-extrabold">
+              {propertiesLoading ? 'Finding stays...' : `${visibleProperties.length} place${visibleProperties.length === 1 ? '' : 's'} to stay`}
+            </h2>
+            {!propertiesLoading && visibleProperties.length > 0 && propertyFilters.checkIn && propertyFilters.checkOut ? (
+              <span className="text-xs text-muted-foreground">Rooms free for your dates</span>
+            ) : null}
           </div>
-          <h2 id="properties-heading" className="text-base font-extrabold">
-            {propertiesLoading ? 'Finding stays...' : `${propertyResults.length} places to stay`}
-          </h2>
+          <PropertyActiveFilters filters={propertyFilters} onChange={setPropertyFilters} />
           {propertiesError && (
             <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
               {propertiesError.message}
@@ -1716,19 +1691,21 @@ setAppsByGig(map)
             <>
               <PropertyCardSkeleton />
               <PropertyCardSkeleton />
-              <PropertyCardSkeleton />
             </>
-          ) : propertyResults.length === 0 ? (
+          ) : visibleProperties.length === 0 ? (
             propertiesError ? null : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <BedDouble className="size-8 text-muted-foreground" aria-hidden="true" />
               <p className="font-semibold">No places to stay match yet</p>
-              <p className="text-sm text-muted-foreground">Try another type or different dates.</p>
+              <p className="text-sm text-muted-foreground">Try another category, different dates or a higher price.</p>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => setPropertyFilters(DEFAULT_PROPERTY_FILTERS)}>
+                Clear filters
+              </Button>
             </div>
           ) : (
-            <ul className="flex flex-col gap-3 pb-4">
-              {propertyResults.map((property) => (
+            <ul className="flex flex-col gap-4 pb-4">
+              {visibleProperties.map((property) => (
                 <li key={property.id}>
-                  <PropertyCard property={property} dates={{ checkIn: stayCheckIn, checkOut: stayCheckOut }} />
+                  <PropertyCard property={property} dates={{ checkIn: propertyFilters.checkIn, checkOut: propertyFilters.checkOut }} />
                 </li>
               ))}
             </ul>
@@ -1873,56 +1850,6 @@ setAppsByGig(map)
           </div>
         </div>
       )}
-
-      <BottomSheetModal isOpen={guestsSheetOpen} onClose={() => setGuestsSheetOpen(false)} title="Guests">
-        <div className="flex flex-col gap-4 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface-sunken/70 p-2">
-            <button
-              type="button"
-              onClick={() => setStayGuests((current) => Math.max(1, current - 1))}
-              disabled={stayGuests <= 1}
-              aria-label="Remove one guest"
-              className="flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground outline-none transition-[transform,background-color,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:opacity-35 motion-reduce:transition-none"
-            >
-              <Minus className="size-5" aria-hidden="true" />
-            </button>
-            <div className="min-w-0 text-center">
-              <p aria-live="polite" className="text-2xl font-bold tabular-nums text-foreground">{stayGuests}</p>
-              <p className="text-xs text-muted-foreground">{stayGuests === 1 ? 'guest' : 'guests'}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setStayGuests((current) => Math.min(MAX_STAY_GUESTS, current + 1))}
-              disabled={stayGuests >= MAX_STAY_GUESTS}
-              aria-label="Add one guest"
-              className="flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground outline-none transition-[transform,background-color,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:opacity-35 motion-reduce:transition-none"
-            >
-              <Plus className="size-5" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="grid grid-cols-5 gap-2" role="group" aria-label="Quick guest counts">
-            {[1, 2, 3, 4, 5].map((count) => (
-              <button
-                key={count}
-                type="button"
-                aria-pressed={stayGuests === count}
-                onClick={() => setStayGuests(count)}
-                className={cn(
-                  'h-11 rounded-xl border text-sm font-semibold tabular-nums outline-none transition-[background-color,color,border-color,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none',
-                  stayGuests === count
-                    ? 'border-emerald-600/30 bg-emerald-500/12 font-bold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-400'
-                    : 'border-border bg-card text-foreground hover:bg-muted',
-                )}
-              >
-                {count}
-              </button>
-            ))}
-          </div>
-          <Button className="h-11 w-full font-bold" onClick={() => setGuestsSheetOpen(false)}>
-            Done
-          </Button>
-        </div>
-      </BottomSheetModal>
 
     </PullToRefresh>
   )

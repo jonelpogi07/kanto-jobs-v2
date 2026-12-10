@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { BedDouble, MapPin } from 'lucide-react'
 import type { PropertyDTO } from '@/types'
-import { PROPERTY_TYPE_LABELS } from '@/lib/format'
+import { PROPERTY_TYPE_LABELS, formatPeso } from '@/lib/format'
 import { RatingInline } from '@/components/rating'
 import { VerifiedBadge } from '@/components/badges'
 
@@ -16,38 +16,47 @@ export function PropertyCard({ property, dates }: { property: PropertyDTO; dates
   const to = `/properties/${property.id}${search ? `?${search}` : ''}`
 
   return (
-    <Link to={to} className="block overflow-hidden rounded-2xl border border-border bg-card transition-opacity">
-      <div className="flex min-w-0 items-center gap-3 p-3">
-        <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-secondary">
-          {property.thumbnailImage ? (
-            <img src={property.thumbnailImage} alt="" className="size-full object-cover" />
-          ) : (
-            <div className="flex size-full items-center justify-center text-muted-foreground">
-              <BedDouble className="size-8" aria-hidden="true" />
-            </div>
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="mb-1 flex items-center gap-1.5">
-            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[9px] font-bold uppercase text-[var(--accent-ink)]">
-              {PROPERTY_TYPE_LABELS[property.type]}
-            </span>
+    <Link
+      to={to}
+      className="group block overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card transition-colors outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <div className="relative aspect-[16/10] bg-secondary">
+        {property.thumbnailImage ? (
+          <img src={property.thumbnailImage} alt="" loading="lazy" className="size-full object-cover" />
+        ) : (
+          <div className="flex size-full items-center justify-center text-muted-foreground">
+            <BedDouble className="size-10" aria-hidden="true" />
+          </div>
+        )}
+        <span className="absolute top-3 left-3 rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-bold text-foreground shadow-card">
+          {PROPERTY_TYPE_LABELS[property.type]}
+        </span>
+      </div>
+      <div className="flex flex-col gap-1.5 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="flex min-w-0 items-center gap-1.5 text-base leading-snug font-extrabold">
+            <span className="truncate">{property.name}</span>
             {property.isVerified ? <VerifiedBadge compact /> : null}
-          </div>
-          <h3 className="truncate font-extrabold">{property.name}</h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+          </h3>
+          <div className="shrink-0 text-[11px]">
             <RatingInline average={property.ratingAverage} count={property.ratingCount} />
-            <span className="flex items-center gap-1">
-              <MapPin className="size-3 shrink-0" aria-hidden="true" />
-              {[property.barangay, property.city].filter(Boolean).join(', ')}
-            </span>
-          </div>
-          <div className="mt-1 text-xs">
-            <span className="font-semibold">
-              {property.fromPrice != null ? `From ₱${property.fromPrice} / night` : 'No rooms yet'}
-            </span>
           </div>
         </div>
+        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+          <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{[property.barangay, property.city].filter(Boolean).join(', ')}</span>
+        </p>
+        <p className="mt-1.5 text-sm">
+          {property.fromPrice != null ? (
+            <>
+              <span className="text-xs text-muted-foreground">From </span>
+              <span className="text-lg font-extrabold tabular-nums text-success-ink">{formatPeso(property.fromPrice)}</span>
+              <span className="text-xs text-muted-foreground"> / night</span>
+            </>
+          ) : (
+            <span className="text-xs font-medium text-muted-foreground">No rooms yet</span>
+          )}
+        </p>
       </div>
     </Link>
   )
