@@ -11,13 +11,15 @@ import { LocationSelect } from '@/components/ui/location-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { useRefreshAll } from '@/hooks/use-api'
+import { useSaveHomePin } from '@/hooks/use-save-home-pin'
+import { VenuePinField } from '@/components/location/venue-pin-field'
 import { LOCATIONS } from '@/lib/locations'
 import { manilaDateTimeInputToApi } from '@/lib/date-time'
 import { PAYMENT_METHODS, PAYMENT_LABELS, TIMING_LABELS } from '@/lib/format'
 import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
-import type { JobTiming, PaymentMethod, ServiceProviderDTO } from '@/types'
+import type { JobTiming, PaymentMethod, Pin, ServiceProviderDTO } from '@/types'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 
 export function BookServiceModal({
@@ -43,6 +45,12 @@ export function BookServiceModal({
   const [scheduledAt, setScheduledAt] = useState('')
   const [duration, setDuration] = useState('')
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
+  const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
+    ? { lat: user.homeLat, lng: user.homeLng }
+    : null
+  const [venue, setVenue] = useState<Pin | null>(homePin)
+  const [saveAsHome, setSaveAsHome] = useState(true)
+  const saveHomePin = useSaveHomePin()
   const [submitting, setSubmitting] = useState(false)
   const selected = provider.packages.filter((item) => packageIds.includes(item.id))
   const total = selected.reduce((sum, item) => sum + item.rate, 0)
@@ -60,6 +68,10 @@ export function BookServiceModal({
       toast.error('Pick a date and time.')
       return
     }
+    if (!venue) {
+      toast.error('Set where the service should happen.')
+      return
+    }
     const [barangay, city] = locationKey.split('|')
     setSubmitting(true)
     try {
@@ -70,10 +82,13 @@ export function BookServiceModal({
         barangay,
         city,
         landmark: landmark.trim(),
+        locationLat: venue.lat,
+        locationLng: venue.lng,
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
       })
+      await saveHomePin(venue, saveAsHome)
       await refreshAll()
       onClose()
       navigate(`/jobs/${job.id}`)
@@ -112,6 +127,14 @@ export function BookServiceModal({
               <Label htmlFor="service-booking-landmark">Landmark (optional)</Label>
               <Input id="service-booking-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} />
             </div>
+            <VenuePinField
+              kind="service"
+              homePin={homePin}
+              value={venue}
+              onChange={setVenue}
+              saveAsHome={saveAsHome}
+              onSaveAsHomeChange={setSaveAsHome}
+            />
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
               <Select value={timing} onValueChange={(value) => setTiming(value as JobTiming)}>

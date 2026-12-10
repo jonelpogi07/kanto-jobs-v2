@@ -8,11 +8,12 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
-import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
+import { VenuePinField } from '@/components/location/venue-pin-field'
 import { openHomePinSheet } from '@/components/home-location-sheet'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { useRefreshAll } from '@/hooks/use-api'
+import { useSaveHomePin } from '@/hooks/use-save-home-pin'
 import { LOCATIONS } from '@/lib/locations'
 import { manilaDateTimeInputToApi } from '@/lib/date-time'
 import { PAYMENT_METHODS, PAYMENT_LABELS, TIMING_LABELS } from '@/lib/format'
@@ -45,9 +46,9 @@ export function BookGigsterModal({
   const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
     ? { lat: user.homeLat, lng: user.homeLng }
     : null
-  const [gigPinSource, setGigPinSource] = useState<'home' | 'custom'>(homePin ? 'home' : 'custom')
-  const [customPin, setCustomPin] = useState<Pin | null>(null)
-  const bookingPin = gigPinSource === 'home' ? homePin : customPin
+  const [bookingPin, setBookingPin] = useState<Pin | null>(homePin)
+  const [saveAsHome, setSaveAsHome] = useState(true)
+  const saveHomePin = useSaveHomePin()
   const [submitting, setSubmitting] = useState(false)
   // A ref flips at once on the first tap, so a second tap cannot start a second request.
   const submitLockRef = useRef(false)
@@ -68,7 +69,7 @@ export function BookGigsterModal({
       return
     }
     if (!bookingPin) {
-      toast.error('Set the service location first.')
+      toast.error('Set where the gig will happen.')
       return
     }
     if (submitLockRef.current) return
@@ -89,6 +90,7 @@ export function BookGigsterModal({
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
       })
+      await saveHomePin(bookingPin, saveAsHome)
       await refreshAll()
       onClose()
       navigate(`/jobs/${job.id}`)
@@ -133,31 +135,14 @@ export function BookGigsterModal({
               <Label htmlFor="gigster-booking-landmark">Landmark (optional)</Label>
               <Input id="gigster-booking-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} />
             </div>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-semibold">Service location pin</legend>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  aria-pressed={gigPinSource === 'home'}
-                  disabled={!homePin}
-                  onClick={() => setGigPinSource('home')}
-                  className={`rounded-xl border px-2 py-1.5 text-xs font-semibold ${gigPinSource === 'home' ? 'border-primary bg-primary/10 text-[var(--accent-ink)]' : 'border-border'}`}
-                >
-                  Use my home pin
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={gigPinSource === 'custom'}
-                  onClick={() => setGigPinSource('custom')}
-                  className={`rounded-xl border px-2 py-1.5 text-xs font-semibold ${gigPinSource === 'custom' ? 'border-primary bg-primary/10 text-[var(--accent-ink)]' : 'border-border'}`}
-                >
-                  Set a different spot
-                </button>
-              </div>
-              {gigPinSource === 'custom' || !homePin ? (
-                <LocationPinPicker value={customPin} onChange={setCustomPin} height={160} />
-              ) : null}
-            </fieldset>
+            <VenuePinField
+              kind="gigster"
+              homePin={homePin}
+              value={bookingPin}
+              onChange={setBookingPin}
+              saveAsHome={saveAsHome}
+              onSaveAsHomeChange={setSaveAsHome}
+            />
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
               <Select value={timing} onValueChange={(value) => setTiming(value as JobTiming)}>

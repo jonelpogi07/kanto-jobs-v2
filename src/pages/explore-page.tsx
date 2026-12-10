@@ -15,15 +15,6 @@ import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
 import { UserAvatar } from '@/components/user-avatar'
 import { Button } from '@/components/ui/button'
-import { openHomePinSheet } from '@/components/home-location-sheet'
-import {
-  DEFAULT_BROWSE_RADIUS_KM,
-  RADIUS_PRESETS,
-  distanceLabel,
-  emptyStateReason,
-  radiusLabel,
-  sortByNearest,
-} from '@/lib/nearby'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -148,9 +139,8 @@ function startsInHorizontalScroller(target: Element | null, boundary: Element) {
   return false
 }
 
-const GIGSTER_SORT_OPTIONS: { value: 'recommended' | 'nearest' | 'rating' | 'completed'; label: string }[] = [
+const GIGSTER_SORT_OPTIONS: { value: 'recommended' | 'rating' | 'completed'; label: string }[] = [
   { value: 'recommended', label: 'Recommended' },
-  { value: 'nearest', label: 'Nearest' },
   { value: 'rating', label: 'Highest Rating' },
   { value: 'completed', label: 'Most Gigs Completed' },
 ]
@@ -458,11 +448,9 @@ export function ExplorePage() {
   const [filters, setFilters] = useState<FeedFilters>({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
   const [gigLocation, setGigLocation] = useState<LocationOption | null>(null)
   const [gigsterLocation, setGigsterLocation] = useState<LocationOption | null>(null)
-  // Distance governs browsing on the Gigsters tab; null is "Any".
-  const [gigsterRadiusKm, setGigsterRadiusKm] = useState<number | null>(DEFAULT_BROWSE_RADIUS_KM)
   const [merchantLocation, setMerchantLocation] = useState<LocationOption | null>(null)
   const [serviceLocation, setServiceLocation] = useState<LocationOption | null>(null)
-  const [gigsterSort, setGigsterSort] = useState<'recommended' | 'nearest' | 'rating' | 'completed'>('recommended')
+  const [gigsterSort, setGigsterSort] = useState<'recommended' | 'rating' | 'completed'>('recommended')
   const [inviteTargetGigster, setInviteTargetGigster] = useState<NearbyGigsterDTO | null>(null)
   const [detailGigster, setDetailGigster] = useState<NearbyGigsterDTO | null>(null)
   const [invitingGigId, setInvitingGigId] = useState<number | null>(null)
@@ -471,8 +459,8 @@ export function ExplorePage() {
   const { data: myJobsData } = useMyJobs()
   // Past-due scheduled gigs can't be done any more, so nobody should be invited to them.
   // A direct booking already belongs to one gigster, so it is not a gig to invite others to.
-  const openGigs = useMemo(() => sortByNearest(myJobsData?.content.filter((j) =>
-    j.status === 'OPEN' && j.visibility !== 'DIRECT' && !isPastDue(j, new Date())) ?? []), [myJobsData])
+  const openGigs = useMemo(() => myJobsData?.content.filter((j) =>
+    j.status === 'OPEN' && j.visibility !== 'DIRECT' && !isPastDue(j, new Date())) ?? [], [myJobsData])
   const refreshAll = useRefreshAll()
   const refreshFeeds = useRefreshFeeds()
   useBrowseRevalidate()
@@ -681,8 +669,7 @@ export function ExplorePage() {
           category,
           barangay: activeGigsterLocation?.barangay,
           city: activeGigsterLocation?.city,
-          anyLocation: gigsterRadiusKm === null,
-          radiusKm: gigsterRadiusKm ?? undefined,
+          anyLocation: activeGigsterLocation === null,
         }
       : null,
   )
@@ -902,10 +889,9 @@ setAppsByGig(map)
     return (v / (v + MIN_RATINGS)) * g.ratingAverage + (MIN_RATINGS / (v + MIN_RATINGS)) * GLOBAL_MEAN_RATING
   }
 
-  const filteredGigsters = useMemo(() => {
-    const list = gigsterSearchResults.items.filter((g) => matchesGigsterFilters(g, filters))
-    if (gigsterSort === 'nearest') return sortByNearest(list)
-    return list.sort((a, b) => {
+  const filteredGigsters = useMemo(() => gigsterSearchResults.items
+    .filter((g) => matchesGigsterFilters(g, filters))
+    .sort((a, b) => {
       if (searchQuery) {
         const scoreA = getSearchMatchScore(searchQuery, [
           a.fullName, a.barangay, a.city, ...a.skills.flatMap((skill) => [skill, CATEGORY_LABELS[skill as JobCategory] ?? skill]),
@@ -928,15 +914,7 @@ setAppsByGig(map)
       const scoreA = bayesianRating(a) * 20 + Math.sqrt(a.completedGigs)
       const scoreB = bayesianRating(b) * 20 + Math.sqrt(b.completedGigs)
       return scoreB - scoreA
-    })
-  }, [gigsterSearchResults.items, filters, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
-
-  const gigstersEmptyReason = emptyStateReason({
-    hasPin: user?.homeLat != null && user?.homeLng != null,
-    counted: gigsters.length,
-    afterFilters: filteredGigsters.length,
-  })
-  const widerRadius = RADIUS_PRESETS.find((km) => gigsterRadiusKm != null && km > gigsterRadiusKm) ?? 10
+    }), [gigsterSearchResults.items, filters, searchQuery, gigsterSort, GLOBAL_MEAN_RATING])
 
   const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = ([
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },
@@ -1446,8 +1424,8 @@ setAppsByGig(map)
               {gigsLoading
                 ? 'Finding gigs...'
                 : jobs.length === 1
-                  ? '1 gig nearby'
-                  : `${jobs.length} gigs nearby`}
+                  ? '1 gig'
+                  : `${jobs.length} gigs`}
             </h2>
             {urgentCount > 0 ? (
               <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-[var(--accent-ink)]">
@@ -1507,8 +1485,8 @@ setAppsByGig(map)
               {gigstersLoading
                 ? 'Finding gigsters...'
                 : filteredGigsters.length === 1
-                ? '1 gigster nearby'
-                : `${filteredGigsters.length} gigsters nearby`}
+                ? '1 gigster'
+                : `${filteredGigsters.length} gigsters`}
             </h2>
             <Select
               items={GIGSTER_SORT_OPTIONS}
@@ -1525,27 +1503,6 @@ setAppsByGig(map)
               </SelectContent>
             </Select>
           </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Distance">
-            {RADIUS_PRESETS.map((km) => (
-              <button
-                key={km}
-                type="button"
-                aria-pressed={gigsterRadiusKm === km}
-                onClick={() => setGigsterRadiusKm(km)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${gigsterRadiusKm === km ? 'border-primary bg-primary/10 text-[var(--accent-ink)]' : 'border-border text-muted-foreground'}`}
-              >
-                {radiusLabel(km)}
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-pressed={gigsterRadiusKm === null}
-              onClick={() => setGigsterRadiusKm(null)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${gigsterRadiusKm === null ? 'border-primary bg-primary/10 text-[var(--accent-ink)]' : 'border-border text-muted-foreground'}`}
-            >
-              Any
-            </button>
-          </div>
           {gigstersNotice && (
             <p role="status" aria-live="polite" className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
               {gigstersNotice}
@@ -1561,41 +1518,11 @@ setAppsByGig(map)
           ) : filteredGigsters.length === 0 ? (
             gigstersError ? null : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
-              <p className="font-semibold">
-                {gigstersEmptyReason === 'no-pin'
-                  ? 'Set your home location'
-                  : gigstersEmptyReason === 'none-within-radius'
-                  ? gigsterRadiusKm == null ? 'No gigsters found' : `No gigsters within ${gigsterRadiusKm} km`
-                  : 'No gigsters match your filters'}
-              </p>
+              {/* Filters can hide every gigster the barangay search found; say which one it is. */}
+              <p className="font-semibold">{gigsters.length > 0 ? 'No gigsters match your filters' : 'No gigsters in this barangay yet'}</p>
               <p className="text-sm text-muted-foreground">
-                {gigstersEmptyReason === 'no-pin'
-                  ? 'Set your home location to see gigsters near you.'
-                  : gigstersEmptyReason === 'none-within-radius'
-                  ? 'Widen the distance to find more gigsters.'
-                  : 'Clear a filter or change the category.'}
+                {gigsters.length > 0 ? 'Clear a filter or change the category.' : 'Try another barangay or category, or check back later.'}
               </p>
-              {gigstersEmptyReason === 'no-pin' ? (
-                <Button type="button" variant="outline" size="sm" onClick={openHomePinSheet}>
-                  Set location
-                </Button>
-              ) : gigstersEmptyReason === 'none-within-radius' ? (
-                <Button type="button" variant="outline" size="sm" onClick={() => setGigsterRadiusKm(widerRadius)}>
-                  Try {widerRadius} km
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setFilters({ minPay: undefined, availableDays: [], rateType: [], compensationTypes: [] })
-                    setCategory(undefined)
-                  }}
-                >
-                  Clear filters
-                </Button>
-              )}
             </div>
           ) : (
             <ul className="flex flex-col gap-3 pb-4">
@@ -1766,7 +1693,6 @@ setAppsByGig(map)
                               <span className="font-bold text-success-ink">{formatPay(gig.amount, gig.compensationType)}</span>
                               <UrgencyBadge timing={gig.timing} />
                               <span>{gig.barangay}, {gig.city.split(',')[0]}</span>
-                              {gig.distanceKm != null ? <span>{distanceLabel(gig.distanceKm)}</span> : null}
                               <span>{formatSchedule(gig)}</span>
                             </div>
                           </div>

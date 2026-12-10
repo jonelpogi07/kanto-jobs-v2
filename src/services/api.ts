@@ -145,8 +145,6 @@ function mapRegisterRequest(req: RegisterRequest): {
   barangay?: string
   city?: string
   phone?: string
-  homeLat?: number
-  homeLng?: number
 } {
   return {
     email: req.email,
@@ -156,8 +154,6 @@ function mapRegisterRequest(req: RegisterRequest): {
     barangay: req.barangay,
     city: req.city,
     phone: req.phoneNumber,
-    homeLat: req.homeLat,
-    homeLng: req.homeLng,
   }
 }
 

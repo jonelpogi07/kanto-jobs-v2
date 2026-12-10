@@ -11,6 +11,8 @@ import { LocationSelect } from '@/components/ui/location-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
+import { SaveHomePinCheckbox } from '@/components/location/venue-pin-field'
+import { useSaveHomePin } from '@/hooks/use-save-home-pin'
 import { useRefreshAll } from '@/hooks/use-api'
 import { LOCATIONS } from '@/lib/locations'
 import { manilaDateTimeInputToApi } from '@/lib/date-time'
@@ -38,6 +40,9 @@ export function GenerateGigModal({
   const refreshAll = useRefreshAll()
   const profileLocation = LOCATIONS.find((item) => item.barangay === user?.barangay && item.city === user?.city) ?? LOCATIONS[0]
   const [locationKey, setLocationKey] = useState(`${profileLocation.barangay}|${profileLocation.city}`)
+  const hasHomePin = user?.homeLat != null && user?.homeLng != null
+  const [saveAsHome, setSaveAsHome] = useState(true)
+  const saveHomePin = useSaveHomePin()
   const [dropoff, setDropoff] = useState<Pin | null>(() =>
     user?.homeLat != null && user?.homeLng != null ? { lat: user.homeLat, lng: user.homeLng, label: null } : null,
   )
@@ -95,6 +100,7 @@ export function GenerateGigModal({
         estimatedDuration: duration.trim() || null,
         isNegotiable,
       })
+      await saveHomePin(dropoff, saveAsHome)
       await refreshAll()
       onClose()
       navigate(`/jobs/${job.id}`)
@@ -167,6 +173,7 @@ export function GenerateGigModal({
               showLabelInput
               height={200}
             />
+            {!hasHomePin && dropoff ? <SaveHomePinCheckbox checked={saveAsHome} onChange={setSaveAsHome} /> : null}
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
               <Select value={timing} onValueChange={(value) => setTiming(value as JobTiming)}>

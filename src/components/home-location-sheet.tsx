@@ -5,42 +5,27 @@ import { Loader2 } from 'lucide-react'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
 import { Button } from '@/components/ui/button'
-import { ME_KEY, useAuth } from '@/lib/auth'
+import { ME_KEY } from '@/lib/auth'
 import { tokenStorage } from '@/services/token'
 import { api } from '@/services/api'
 import type { Pin } from '@/types'
 
-const DISMISS_KEY = 'kanto.homePinPromptDismissed'
 const OPEN_EVENT = 'kanto:open-home-pin'
 
-/** Ask for the home pin at an action gate (posting a gig, booking a gigster). */
+/** Open the home-pin sheet from a button or an action that needs a pin. It never opens on its own. */
 export function openHomePinSheet() {
   window.dispatchEvent(new Event(OPEN_EVENT))
 }
 
-/**
- * One prompt per session for accounts made before the home pin existed.
- * "Later" keeps browsing open; posting or booking asks again at that action.
- */
+/** Home pin for pabili, pasakay and padeliver. Opens only when asked. */
 export function HomeLocationSheet() {
-  const { user } = useAuth()
   const { mutate } = useSWRConfig()
   const [open, setOpen] = useState(false)
   const [pin, setPin] = useState<Pin | null>(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (!user || user.homeLat != null || user.homeLng != null) {
-      setOpen(false)
-      return
-    }
-    if (sessionStorage.getItem(DISMISS_KEY) === '1') return
-    setOpen(true)
-  }, [user])
-
-  useEffect(() => {
     function onOpen() {
-      sessionStorage.removeItem(DISMISS_KEY)
       setOpen(true)
     }
     window.addEventListener(OPEN_EVENT, onOpen)
@@ -65,7 +50,6 @@ export function HomeLocationSheet() {
   }
 
   function later() {
-    sessionStorage.setItem(DISMISS_KEY, '1')
     setOpen(false)
   }
 
@@ -74,7 +58,7 @@ export function HomeLocationSheet() {
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
           <p className="text-sm text-muted-foreground">
-            Kanto-Jobs uses your home pin to find gigs and gigsters near you. Only you can see it.
+            Set your home location. Kanto-Jobs uses it for pabili, pasakay and padeliver. Only you can see it.
           </p>
           <LocationPinPicker value={pin} onChange={setPin} height={200} />
         </div>

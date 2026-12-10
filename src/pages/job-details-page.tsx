@@ -265,6 +265,14 @@ export function JobDetailsPage() {
           </section>
         ) : null}
 
+        {/* The server sends the venue only to the poster, an admin, the booked worker and the accepted applicant. */}
+        {!job.tricycleMode && job.location ? (
+          <section aria-labelledby="venue-heading" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+            <h2 id="venue-heading" className="text-sm font-bold">Where the work happens</h2>
+            <RouteMap pickup={job.location} />
+          </section>
+        ) : null}
+
         <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4">
           <InfoRow icon={CalendarDays} label="Schedule" value={formatSchedule(job)} />
           {job.estimatedDuration ? <InfoRow icon={Hourglass} label="Est. duration" value={job.estimatedDuration} /> : null}

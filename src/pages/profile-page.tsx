@@ -669,7 +669,7 @@ function HomeLocationSection() {
     <section aria-labelledby="home-location-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
       <h2 id="home-location-heading" className="text-sm font-bold">Home location</h2>
       <p className="text-xs text-muted-foreground">
-        Used to find gigs and gigsters near you, and to prefill pickup and drop-off pins. Only you can see it.
+        Your home location for pabili, pasakay and padeliver. It fills the pickup and the venue by default. Only you can see it.
       </p>
       <LocationPinPicker value={pin} onChange={setPin} height={180} />
       <Button type="button" variant="outline" disabled={!pin || saving} onClick={() => void save()}>

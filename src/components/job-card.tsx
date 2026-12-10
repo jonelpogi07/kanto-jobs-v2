@@ -6,7 +6,6 @@ import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/lib/auth'
 import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, TRICYCLE_MODE_LABELS, formatPeso, timeAgo } from '@/lib/format'
 import type { JobPostDTO } from '@/types'
-import { distanceLabel } from '@/lib/nearby'
 
 export function JobCard({ job }: { job: JobPostDTO }) {
   const { user } = useAuth()
@@ -60,8 +59,6 @@ export function JobCard({ job }: { job: JobPostDTO }) {
             <MapPin className="size-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
             {job.barangay}, {job.city.split(',')[0]}
           </span>
-          {/* Tricycle distance means terminal to pickup, so it is not shown as a gig distance. */}
-          {!job.tricycleMode && job.distanceKm != null ? <span>{distanceLabel(job.distanceKm)}</span> : null}
           <div className="flex gap-1">
             {job.paymentMethods.map((m) => (
               <PaymentPill key={m} method={m} />

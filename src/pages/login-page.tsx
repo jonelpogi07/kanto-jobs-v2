@@ -6,14 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
-import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
 import { BrandLogo } from '@/components/brand-logo'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { LOCATIONS } from '@/lib/locations'
 import { useDocumentTitle } from '@/hooks/use-document-title'
-import type { Pin } from '@/types'
 
 type Mode = 'login' | 'register'
 
@@ -32,7 +30,6 @@ export function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
   const [regLocationKey, setRegLocationKey] = useState(`${LOCATIONS[0].barangay}|${LOCATIONS[0].city}`)
-  const [regPin, setRegPin] = useState<Pin | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [submitting, setSubmitting] = useState<'form' | null>(null)
@@ -81,28 +78,13 @@ export function LoginPage() {
         setSubmitting(null)
         return
       }
-      if (!regPin) {
-        setError('Set your home location to finish signing up.')
-        setSubmitting(null)
-        return
-      }
     }
     setSubmitting('form')
     const [regBarangay, regCity] = regLocationKey.split('|')
     void finish(
       mode === 'login'
         ? api.auth.login({ email, password })
-        : api.auth.register({
-            email,
-            password,
-            firstName,
-            lastName,
-            phoneNumber,
-            barangay: regBarangay,
-            city: regCity,
-            homeLat: regPin?.lat,
-            homeLng: regPin?.lng,
-          }),
+        : api.auth.register({ email, password, firstName, lastName, phoneNumber, barangay: regBarangay, city: regCity }),
     )
   }
 
@@ -204,13 +186,6 @@ export function LoginPage() {
                 className="h-11"
               />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Home location</Label>
-              <p className="text-xs text-muted-foreground">
-                Used to find gigs and gigsters near you. Only you can see it.
-              </p>
-              <LocationPinPicker value={regPin} onChange={setRegPin} height={160} />
-            </div>
           </>
         ) : null}
 
@@ -291,19 +266,10 @@ export function LoginPage() {
           </p>
         ) : null}
 
-        <Button
-          type="submit"
-          className="h-12 text-base font-bold"
-          disabled={submitting !== null || (mode === 'register' && !regPin)}
-        >
+        <Button type="submit" className="h-12 text-base font-bold" disabled={submitting !== null}>
           {submitting === 'form' ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {mode === 'login' ? 'Log in' : 'Create account'}
         </Button>
-        {mode === 'register' && !regPin ? (
-          <p className="text-center text-xs text-muted-foreground">
-            Set your home location to finish signing up.
-          </p>
-        ) : null}
       </form>
 
     </div>
