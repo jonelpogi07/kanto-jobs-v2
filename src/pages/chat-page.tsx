@@ -248,7 +248,7 @@ function ChatConversation() {
   const isStayThread = isStayThreadId(thread.id)
   const isLocked = isStayThread ? false : !canChat(thread.applicationStatus)
   const isSystemThread = thread.id < 0 && !isStayThread
-  const canQuickReport = !isSystemThread && thread.otherUser.id !== user?.id
+  const canQuickReport = !isSystemThread && !isStayThread && thread.otherUser.id !== user?.id
   const isAccepted = isStayThread || thread.applicationStatus === 'ACCEPTED' || thread.jobStatus === 'IN_PROGRESS'
   const safetyNoticeKey = `${thread.id}:${isAccepted ? 'accepted' : 'before-acceptance'}`
   const isSafetyNoticeDismissed = dismissedSafetyNoticeKeys.has(safetyNoticeKey)

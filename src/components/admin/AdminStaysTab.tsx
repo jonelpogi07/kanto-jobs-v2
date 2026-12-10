@@ -19,7 +19,7 @@ export function AdminStaysTab() {
   const [to, setTo] = useState('')
   const [page, setPage] = useState(0)
   // shortcut: first 100 properties only, switch to a searchable picker beyond that.
-  const { data: propertyPage } = useAdminProperties({ size: 100 })
+  const { data: propertyPage } = useAdminProperties({ size: 50 }) // shortcut: backend caps at 50, so the picker shows the first 50 properties; add search-as-you-type if there are more
   const debouncedQuery = useDebouncedValue(query)
   const params = useMemo<AdminStaySearchParams>(() => ({
     q: debouncedQuery.trim() || undefined,
@@ -105,7 +105,7 @@ export function AdminStaysTab() {
               </p>
               {stay.cancelReason ? (
                 <p className="text-xs text-muted-foreground italic">
-                  {stay.cancelledByOwner ? 'Cancelled by the owner' : 'Cancelled by the guest'}: {stay.cancelReason}
+                  {stay.cancelledByOwner ? 'Cancelled by the owner' : 'Cancelled'}: {stay.cancelReason}
                 </p>
               ) : null}
             </li>
