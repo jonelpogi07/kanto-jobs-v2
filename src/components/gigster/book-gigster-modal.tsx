@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -41,6 +41,8 @@ export function BookGigsterModal({
   const [duration, setDuration] = useState('')
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
   const [submitting, setSubmitting] = useState(false)
+  // A ref flips at once on the first tap, so a second tap cannot start a second request.
+  const submitLockRef = useRef(false)
   const selected = (gigster.services ?? []).filter((service) => serviceIds.includes(service.id))
   const total = selected.reduce((sum, service) => sum + service.rate, 0)
 
@@ -57,6 +59,8 @@ export function BookGigsterModal({
       toast.error('Pick a date and time.')
       return
     }
+    if (submitLockRef.current) return
+    submitLockRef.current = true
     const [barangay, city] = locationKey.split('|')
     setSubmitting(true)
     try {
@@ -79,6 +83,7 @@ export function BookGigsterModal({
         description: error instanceof Error ? error.message : 'Please review your details and try again.',
       })
     } finally {
+      submitLockRef.current = false
       setSubmitting(false)
     }
   }
