@@ -667,6 +667,8 @@ export interface CreateTricycleGigRequest {
   scheduledAt?: string | null
   paymentMethods?: PaymentMethod[]
   images?: string[]
+  /** Keep the home-side pin as the home pin when the account has none. The server treats a missing value as yes. */
+  saveAsHome?: boolean
 }
 
 export interface TricycleFeedParams {

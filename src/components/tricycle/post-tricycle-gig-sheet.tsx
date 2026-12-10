@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { RoutePinPicker } from '@/components/tricycle/route-pin-picker'
 import { SaveHomePinCheckbox } from '@/components/location/venue-pin-field'
-import { useSaveHomePin } from '@/hooks/use-save-home-pin'
 import { useRefreshAll } from '@/hooks/use-api'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { useAuth } from '@/lib/auth'
@@ -53,8 +52,8 @@ export function PostTricycleGigSheet({
   const effectivePickup = anyStore ? dropoff : pickup
   // The home side of the trip: the pasakay pickup, or where a pabili is brought.
   const homeSidePin = mode === 'PASAKAY' ? pickup : dropoff
+  // The server saves the home pin with the ride, so only the choice is sent.
   const [saveAsHome, setSaveAsHome] = useState(true)
-  const saveHomePin = useSaveHomePin()
   const numberAmount = Number(amount)
   const fee = settings?.tricycleScreeningUnlockCost ?? 10
 
@@ -97,8 +96,8 @@ export function PostTricycleGigSheet({
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         paymentMethods,
+        saveAsHome,
       })
-      await saveHomePin(homeSidePin, saveAsHome)
       await refreshAll()
       onCreated?.()
       onClose()
