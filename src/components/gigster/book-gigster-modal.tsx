@@ -8,16 +8,19 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
+import { VenuePinField } from '@/components/location/venue-pin-field'
+import { openHomePinSheet } from '@/components/home-location-sheet'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { useRefreshAll } from '@/hooks/use-api'
+import { useSaveHomePin } from '@/hooks/use-save-home-pin'
 import { LOCATIONS } from '@/lib/locations'
 import { manilaDateTimeInputToApi } from '@/lib/date-time'
 import { PAYMENT_METHODS, PAYMENT_LABELS, TIMING_LABELS } from '@/lib/format'
 import { useAuth } from '@/lib/auth'
 import { loginHref } from '@/components/require-auth'
 import { api } from '@/services/api'
-import type { JobTiming, NearbyGigsterDTO, PaymentMethod } from '@/types'
+import type { JobTiming, NearbyGigsterDTO, PaymentMethod, Pin } from '@/types'
 
 export function BookGigsterModal({
   open,
@@ -40,6 +43,12 @@ export function BookGigsterModal({
   const [scheduledAt, setScheduledAt] = useState('')
   const [duration, setDuration] = useState('')
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
+  const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
+    ? { lat: user.homeLat, lng: user.homeLng }
+    : null
+  const [bookingPin, setBookingPin] = useState<Pin | null | undefined>(homePin)
+  const [saveAsHome, setSaveAsHome] = useState(true)
+  const saveHomePin = useSaveHomePin()
   const [submitting, setSubmitting] = useState(false)
   // A ref flips at once on the first tap, so a second tap cannot start a second request.
   const submitLockRef = useRef(false)
@@ -59,6 +68,10 @@ export function BookGigsterModal({
       toast.error('Pick a date and time.')
       return
     }
+    if (!bookingPin) {
+      toast.error('Set where the gig will happen.')
+      return
+    }
     if (submitLockRef.current) return
     submitLockRef.current = true
     const [barangay, city] = locationKey.split('|')
@@ -71,16 +84,25 @@ export function BookGigsterModal({
         barangay,
         city,
         landmark: landmark.trim(),
+        locationLat: bookingPin.lat,
+        locationLng: bookingPin.lng,
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
       })
+      await saveHomePin(bookingPin, saveAsHome)
       await refreshAll()
       onClose()
       navigate(`/jobs/${job.id}`)
     } catch (error) {
+      const message = error instanceof Error ? error.message : ''
+      if (message.includes('Set your home location')) {
+        onClose()
+        openHomePinSheet()
+        return
+      }
       toast.error('Could not book gigster', {
-        description: error instanceof Error ? error.message : 'Please review your details and try again.',
+        description: message || 'Please review your details and try again.',
       })
     } finally {
       submitLockRef.current = false
@@ -113,6 +135,14 @@ export function BookGigsterModal({
               <Label htmlFor="gigster-booking-landmark">Landmark (optional)</Label>
               <Input id="gigster-booking-landmark" value={landmark} onChange={(event) => setLandmark(event.target.value)} />
             </div>
+            <VenuePinField
+              kind="gigster"
+              homePin={homePin}
+              value={bookingPin}
+              onChange={setBookingPin}
+              saveAsHome={saveAsHome}
+              onSaveAsHomeChange={setSaveAsHome}
+            />
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">When do you need it?</legend>
               <Select value={timing} onValueChange={(value) => setTiming(value as JobTiming)}>

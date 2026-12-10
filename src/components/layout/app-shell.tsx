@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { Briefcase, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
 import { useChatThreads, useMyApplications } from '@/hooks/use-api'
+import { canChat } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { loginHref } from '@/components/require-auth'
@@ -10,6 +11,7 @@ import { PostJobModalProvider, usePostJobModal } from '@/context/PostJobModalCon
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { VoiceToGigSheet, isSpeechRecognitionSupported } from '@/components/explore/voice-to-gig-sheet'
 import { PostJobModalContent } from '@/pages/post-job-page'
+import { HomeLocationSheet } from '@/components/home-location-sheet'
 
 interface NavItem {
   to: string
@@ -61,6 +63,7 @@ function AppShellInner() {
         {!isSubPage && <BottomNav />}
         <PostJobModal />
         <VoiceToGigModal />
+        <HomeLocationSheet />
       </div>
     </div>
   )
@@ -170,8 +173,7 @@ function BottomNav() {
   const unread = (threads ?? [])
     .filter(
       (t) =>
-        t.applicationStatus === 'SCREENING' ||
-        t.applicationStatus === 'ACCEPTED' ||
+        canChat(t.applicationStatus) ||
         (t.jobStatus === 'CANCELLED' && t.hasReportNotice),
     )
     .reduce((total, thread) => total + thread.unreadCount, 0)

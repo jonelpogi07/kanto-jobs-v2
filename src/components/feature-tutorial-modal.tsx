@@ -394,7 +394,7 @@ export const APPLY_TO_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
   },
   {
     title: 'Track your application in My Gigs',
-    description: 'Open My Gigs → Applied by Me to check your Pending status. You can cancel your application if needed. Messaging and contact details unlock once the client screens or accepts your application.',
+    description: 'Open My Gigs → Applied by Me to check your Pending status. You can cancel your application if needed. Messaging unlocks once the client screens you, and contact numbers once you both accept.',
     icon: Briefcase,
     visual: (
       <div className="space-y-2 rounded-2xl border border-border bg-muted/50 p-4">
@@ -407,7 +407,7 @@ export const APPLY_TO_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
         </div>
         <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
           <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Cancel if your plans change. Contact and messaging unlock when the client screens or accepts you.
+          Cancel if your plans change. Messaging unlocks when the client screens you; contact numbers once you both accept.
         </p>
         <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
           <MessageCircle className="size-4 text-[var(--accent-ink)]" aria-hidden="true" />

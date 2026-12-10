@@ -25,7 +25,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
+import { VenuePinField } from '@/components/location/venue-pin-field'
 import { useRefreshAll } from '@/hooks/use-api'
+import { useSaveHomePin } from '@/hooks/use-save-home-pin'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { useAuth } from '@/lib/auth'
 import { RequireAuth } from '@/components/require-auth'
@@ -42,7 +44,7 @@ import { cn } from '@/lib/utils'
 import { api, polishGigText } from '@/services/api'
 import { manilaDateTimeInputToApi, getManilaDateTimeParts } from '@/lib/date-time'
 import { uploadGigImage } from '@/lib/upload'
-import type { CompensationType, JobCategory, JobTiming, PaymentMethod } from '@/types'
+import type { CompensationType, JobCategory, JobTiming, PaymentMethod, Pin } from '@/types'
 import {
   Dialog,
   DialogContent,
@@ -106,6 +108,13 @@ export function PostJobModalContent() {
   const [images, setImages] = useState<GigImage[]>([])
   const [isNegotiable, setIsNegotiable] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  // Venue is chosen on purpose (undefined = not chosen yet): the home pin, another place, or none.
+  const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
+    ? { lat: user.homeLat, lng: user.homeLng }
+    : null
+  const [venue, setVenue] = useState<Pin | null | undefined>(undefined)
+  const [saveAsHome, setSaveAsHome] = useState(true)
+  const saveHomePin = useSaveHomePin()
   const imagesScrollRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLFormElement | null>(null)
   const [showErrors, setShowErrors] = useState(false)
@@ -132,6 +141,8 @@ export function PostJobModalContent() {
     barangay: string
     city: string
     landmark: string
+    locationLat?: number
+    locationLng?: number
     timing: JobTiming
     scheduledAt: string | null
     estimatedDuration: string | null
@@ -152,6 +163,7 @@ export function PostJobModalContent() {
   const minDateTimeLocal = `${manilaParts.year}-${pad(manilaParts.month)}-${pad(manilaParts.day)}T${pad(manilaParts.hour)}:${pad(manilaParts.minute)}`
 
   const errors = {
+    venue: venue === undefined ? 'Choose where the work happens, or pick No fixed place.' : null,
     title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
     category: !category ? 'Pick a category.' : null,
     amount: Number.isNaN(amountNum) || amountNum < minGigAmount ? amountRequiredMessage : null,
@@ -302,6 +314,7 @@ export function PostJobModalContent() {
         ? 'Nearby part-timers have been notified.'
         : 'Your gig is live on Explore for part-timers to discover.'
       toast.success('Gig posted', { description: nearbyMessage })
+      await saveHomePin(venue ?? null, saveAsHome)
       await refreshAll()
       closeModal()
       navigate(`/jobs/${job.id}`)
@@ -340,6 +353,7 @@ export function PostJobModalContent() {
       barangay: loc.barangay,
       city: loc.city,
       landmark: landmark.trim(),
+      ...(venue ? { locationLat: venue.lat, locationLng: venue.lng } : {}),
       timing,
       scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
       estimatedDuration: duration.trim() || null,
@@ -348,7 +362,7 @@ export function PostJobModalContent() {
     }
     setPendingJobData(jobData)
     void handleSearchNearbyGigsters(jobData)
-  }, [hasErrors, locationKey, title, category, description, compensationType, amountNum, paymentMethods, timing, scheduledAt, duration, images, isNegotiable, handleSearchNearbyGigsters])
+  }, [hasErrors, locationKey, title, category, description, compensationType, amountNum, paymentMethods, timing, scheduledAt, duration, images, isNegotiable, venue, handleSearchNearbyGigsters])
 
   function validateCurrentStep(): boolean {
     if (currentStep === 'details') {
@@ -371,6 +385,7 @@ export function PostJobModalContent() {
     }
     if (currentStep === 'pay-location') {
       const stepErrors = {
+        venue: errors.venue,
         amount: Number.isNaN(amountNum) || amountNum < minGigAmount ? amountRequiredMessage : null,
         payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
         schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
@@ -443,6 +458,7 @@ export function PostJobModalContent() {
       barangay: loc.barangay,
       city: loc.city,
       landmark: landmark.trim(),
+      ...(venue ? { locationLat: venue.lat, locationLng: venue.lng } : {}),
       timing,
       scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
       estimatedDuration: duration.trim() || null,
@@ -536,6 +552,12 @@ export function PostJobModalContent() {
             setLocationKey={setLocationKey}
             landmark={landmark}
             setLandmark={setLandmark}
+            homePin={homePin}
+            venue={venue}
+            setVenue={setVenue}
+            venueError={showErrors ? errors.venue : null}
+            saveAsHome={saveAsHome}
+            setSaveAsHome={setSaveAsHome}
             timing={timing}
             setTiming={setTiming}
             scheduledAt={scheduledAt}
@@ -649,8 +671,8 @@ export function PostJobModalContent() {
                     <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
                   )}
                   {searchError ? 'Search completed with issues' : nearbyGigstersCount > 0
-                    ? `Found ${nearbyGigstersCount} active nearby gigster${nearbyGigstersCount !== 1 ? 's' : ''}`
-                    : 'No nearby gigsters found'}
+                    ? `Found ${nearbyGigstersCount} gigster${nearbyGigstersCount !== 1 ? 's' : ''} in ${pendingJobData?.barangay ?? 'your barangay'}`
+                    : `No gigsters in ${pendingJobData?.barangay ?? 'your barangay'} yet`}
                 </DialogTitle>
                 <DialogDescription className="space-y-2">
                   {searchError ? (
@@ -662,7 +684,7 @@ export function PostJobModalContent() {
                   ) : nearbyGigstersCount > 0 ? (
                     <span className="block text-muted-foreground">We'll notify matching gigsters in your area once posted.</span>
                   ) : (
-                    <span className="block text-muted-foreground">You can still publish your gig so gigsters can discover and apply.</span>
+                    <span className="block text-muted-foreground">You can still post; gigsters will find it on Explore.</span>
                   )}
                   <span className="block rounded-xl border border-border bg-muted/50 p-3 text-sm font-medium">
                     Publishing is free (0 GigCoins). A one-time screening fee applies only after an applicant applies.
@@ -998,6 +1020,12 @@ function StepPayLocation({
   setLocationKey,
   landmark,
   setLandmark,
+  homePin,
+  venue,
+  setVenue,
+  venueError,
+  saveAsHome,
+  setSaveAsHome,
   timing,
   setTiming,
   scheduledAt,
@@ -1025,6 +1053,12 @@ function StepPayLocation({
   setLocationKey: (v: string) => void
   landmark: string
   setLandmark: (v: string) => void
+  homePin: Pin | null
+  venue: Pin | null | undefined
+  setVenue: (v: Pin | null | undefined) => void
+  venueError: string | null
+  saveAsHome: boolean
+  setSaveAsHome: (v: boolean) => void
   timing: JobTiming
   setTiming: (v: JobTiming) => void
   scheduledAt: string
@@ -1145,6 +1179,16 @@ function StepPayLocation({
             disabled={isFormDisabled}
           />
         </div>
+        <VenuePinField
+          kind="gig"
+          allowBlank
+          homePin={homePin}
+          value={venue}
+          onChange={setVenue}
+          saveAsHome={saveAsHome}
+          onSaveAsHomeChange={setSaveAsHome}
+        />
+        {venueError ? <p role="alert" className="text-xs font-medium text-destructive">{venueError}</p> : null}
       </div>
 
       <fieldset className="space-y-2">

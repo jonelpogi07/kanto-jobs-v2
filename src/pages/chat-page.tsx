@@ -13,6 +13,7 @@ import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { AppealModal } from '@/components/appeal-modal'
 import { CHAT_THREADS_KEY, useChatMessages, useChatThreads, useCrossTabRevalidation, useRefreshAll } from '@/hooks/use-api'
+import { canChat } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { parseManilaDateTime } from '@/lib/date-time'
 import { formatClock, formatDayLabel } from '@/lib/format'
@@ -243,7 +244,7 @@ function ChatConversation() {
     setAppealOpen(true)
   }
 
-  const isLocked = thread.applicationStatus !== 'SCREENING' && thread.applicationStatus !== 'ACCEPTED'
+  const isLocked = !canChat(thread.applicationStatus)
   const isSystemThread = thread.id < 0
   const canQuickReport = !isSystemThread && thread.otherUser.id !== user?.id
   const isAccepted = thread.applicationStatus === 'ACCEPTED' || thread.jobStatus === 'IN_PROGRESS'
@@ -350,8 +351,8 @@ function ChatConversation() {
             {thread.applicationStatus === 'INVITED'
               ? 'Review this invitation in My Gigs to accept or decline it.'
               : user && user.id === thread.posterId
-              ? 'Unlock screening for this gig in My Gigs to access applicant messaging and contact details. The fee is charged once per gig.'
-              : 'Waiting for the client to screen or accept your application to unlock direct messaging and contact details.'}
+              ? 'Unlock screening for this gig in My Gigs to message applicants. The fee is charged once per gig.'
+              : 'Waiting for the client to screen your application to unlock messaging.'}
           </div>
         ) : null}
         {messagesLoading && !messages ? (

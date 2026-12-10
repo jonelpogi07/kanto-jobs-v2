@@ -30,12 +30,10 @@ function FitBounds({ points }: { points: [number, number][] }) {
   return null
 }
 
-/** Read-only map of a tricycle gig's pickup and drop-off pins. */
-export function RouteMap({ pickup, dropoff, height = 180 }: { pickup: Pin; dropoff: Pin; height?: number }) {
-  const points: [number, number][] = [
-    [pickup.lat, pickup.lng],
-    [dropoff.lat, dropoff.lng],
-  ]
+/** Read-only map of a tricycle gig's pickup and drop-off pins, or one venue pin when there is no drop-off. */
+export function RouteMap({ pickup, dropoff, height = 180 }: { pickup: Pin; dropoff?: Pin; height?: number }) {
+  const points: [number, number][] = [[pickup.lat, pickup.lng]]
+  if (dropoff) points.push([dropoff.lat, dropoff.lng])
   return (
     <div className="kanto-map isolate relative overflow-hidden rounded-xl border border-border bg-secondary shadow-card" style={{ height }}>
       <MapContainer
@@ -48,7 +46,7 @@ export function RouteMap({ pickup, dropoff, height = 180 }: { pickup: Pin; dropo
       >
         <MapTiles />
         <Marker position={points[0]} icon={pickupIcon} />
-        <Marker position={points[1]} icon={dropoffIcon} />
+        {points[1] ? <Marker position={points[1]} icon={dropoffIcon} /> : null}
         <FitBounds points={points} />
       </MapContainer>
     </div>

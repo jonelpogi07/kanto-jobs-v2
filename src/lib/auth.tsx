@@ -37,6 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (response: AuthResponse) => {
       tokenStorage.set(response.accessToken)
       await mutate([ME_KEY, response.accessToken], response.user, { revalidate: false })
+      // /users/me carries the home pin; the auth response does not, so fetch it once.
+      void mutate([ME_KEY, response.accessToken])
     },
     [mutate],
   )

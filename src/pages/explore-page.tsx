@@ -1424,8 +1424,8 @@ setAppsByGig(map)
               {gigsLoading
                 ? 'Finding gigs...'
                 : jobs.length === 1
-                  ? '1 gig nearby'
-                  : `${jobs.length} gigs nearby`}
+                  ? '1 gig'
+                  : `${jobs.length} gigs`}
             </h2>
             {urgentCount > 0 ? (
               <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-[var(--accent-ink)]">
@@ -1485,8 +1485,8 @@ setAppsByGig(map)
               {gigstersLoading
                 ? 'Finding gigsters...'
                 : filteredGigsters.length === 1
-                ? '1 gigster nearby'
-                : `${filteredGigsters.length} gigsters nearby`}
+                ? '1 gigster'
+                : `${filteredGigsters.length} gigsters`}
             </h2>
             <Select
               items={GIGSTER_SORT_OPTIONS}
@@ -1518,8 +1518,11 @@ setAppsByGig(map)
           ) : filteredGigsters.length === 0 ? (
             gigstersError ? null : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
-              <p className="font-semibold">No gigsters found nearby</p>
-              <p className="text-sm text-muted-foreground">Try changing your barangay or category, or check back later.</p>
+              {/* Filters can hide every gigster the barangay search found; say which one it is. */}
+              <p className="font-semibold">{gigsters.length > 0 ? 'No gigsters match your filters' : 'No gigsters in this barangay yet'}</p>
+              <p className="text-sm text-muted-foreground">
+                {gigsters.length > 0 ? 'Clear a filter or change the category.' : 'Try another barangay or category, or check back later.'}
+              </p>
             </div>
           ) : (
             <ul className="flex flex-col gap-3 pb-4">

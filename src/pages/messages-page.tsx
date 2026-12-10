@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { useChatThreads, CHAT_THREADS_KEY, useCrossTabRevalidation } from '@/hooks/use-api'
+import { canChat } from '@/lib/application-access'
 import { timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useSWRConfig } from 'swr'
@@ -41,8 +42,7 @@ function ThreadList() {
 
   const visible = (threads ?? []).filter(
     (t) =>
-      t.applicationStatus === 'SCREENING' ||
-      t.applicationStatus === 'ACCEPTED' ||
+      canChat(t.applicationStatus) ||
       (t.jobStatus === 'CANCELLED' && t.hasReportNotice),
   )
 
@@ -63,7 +63,7 @@ function ThreadList() {
         </span>
         <p className="text-[15px] font-semibold">No conversations yet</p>
         <p className="text-sm text-pretty text-muted-foreground">
-          Messaging unlocks once a client screens or accepts your pitch.
+          Messaging unlocks once a client screens your pitch.
         </p>
         <Link to="/explore" className="mt-2 text-sm font-semibold text-[var(--accent-ink)] underline-offset-4 hover:underline">
           Explore gigs

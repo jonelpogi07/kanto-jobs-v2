@@ -9,6 +9,7 @@ import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { RoutePinPicker } from '@/components/tricycle/route-pin-picker'
+import { SaveHomePinCheckbox } from '@/components/location/venue-pin-field'
 import { useRefreshAll } from '@/hooks/use-api'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { useAuth } from '@/lib/auth'
@@ -49,6 +50,10 @@ export function PostTricycleGigSheet({
   const [error, setError] = useState<string | null>(null)
 
   const effectivePickup = anyStore ? dropoff : pickup
+  // The home side of the trip: the pasakay pickup, or where a pabili is brought.
+  const homeSidePin = mode === 'PASAKAY' ? pickup : dropoff
+  // The server saves the home pin with the ride, so only the choice is sent.
+  const [saveAsHome, setSaveAsHome] = useState(true)
   const numberAmount = Number(amount)
   const fee = settings?.tricycleScreeningUnlockCost ?? 10
 
@@ -91,6 +96,7 @@ export function PostTricycleGigSheet({
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         paymentMethods,
+        saveAsHome,
       })
       await refreshAll()
       onCreated?.()
@@ -126,6 +132,7 @@ export function PostTricycleGigSheet({
             pickupLabel={mode === 'PASAKAY' ? 'Pickup' : 'Where to buy'}
             dropoffLabel={mode === 'PASAKAY' ? 'Drop-off' : 'Where to bring it'}
           />
+          {!homePin && homeSidePin ? <SaveHomePinCheckbox checked={saveAsHome} onChange={setSaveAsHome} /> : null}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="tricycle-description">

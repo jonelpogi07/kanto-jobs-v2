@@ -230,12 +230,14 @@ export interface JobPostDTO {
   screeningFeePaid?: number | null
   screeningUnlockedAt?: string | null
   tricycleMode?: TricycleMode | null
+  /** Venue pin for a service, gigster or open gig. Poster, admin, booked worker and accepted applicant only. */
+  location?: Pin | null
   pickup?: Pin | null
   dropoff?: Pin | null
   dispatchStage?: DispatchStage | null
   dispatchTodaName?: string | null
   dispatchExpiresAt?: string | null
-  /** Distance from the viewer's TODA terminal to the pickup (driver feed only). */
+  /** Tricycle driver feed only: straight-line km from the TODA terminal to the pickup. */
   distanceKm?: number | null
 }
 
@@ -330,6 +332,8 @@ export interface GigsterServiceRequest {
 }
 
 export interface ServiceProviderDTO {
+  /** Straight-line km from the caller's home pin; the provider's own pin is never sent. */
+  distanceKm?: number | null
   id: number
   ownerId: number
   name: string
@@ -526,6 +530,9 @@ export interface CreateJobPostRequest {
   barangay: string
   city: string
   landmark: string
+  /** Venue pin: optional. Blank for a remote or flexible gig; defaults to the poster's home pin. */
+  locationLat?: number
+  locationLng?: number
   timing: JobTiming
   scheduledAt: string | null
   estimatedDuration: string | null
@@ -662,6 +669,8 @@ export interface CreateTricycleGigRequest {
   scheduledAt?: string | null
   paymentMethods?: PaymentMethod[]
   images?: string[]
+  /** Keep the home-side pin as the home pin when the account has none. The server treats a missing value as yes. */
+  saveAsHome?: boolean
 }
 
 export interface TricycleFeedParams {
@@ -689,6 +698,9 @@ export interface CreateGigsterBookingRequest {
   barangay: string
   city: string
   landmark?: string
+  /** Optional. Defaults to the poster's home pin on the server. */
+  locationLat?: number
+  locationLng?: number
   timing: JobTiming
   scheduledAt?: string | null
   estimatedDuration?: string | null
@@ -702,6 +714,9 @@ export interface CreateServiceGigRequest {
   barangay: string
   city: string
   landmark?: string
+  /** Venue pin: where the service happens. Defaults to the poster's home pin. */
+  locationLat?: number
+  locationLng?: number
   timing: JobTiming
   scheduledAt?: string | null
   estimatedDuration?: string | null
@@ -723,6 +738,10 @@ export interface UpdateJobPostRequest {
   estimatedDuration: string | null
   images: string[]
   isNegotiable?: boolean
+  /** Venue pin, both together. Omit all three to keep the stored place; noVenue clears it. */
+  locationLat?: number
+  locationLng?: number
+  noVenue?: boolean
 }
 
 export interface CreateApplicationRequest {
@@ -757,7 +776,7 @@ export interface JobSearchParams {
   page?: number
   size?: number
   sort?: string
-  /** Barangay and city of the logged-in user; drives near-me gig search. */
+  /** Barangay and city of the logged-in user; the only place filter. */
   barangay?: string
   city?: string
 }
