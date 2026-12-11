@@ -121,7 +121,12 @@ function PushOptIn() {
     }
     if (dismissed || !isPushSupported() || Notification.permission === 'denied') return
     let active = true
-    void hasPushSubscription().then((subscribed) => active && setVisible(!subscribed))
+    void hasPushSubscription().then(async (subscribed) => {
+      if (!active || subscribed) return
+      // Already allowed: re-subscribe quietly instead of asking again.
+      if (Notification.permission === 'granted' && (await subscribeToPush()) === 'subscribed') return
+      if (active) setVisible(true)
+    })
     return () => {
       active = false
     }

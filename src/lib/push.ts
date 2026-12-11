@@ -18,7 +18,12 @@ export async function subscribeToPush(): Promise<'subscribed' | 'denied' | 'unav
     if (!publicKey) return 'unavailable'
     // Already 'granted' (e.g. after a sign-out removed the old subscription): no prompt needed.
     if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return 'denied'
-    const reg = await navigator.serviceWorker.ready
+    // .ready never resolves when no service worker is registered (dev server), so cap the wait.
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000)),
+    ])
+    if (!reg) return 'unavailable'
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) })
     return (await saveSubscription(sub)) ? 'subscribed' : 'unavailable'
   } catch {
@@ -77,8 +82,12 @@ export async function unsubscribeFromPush(token?: string | null): Promise<void> 
 export async function hasPushSubscription(): Promise<boolean> {
   try {
     if (!isPushSupported()) return false
-    // getRegistration(), not .ready: .ready never resolves when no SW is registered (e.g. dev server)
-    const reg = await navigator.serviceWorker.getRegistration()
+    // On a cold start the SW may not be registered yet, so getRegistration() alone says "no subscription"
+    // and the opt-in card reappears. .ready waits for it, capped because it never resolves without a SW.
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ])
     return !!(reg && (await reg.pushManager.getSubscription()))
   } catch {
     return false
