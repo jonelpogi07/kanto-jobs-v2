@@ -409,7 +409,6 @@ export function ExplorePage() {
   }
   const pillEnterFrom = pillEnterFromRef.current
   const pillTab = hasPills(tab) && user?.role !== 'ADMIN' ? tab : null
-  const mineView = pillTab != null && pill !== 'all'
   const { data: myApplications } = useMyApplications()
   const offersAwaitingMe = countOffersAwaitingMe(myApplications?.content ?? [])
   // The tab lives in the URL so history back (and links like /explore?tab=merchant) land on it; switching tab drops the pill.
@@ -1271,15 +1270,6 @@ setAppsByGig(map)
             )}
           </div>
         </div>
-        <div
-          className={cn(
-            'grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
-            mineView ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
-          )}
-          inert={mineView || undefined}
-        >
-        {/* -m-1/p-1 leave room inside the clip for the input's focus ring */}
-        <div className="-m-1 min-h-0 min-w-0 overflow-hidden p-1">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <form
@@ -1420,8 +1410,6 @@ setAppsByGig(map)
             />
           </div>}
         </div>
-        </div>
-        </div>
         <div
           ref={modeSwitcherRef}
           className="-mx-4 grid border-b border-border px-4"
@@ -1472,9 +1460,8 @@ setAppsByGig(map)
         <div
           className={cn(
             'grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
-            headerHidden || mineView ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+            headerHidden ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
           )}
-          inert={mineView || undefined}
         >
         <div className="min-h-0 min-w-0">
         {tab === 'gigs' || tab === 'gigsters' ? (
