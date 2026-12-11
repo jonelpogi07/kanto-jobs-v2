@@ -386,24 +386,30 @@ export function ExplorePage() {
     const requested = searchParams.get('tab') as ExploreTab | null
     return requested && EXPLORE_TAB_ORDER.includes(requested) ? requested : lastExploreTab
   })
-  const [pill, setPill] = useState<ExplorePill>(() => parsePill(searchParams.get('pill')))
+  // The pill lives only in the URL, so same-route links (job card → ?pill=mine&gig=…) and back/forward switch it.
+  const pill = parsePill(searchParams.get('pill'))
+  const setPill = useCallback((next: ExplorePill) => {
+    setSearchParams((params) => {
+      if (next === 'all') params.delete('pill')
+      else params.set('pill', next)
+      return params
+    }, { replace: true })
+  }, [setSearchParams])
   const pillTab = hasPills(tab) && user?.role !== 'ADMIN' ? tab : null
   const mineView = pillTab != null && pill !== 'all'
   const { data: myApplications } = useMyApplications()
   const offersAwaitingMe = countOffersAwaitingMe(myApplications?.content ?? [])
-  // The tab and pill live in the URL so history back (and links like /explore?tab=merchant&pill=mine) land on them.
+  // The tab lives in the URL so history back (and links like /explore?tab=merchant) land on it; switching tab drops the pill.
   useEffect(() => {
     lastExploreTab = tab
-    const urlPill = pill === 'all' || !hasPills(tab) ? null : pill
-    if (searchParams.get('tab') !== tab || searchParams.get('pill') !== urlPill) {
+    if (searchParams.get('tab') !== tab) {
       setSearchParams((params) => {
         params.set('tab', tab)
-        if (urlPill) params.set('pill', urlPill)
-        else params.delete('pill')
+        params.delete('pill')
         return params
       }, { replace: true })
     }
-  }, [tab, pill, searchParams, setSearchParams])
+  }, [tab, searchParams, setSearchParams])
   const activeTabRef = useRef(tab)
   const voiceSearchSourceTabRef = useRef<ExploreTab>(tab)
   const [isVoiceSearching, setIsVoiceSearching] = useState(false)
@@ -418,7 +424,6 @@ export function ExplorePage() {
     if (nextTab !== activeTabRef.current) {
       setTabEnterFrom(EXPLORE_TAB_ORDER.indexOf(nextTab) > EXPLORE_TAB_ORDER.indexOf(activeTabRef.current) ? 'right' : 'left')
     }
-    if (nextTab !== activeTabRef.current) setPill('all')
     activeTabRef.current = nextTab
     if (voiceSearchRecognitionRef.current) voiceSearchSourceTabRef.current = nextTab
     setTab(nextTab)

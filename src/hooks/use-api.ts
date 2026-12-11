@@ -257,7 +257,8 @@ export function useMyJobs() {
   const { isAuthenticated } = useAuth()
   const key = isAuthenticated ? '/jobs/mine' : null
   useVisibilityRevalidate(key)
-  return useSWR(key, () => api.jobs.mine(), {
+  // Tricycle gigs have their own list (useMyTricycleGigs); keeping them out stops them eating the page.
+  return useSWR(key, () => api.jobs.mine(0, 20, false), {
     refreshInterval: liveRefreshInterval,
     revalidateOnFocus: true,
     onErrorRetry: retryWhenVisible,
