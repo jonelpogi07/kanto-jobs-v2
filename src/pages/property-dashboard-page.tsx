@@ -17,6 +17,7 @@ import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { LOCATIONS } from '@/lib/locations'
 import { api } from '@/services/api'
 import { uploadPropertyImage } from '@/lib/upload'
+import { PhotoLightbox, type LightboxItem } from '@/components/photo-lightbox'
 import { PROPERTY_TYPE_LABELS, PROPERTY_TYPES, STAY_STATUS_LABELS, formatPeso } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import type { Pin, PropertyDTO, PropertyType, RoomBlockDTO, RoomTypeDTO, RoomTypeRequest } from '@/types'
@@ -216,6 +217,7 @@ const MAX_PHOTOS = 20
 function PhotoField({ label, photos, onChange }: { label: string; photos: string[]; onChange: (photos: string[]) => void }) {
   const inputId = useId()
   const [uploading, setUploading] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
   async function pick(files: FileList | null) {
     const picked = Array.from(files ?? []).slice(0, MAX_PHOTOS - photos.length)
@@ -239,7 +241,10 @@ function PhotoField({ label, photos, onChange }: { label: string; photos: string
         <ul className="flex flex-wrap gap-2">
           {photos.map((url, index) => (
             <li key={url} className="relative">
-              <img src={url} alt={`${label} ${index + 1}`} className="size-20 rounded-xl object-cover" />
+              <button type="button" aria-label={`View ${label} ${index + 1}`} onClick={() => setLightboxIndex(index)}
+                className="block cursor-zoom-in rounded-xl">
+                <img src={url} alt="" className="size-20 rounded-xl object-cover" />
+              </button>
               <button type="button" aria-label={`Remove photo ${index + 1}`}
                 onClick={() => onChange(photos.filter((u) => u !== url))}
                 className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-foreground text-background">
@@ -256,6 +261,12 @@ function PhotoField({ label, photos, onChange }: { label: string; photos: string
         {uploading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Camera aria-hidden="true" />}
         {uploading ? 'Uploading…' : 'Add photos'}
       </Button>
+      <PhotoLightbox
+        items={photos.map<LightboxItem>((src, i) => ({ src, name: `${label} ${i + 1}`, isImage: true }))}
+        index={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onIndexChange={setLightboxIndex}
+      />
     </div>
   )
 }

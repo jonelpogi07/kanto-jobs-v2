@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -36,11 +36,50 @@ export function PhotoLightbox({
     onIndexChange(Math.min(count - 1, (index ?? 0) + 1))
   }, [count, index, onIndexChange])
 
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  // While open: hide everything else on the page from screen readers (inert), move focus in,
+  // and on close give focus back to whatever opened it.
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement as HTMLElement | null
+    // Only touch elements that weren't already inert, so we restore exactly what we changed.
+    const hidden = Array.from(document.body.children).filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== rootRef.current && !el.inert,
+    )
+    hidden.forEach((el) => { el.inert = true })
+    closeRef.current?.focus()
+    return () => {
+      hidden.forEach((el) => { el.inert = false })
+      opener?.focus() // after un-inerting: focus can't land on an inert element
+    }
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
+      if (e.key === 'Tab' && panelRef.current) {
+        // Keep Tab inside the dialog so keyboard users don't wander into the page behind it.
+        const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]'))
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        } else if (!panelRef.current.contains(document.activeElement)) {
+          e.preventDefault()
+          first.focus()
+        }
+      } else if (e.key === 'Escape') {
         e.preventDefault()
+        e.stopPropagation() // don't also close a sheet or dialog underneath
         onClose()
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
@@ -50,8 +89,9 @@ export function PhotoLightbox({
         goNext()
       }
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    // Capture phase: runs before other document keydown listeners (e.g. a bottom sheet's Escape).
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [open, onClose, goPrev, goNext])
 
   if (!open || index === null) return null
@@ -61,15 +101,16 @@ export function PhotoLightbox({
 
   return createPortal(
     <div
+      ref={rootRef}
       className="fixed inset-0 z-[60] flex items-center justify-center"
       onClick={onClose}
-      aria-hidden="true"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Photo preview"
     >
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" aria-hidden="true" />
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Photo preview"
         className="relative z-10 flex flex-col w-full max-w-md w-[92vw] max-h-[680px] h-[76dvh] items-center rounded-2xl border border-background bg-background shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
@@ -77,17 +118,18 @@ export function PhotoLightbox({
           <div className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{label}</div>
           <div className="shrink-0 flex items-center gap-2 text-sm text-muted-foreground">
             {count > 1 && (
-              <span className="whitespace-nowrap">
+              <span className="whitespace-nowrap" aria-live="polite">
                 {index + 1} / {count}
               </span>
             )}
             <button
+              ref={closeRef}
               type="button"
               onClick={onClose}
               className="shrink-0 rounded-full p-1.5 text-foreground/60 hover:text-foreground hover:bg-secondary transition-colors"
               aria-label="Close preview"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -126,10 +168,9 @@ export function PhotoLightbox({
               aria-label="Previous photo"
               disabled={index <= 0}
             >
-              <ChevronLeft className="h-5 w-5" />
-              <span className="sr-only">Previous photo</span>
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </Button>
-            <span className="flex-1 text-center text-sm text-muted-foreground">
+            <span className="flex-1 text-center text-sm text-muted-foreground" aria-hidden="true">
               {index + 1} / {count}
             </span>
             <Button
@@ -139,8 +180,7 @@ export function PhotoLightbox({
               aria-label="Next photo"
               disabled={index >= count - 1}
             >
-              <ChevronRight className="h-5 w-5" />
-              <span className="sr-only">Next photo</span>
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </Button>
           </div>
         )}

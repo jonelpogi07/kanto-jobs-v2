@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { PhotoLightbox, type LightboxItem } from '@/components/photo-lightbox'
 import { BedDouble, MapPin } from 'lucide-react'
 import type { PropertyDTO } from '@/types'
 import { PROPERTY_TYPE_LABELS, formatPeso } from '@/lib/format'
@@ -14,25 +16,30 @@ export function PropertyCard({ property, dates }: { property: PropertyDTO; dates
   }
   const search = query.toString()
   const to = `/properties/${property.id}${search ? `?${search}` : ''}`
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const cover = property.thumbnailImage
+  // The cover is normally photos[0]; fall back to it alone if it isn't in the list.
+  const photos = cover && !property.photos.includes(cover) ? [cover] : property.photos
 
+  // Not one big <Link>: the photo is its own button (a button can't sit inside a link).
   return (
-    <Link
-      to={to}
-      className="group block overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card transition-colors outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
+    <div className="group overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card transition-colors hover:border-primary/40">
       <div className="relative aspect-[16/10] bg-secondary">
-        {property.thumbnailImage ? (
-          <img src={property.thumbnailImage} alt="" loading="lazy" className="size-full object-cover" />
+        {cover ? (
+          <button type="button" aria-label={`View ${property.name} photos`} className="size-full cursor-zoom-in outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
+            onClick={() => setLightboxIndex(Math.max(0, photos.indexOf(cover)))}>
+            <img src={cover} alt="" loading="lazy" className="size-full object-cover" />
+          </button>
         ) : (
           <div className="flex size-full items-center justify-center text-muted-foreground">
             <BedDouble className="size-10" aria-hidden="true" />
           </div>
         )}
-        <span className="absolute top-3 left-3 rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-bold text-foreground shadow-card">
+        <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-bold text-foreground shadow-card">
           {PROPERTY_TYPE_LABELS[property.type]}
         </span>
       </div>
-      <div className="flex flex-col gap-1.5 p-4">
+      <Link to={to} className="flex flex-col gap-1.5 p-4 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50">
         <div className="flex items-start justify-between gap-3">
           <h3 className="flex min-w-0 items-center gap-1.5 text-base leading-snug font-extrabold">
             <span className="truncate">{property.name}</span>
@@ -57,7 +64,13 @@ export function PropertyCard({ property, dates }: { property: PropertyDTO; dates
             <span className="text-xs font-medium text-muted-foreground">No rooms yet</span>
           )}
         </p>
-      </div>
-    </Link>
+      </Link>
+      <PhotoLightbox
+        items={photos.map<LightboxItem>((src, i) => ({ src, name: `${property.name} photo ${i + 1}`, isImage: true }))}
+        index={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onIndexChange={setLightboxIndex}
+      />
+    </div>
   )
 }

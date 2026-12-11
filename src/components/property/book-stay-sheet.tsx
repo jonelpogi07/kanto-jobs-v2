@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
+import { PhotoLightbox, type LightboxItem } from '@/components/photo-lightbox'
 import { loginHref } from '@/components/require-auth'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
@@ -32,6 +33,7 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
   const [guestCount, setGuestCount] = useState(Math.min(Math.max(guests, 1), room.maxGuests))
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH')
   const [submitting, setSubmitting] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
   const nights = Math.max(1, Math.round(
     (new Date(`${checkOut}T00:00:00Z`).getTime() - new Date(`${checkIn}T00:00:00Z`).getTime()) / 86_400_000,
@@ -74,6 +76,18 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
   return (
     <BottomSheetModal isOpen={open} onClose={onClose} title="Book your stay">
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        {room.photos.length > 0 ? (
+          <ul className="flex gap-2 overflow-x-auto">
+            {room.photos.map((photo, i) => (
+              <li key={photo} className="h-28 w-40 shrink-0 overflow-hidden rounded-xl bg-secondary">
+                <button type="button" aria-label={`View ${room.name} photo ${i + 1}`}
+                  onClick={() => setLightboxIndex(i)} className="size-full cursor-zoom-in">
+                  <img src={photo} alt="" loading="lazy" className="size-full object-cover" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <div>
           <p className="font-extrabold">{property.name}</p>
           <p className="text-xs text-muted-foreground">
@@ -145,6 +159,12 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
           </Link>
         )}
       </div>
+      <PhotoLightbox
+        items={room.photos.map<LightboxItem>((src, i) => ({ src, name: `${room.name} photo ${i + 1}`, isImage: true }))}
+        index={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onIndexChange={setLightboxIndex}
+      />
     </BottomSheetModal>
   )
 }

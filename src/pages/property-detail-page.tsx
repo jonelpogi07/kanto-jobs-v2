@@ -16,6 +16,7 @@ import { manilaDateKey } from '@/lib/date-time'
 import { formatPeso, PROPERTY_TYPE_LABELS } from '@/lib/format'
 import type { RoomTypeDTO } from '@/types'
 import { ReportListingButton } from '@/components/listing-report-button'
+import { PhotoLightbox, type LightboxItem } from '@/components/photo-lightbox'
 
 export function PropertyDetailPage() {
   const { id } = useParams()
@@ -25,6 +26,7 @@ export function PropertyDetailPage() {
   const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') ?? '')
   const [guests, setGuests] = useState(1)
   const [booking, setBooking] = useState<RoomTypeDTO | null>(null)
+  const [lightbox, setLightbox] = useState<{ name: string; photos: string[]; index: number } | null>(null)
   const dated = Boolean(checkIn && checkOut && checkOut > checkIn && checkIn >= (manilaDateKey(new Date()) ?? ''))
   const today = manilaDateKey(new Date()) ?? ''
   const { data: property, error, isLoading, mutate } = useProperty(
@@ -67,7 +69,17 @@ export function PropertyDetailPage() {
         <section className="flex items-center gap-4 border-b border-border p-4">
           <div className="size-24 shrink-0 overflow-hidden rounded-2xl bg-secondary">
             {property.thumbnailImage ? (
-              <img src={property.thumbnailImage} alt="" className="size-full object-cover" />
+              <button type="button" aria-label={`View ${property.name} cover photo`} className="size-full cursor-zoom-in"
+                onClick={() => {
+                  const cover = property.thumbnailImage as string
+                  // The cover is normally photos[0]; fall back to it alone if it isn't in the list.
+                  const index = property.photos.indexOf(cover)
+                  setLightbox(index >= 0
+                    ? { name: property.name, photos: property.photos, index }
+                    : { name: property.name, photos: [cover], index: 0 })
+                }}>
+                <img src={property.thumbnailImage} alt="" className="size-full object-cover" />
+              </button>
             ) : (
               <div className="flex size-full items-center justify-center text-muted-foreground"><BedDouble className="size-10" aria-hidden="true" /></div>
             )}
@@ -94,9 +106,12 @@ export function PropertyDetailPage() {
           </p>
           {property.photos.length > 0 ? (
             <ul className="flex gap-2 overflow-x-auto">
-              {property.photos.map((photo) => (
+              {property.photos.map((photo, i) => (
                 <li key={photo} className="size-24 shrink-0 overflow-hidden rounded-xl bg-secondary">
-                  <img src={photo} alt="" className="size-full object-cover" />
+                  <button type="button" aria-label={`View ${property.name} photo ${i + 1}`}
+                    onClick={() => setLightbox({ name: property.name, photos: property.photos, index: i })} className="size-full cursor-zoom-in">
+                    <img src={photo} alt="" className="size-full object-cover" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -136,9 +151,12 @@ export function PropertyDetailPage() {
                   <li key={room.id} className="rounded-2xl border border-border p-3">
                     {room.photos.length > 0 ? (
                       <ul className="mb-3 flex gap-2 overflow-x-auto">
-                        {room.photos.map((photo) => (
+                        {room.photos.map((photo, i) => (
                           <li key={photo} className="h-28 w-40 shrink-0 overflow-hidden rounded-xl bg-secondary">
-                            <img src={photo} alt={`${room.name} photo`} loading="lazy" className="size-full object-cover" />
+                            <button type="button" aria-label={`View ${room.name} photo ${i + 1}`}
+                              onClick={() => setLightbox({ name: room.name, photos: room.photos, index: i })} className="size-full cursor-zoom-in">
+                              <img src={photo} alt="" loading="lazy" className="size-full object-cover" />
+                            </button>
                           </li>
                         ))}
                       </ul>
@@ -181,6 +199,13 @@ export function PropertyDetailPage() {
           guests={guests}
         />
       ) : null}
+
+      <PhotoLightbox
+        items={(lightbox?.photos ?? []).map<LightboxItem>((src, i) => ({ src, name: `${lightbox?.name} photo ${i + 1}`, isImage: true }))}
+        index={lightbox?.index ?? null}
+        onClose={() => setLightbox(null)}
+        onIndexChange={(index) => setLightbox((current) => (current ? { ...current, index } : null))}
+      />
     </>
   )
 }
