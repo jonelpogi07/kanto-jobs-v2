@@ -1074,7 +1074,6 @@ setAppsByGig(map)
     }
   }, [])
 
-  // Each tab keeps its own scroll position; a hidden header stays hidden across switches.
   const isFirstTabRenderRef = useRef(true)
   useLayoutEffect(() => {
     const scroller = headerRef.current?.closest('main')
@@ -1085,8 +1084,10 @@ setAppsByGig(map)
       scroller.scrollTop = saved
       return
     }
+    // The header looks the same on every tab: hidden stays hidden (keeping the tab's place),
+    // shown stays shown (the tab opens at its top).
     const hidden = scroller.scrollTop >= headerHideDistanceRef.current
-    scroller.scrollTop = hidden ? Math.max(saved, headerHideDistanceRef.current) : saved
+    scroller.scrollTop = hidden ? Math.max(saved, headerHideDistanceRef.current) : 0
   }, [tab])
 
   // Background refresh of cached feeds only (never during the first paint).
