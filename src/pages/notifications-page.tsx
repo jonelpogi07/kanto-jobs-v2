@@ -25,7 +25,7 @@ import { NOTIFICATIONS_UNREAD_KEY, useNotifications, useUnreadNotificationCount 
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { timeAgo } from '@/lib/format'
 import { useAuth } from '@/lib/auth'
-import { hasPushSubscription, isPushSupported, subscribeToPush } from '@/lib/push'
+import { hasPushSubscription, isPushSupported, lastPushError, subscribeToPush } from '@/lib/push'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { NotificationDTO, Page } from '@/types'
@@ -142,7 +142,7 @@ function PushOptIn() {
       setMessage(
         result === 'denied'
           ? 'Notifications are blocked. You can allow them in your browser settings.'
-          : "Phone notifications aren't available right now. Please try again later.",
+          : `Phone notifications couldn't be turned on. ${lastPushError}`,
       )
   }
 

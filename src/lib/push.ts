@@ -10,12 +10,24 @@ function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
 }
 
+/** Why the last subscribeToPush() returned 'unavailable', for the opt-in card (shown so a failure can be diagnosed). */
+export let lastPushError = ''
+
 /** Call only from a user gesture (click): it may show the browser's permission prompt. Never throws. */
 export async function subscribeToPush(): Promise<'subscribed' | 'denied' | 'unavailable'> {
+  const fail = (why: string) => {
+    lastPushError = why
+    return 'unavailable' as const
+  }
   try {
-    if (!isPushSupported()) return 'unavailable'
-    const { publicKey } = await api.push.publicKey()
-    if (!publicKey) return 'unavailable'
+    if (!isPushSupported()) return fail('This browser has no web push.')
+    let publicKey: string
+    try {
+      publicKey = (await api.push.publicKey()).publicKey
+    } catch (e) {
+      return fail(`Server key request failed: ${e instanceof Error ? e.message : e}`)
+    }
+    if (!publicKey) return fail('Push is not configured on the server.')
     // Already 'granted' (e.g. after a sign-out removed the old subscription): no prompt needed.
     if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return 'denied'
     // .ready never resolves when no service worker is registered (dev server), so cap the wait.
@@ -23,11 +35,25 @@ export async function subscribeToPush(): Promise<'subscribed' | 'denied' | 'unav
       navigator.serviceWorker.ready,
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000)),
     ])
-    if (!reg) return 'unavailable'
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) })
-    return (await saveSubscription(sub)) ? 'subscribed' : 'unavailable'
-  } catch {
-    return 'unavailable'
+    if (!reg) return fail('The app service worker is not running. Close and reopen the app.')
+    const options = { userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) }
+    let sub: PushSubscription
+    try {
+      sub = await reg.pushManager.subscribe(options)
+    } catch (e) {
+      // A subscription made with an older server key blocks a new one: drop it and retry once.
+      const old = await reg.pushManager.getSubscription()
+      if (!old) return fail(`Browser push service refused: ${e instanceof Error ? `${e.name}: ${e.message}` : e}`)
+      await old.unsubscribe()
+      sub = await reg.pushManager.subscribe(options)
+    }
+    try {
+      return (await saveSubscription(sub)) ? 'subscribed' : fail('The browser gave an incomplete subscription.')
+    } catch (e) {
+      return fail(`Saving the subscription failed: ${e instanceof Error ? e.message : e}`)
+    }
+  } catch (e) {
+    return fail(e instanceof Error ? `${e.name}: ${e.message}` : String(e))
   }
 }
 
