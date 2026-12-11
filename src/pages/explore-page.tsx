@@ -1044,11 +1044,40 @@ setAppsByGig(map)
   useEffect(() => {
     const scroller = headerRef.current?.closest('main')
     if (!scroller) return
+    let settleTimer = 0
+    let touching = false
+    // Like Facebook, a half-hidden header settles fully open or fully hidden once scrolling stops.
+    const settle = () => {
+      const y = scroller.scrollTop
+      const distance = headerHideDistanceRef.current
+      if (touching || y <= 0 || y >= distance) return
+      scroller.scrollTo({ top: y < distance / 2 ? 0 : distance, behavior: 'smooth' })
+    }
     const onScroll = () => {
       tabScrollTopsRef.current[activeTabRef.current] = scroller.scrollTop
+      clearTimeout(settleTimer)
+      settleTimer = window.setTimeout(settle, 120)
+    }
+    const onTouchStart = () => {
+      touching = true
+      clearTimeout(settleTimer)
+    }
+    const onTouchEnd = () => {
+      touching = false
+      clearTimeout(settleTimer)
+      settleTimer = window.setTimeout(settle, 120)
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
-    return () => scroller.removeEventListener('scroll', onScroll)
+    scroller.addEventListener('touchstart', onTouchStart, { passive: true })
+    scroller.addEventListener('touchend', onTouchEnd, { passive: true })
+    scroller.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    return () => {
+      clearTimeout(settleTimer)
+      scroller.removeEventListener('scroll', onScroll)
+      scroller.removeEventListener('touchstart', onTouchStart)
+      scroller.removeEventListener('touchend', onTouchEnd)
+      scroller.removeEventListener('touchcancel', onTouchEnd)
+    }
   }, [])
 
   // Each tab keeps its own scroll position; a hidden header stays hidden across switches.
@@ -1352,8 +1381,9 @@ setAppsByGig(map)
 
       <div
         key={tab}
+        // At least a screen tall, so even a short or empty tab can scroll the header fully away.
         className={cn(
-          'flex flex-col',
+          'flex min-h-dvh flex-col',
           tabEnterFrom && 'animate-in fade-in duration-200 ease-out motion-reduce:animate-none',
           tabEnterFrom === 'right' && 'slide-in-from-right-6',
           tabEnterFrom === 'left' && 'slide-in-from-left-6',
