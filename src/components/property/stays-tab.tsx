@@ -80,9 +80,8 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onRate }: StayC
 }
 
 /** Guest stays and the owner's incoming stays, with the actions each side may take. */
-export function StaysTab() {
-  const { data: guestStays, mutate: mutateGuest } = useMyStays({ role: 'guest' })
-  const { data: ownerStays, mutate: mutateOwner } = useMyStays({ role: 'owner' })
+export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
+  const { data: sideStays, mutate: mutateSide } = useMyStays({ role: side })
   const [busyId, setBusyId] = useState<number | null>(null)
   const [cancelTarget, setCancelTarget] = useState<StayBookingDTO | null>(null)
   const [cancelReason, setCancelReason] = useState('')
@@ -91,7 +90,7 @@ export function StaysTab() {
   const [comment, setComment] = useState('')
 
   async function refresh() {
-    await Promise.all([mutateGuest(), mutateOwner()])
+    await mutateSide()
   }
 
   async function act(stay: StayBookingDTO, action: () => Promise<unknown>, message: string): Promise<boolean> {
@@ -149,9 +148,8 @@ export function StaysTab() {
     }
   }
 
-  const guests = guestStays ?? []
-  const owners = ownerStays ?? []
-  const loading = guestStays === undefined && ownerStays === undefined
+  const stays = sideStays ?? []
+  const loading = sideStays === undefined
 
   if (loading) {
     return (
@@ -164,32 +162,33 @@ export function StaysTab() {
 
   return (
     <div className="flex flex-col gap-4 px-4 pt-4 pb-6">
-      <section aria-label="My stays" className="flex flex-col gap-3">
-        <h2 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{`My stays (${guests.length})`}</h2>
-        {guests.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
-            <BedDouble className="size-8 text-muted-foreground" aria-hidden="true" />
-            <p className="font-semibold">No stays booked yet</p>
-            <Link to="/explore?tab=properties" className="text-sm font-semibold text-[var(--accent-ink)] underline">Find a place to stay</Link>
-          </div>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {guests.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView={false} busy={busyId === stay.id} onAct={act} onOwnerCancel={startOwnerCancel} onRate={startRate} /></li>)}
-          </ul>
-        )}
-      </section>
-      <section aria-label="Incoming stays" className="flex flex-col gap-3">
-        <h2 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{`Incoming stays (${owners.length})`}</h2>
-        {owners.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
-            No bookings at your properties yet.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {owners.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView busy={busyId === stay.id} onAct={act} onOwnerCancel={startOwnerCancel} onRate={startRate} /></li>)}
-          </ul>
-        )}
-      </section>
+      {side === 'guest' ? (
+        <section aria-label="My stays" className="flex flex-col gap-3">
+          {stays.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+              <BedDouble className="size-8 text-muted-foreground" aria-hidden="true" />
+              <p className="font-semibold">No stays booked yet</p>
+              <Link to="/explore?tab=properties" className="text-sm font-semibold text-[var(--accent-ink)] underline">Find a place to stay</Link>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {stays.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView={false} busy={busyId === stay.id} onAct={act} onOwnerCancel={startOwnerCancel} onRate={startRate} /></li>)}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <section aria-label="Incoming stays" className="flex flex-col gap-3">
+          {stays.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
+              No bookings at your properties yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {stays.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView busy={busyId === stay.id} onAct={act} onOwnerCancel={startOwnerCancel} onRate={startRate} /></li>)}
+            </ul>
+          )}
+        </section>
+      )}
 
       <Dialog open={cancelTarget != null} onOpenChange={(open) => { if (!open) setCancelTarget(null) }}>
         <DialogContent className="sm:max-w-sm">
