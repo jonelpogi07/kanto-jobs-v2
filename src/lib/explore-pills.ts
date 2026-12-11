@@ -5,6 +5,8 @@ import type { ApplicationDTO, JobPostDTO } from '@/types'
 export type ExplorePill = 'all' | 'mine' | 'incoming'
 export type PillTab = Exclude<ExploreTab, 'tricycle'>
 
+export const PILL_ORDER: readonly ExplorePill[] = ['all', 'mine', 'incoming']
+
 export const PILL_LABELS: Record<PillTab, Record<ExplorePill, string>> = {
   gigs: { all: 'All gigs', mine: 'Posted by me', incoming: 'Applied by me' },
   gigsters: { all: 'All gigsters', mine: 'My bookings', incoming: 'Bookings from me' },

@@ -53,7 +53,7 @@ import { usePostJobModal } from '@/context/PostJobModalContext'
 import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 import { ExplorePillToggle } from '@/components/explore/explore-pill-toggle'
 import { ExploreMineView } from '@/components/explore/mine/explore-mine-view'
-import { countOffersAwaitingMe, hasPills, parsePill, type ExplorePill } from '@/lib/explore-pills'
+import { countOffersAwaitingMe, hasPills, parsePill, PILL_ORDER, type ExplorePill } from '@/lib/explore-pills'
 import { useMyApplications } from '@/hooks/use-api'
 import {
   DEFAULT_PROPERTY_FILTERS,
@@ -389,12 +389,25 @@ export function ExplorePage() {
   // The pill lives only in the URL, so same-route links (job card → ?pill=mine&gig=…) and back/forward switch it.
   const pill = parsePill(searchParams.get('pill'))
   const setPill = useCallback((next: ExplorePill) => {
+    // A list scrolled down would slide in out of view; start the new pill at the top.
+    headerRef.current?.closest('main')?.scrollTo({ top: 0 })
     setSearchParams((params) => {
       if (next === 'all') params.delete('pill')
       else params.set('pill', next)
       return params
     }, { replace: true })
   }, [setSearchParams])
+  // Which side the new pill's content slides in from; derived from the URL so back/forward and deep links animate too.
+  const lastPillRef = useRef({ tab, pill })
+  const pillEnterFromRef = useRef<'left' | 'right' | null>(null)
+  if (lastPillRef.current.tab !== tab) {
+    pillEnterFromRef.current = null
+    lastPillRef.current = { tab, pill }
+  } else if (lastPillRef.current.pill !== pill) {
+    pillEnterFromRef.current = PILL_ORDER.indexOf(pill) > PILL_ORDER.indexOf(lastPillRef.current.pill) ? 'right' : 'left'
+    lastPillRef.current = { tab, pill }
+  }
+  const pillEnterFrom = pillEnterFromRef.current
   const pillTab = hasPills(tab) && user?.role !== 'ADMIN' ? tab : null
   const mineView = pillTab != null && pill !== 'all'
   const { data: myApplications } = useMyApplications()
@@ -1258,7 +1271,16 @@ setAppsByGig(map)
             )}
           </div>
         </div>
-        <div className={cn('flex items-start gap-2', mineView && 'hidden')}>
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
+            mineView ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+          )}
+          inert={mineView || undefined}
+        >
+        {/* -m-1/p-1 leave room inside the clip for the input's focus ring */}
+        <div className="-m-1 min-h-0 min-w-0 overflow-hidden p-1">
+        <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <form
               className="relative min-w-0"
@@ -1398,6 +1420,8 @@ setAppsByGig(map)
             />
           </div>}
         </div>
+        </div>
+        </div>
         <div
           ref={modeSwitcherRef}
           className="-mx-4 grid border-b border-border px-4"
@@ -1448,9 +1472,9 @@ setAppsByGig(map)
         <div
           className={cn(
             'grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
-            headerHidden ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
-            mineView && 'hidden',
+            headerHidden || mineView ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
           )}
+          inert={mineView || undefined}
         >
         <div className="min-h-0 min-w-0">
         {tab === 'gigs' || tab === 'gigsters' ? (
@@ -1539,6 +1563,14 @@ setAppsByGig(map)
           />
         </div>
       ) : null}
+      <div
+        key={pillTab ? pill : 'single'}
+        className={cn(
+          pillEnterFrom && 'animate-in fade-in duration-300 ease-out motion-reduce:animate-none',
+          pillEnterFrom === 'right' && 'slide-in-from-right-8',
+          pillEnterFrom === 'left' && 'slide-in-from-left-8',
+        )}
+      >
       {pillTab && pill !== 'all' ? (
         <ExploreMineView tab={pillTab} pill={pill} />
       ) : tab === 'gigs' ? (
@@ -1779,6 +1811,7 @@ setAppsByGig(map)
           )}
         </section>
       )}
+      </div>
       </div>
 
       {detailGigster && (

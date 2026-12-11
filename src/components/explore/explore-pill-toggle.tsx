@@ -1,7 +1,5 @@
 import { cn } from '@/lib/utils'
-import { PILL_LABELS, type ExplorePill, type PillTab } from '@/lib/explore-pills'
-
-const PILLS: ExplorePill[] = ['all', 'mine', 'incoming']
+import { PILL_LABELS, PILL_ORDER, type ExplorePill, type PillTab } from '@/lib/explore-pills'
 
 /** All / mine / incoming switch; same look as Tricycle's Book | Drive. */
 export function ExplorePillToggle({ tab, value, onChange, badge }: {
@@ -12,7 +10,7 @@ export function ExplorePillToggle({ tab, value, onChange, badge }: {
 }) {
   return (
     <div role="tablist" aria-label="Show" className="grid grid-cols-3 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
-      {PILLS.map((p) => {
+      {PILL_ORDER.map((p) => {
         const count = badge?.[p] ?? 0
         return (
           <button
