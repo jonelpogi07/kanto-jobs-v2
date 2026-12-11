@@ -138,9 +138,7 @@ export function LocationPinPicker({
           Use my current location
         </Button>
         {value ? (
-          <span className="text-[11px] tabular-nums text-muted-foreground">
-            {value.lat.toFixed(5)}, {value.lng.toFixed(5)}
-          </span>
+          <span className="text-[11px] text-muted-foreground">Pin set. Tap the map to move it</span>
         ) : (
           <span className="text-[11px] text-muted-foreground">Tap the map to drop a pin</span>
         )}
