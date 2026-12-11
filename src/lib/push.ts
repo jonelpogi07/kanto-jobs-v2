@@ -16,7 +16,8 @@ export async function subscribeToPush(): Promise<'subscribed' | 'denied' | 'unav
     if (!isPushSupported()) return 'unavailable'
     const { publicKey } = await api.push.publicKey()
     if (!publicKey) return 'unavailable'
-    if ((await Notification.requestPermission()) !== 'granted') return 'denied'
+    // Already 'granted' (e.g. after a sign-out removed the old subscription): no prompt needed.
+    if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return 'denied'
     const reg = await navigator.serviceWorker.ready
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) })
     const { endpoint, keys } = sub.toJSON()

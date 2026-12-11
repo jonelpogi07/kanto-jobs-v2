@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { NOTIFICATIONS_UNREAD_KEY, useNotifications, useUnreadNotificationCount } from '@/hooks/use-api'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { timeAgo } from '@/lib/format'
+import { useAuth } from '@/lib/auth'
 import { hasPushSubscription, isPushSupported, subscribeToPush } from '@/lib/push'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
@@ -102,9 +103,11 @@ export function NotificationsPage() {
   )
 }
 
-const PUSH_DISMISSED_KEY = 'kanto:push-optin-dismissed'
+// Per user: a shared device should still offer push to the next person who signs in.
+const pushDismissedKey = (userId: number | undefined) => `kanto:push-optin-dismissed:${userId ?? 'anon'}`
 
 function PushOptIn() {
+  const { user } = useAuth()
   const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -112,17 +115,17 @@ function PushOptIn() {
   useEffect(() => {
     let dismissed = false
     try {
-      dismissed = window.localStorage.getItem(PUSH_DISMISSED_KEY) === 'true'
+      dismissed = window.localStorage.getItem(pushDismissedKey(user?.id)) === 'true'
     } catch {
       // storage blocked: treat as not dismissed
     }
-    if (dismissed || !isPushSupported() || Notification.permission !== 'default') return
+    if (dismissed || !isPushSupported() || Notification.permission === 'denied') return
     let active = true
     void hasPushSubscription().then((subscribed) => active && setVisible(!subscribed))
     return () => {
       active = false
     }
-  }, [])
+  }, [user?.id])
 
   // Permission is requested here only, from the button click, never on mount.
   const turnOn = async () => {
@@ -140,7 +143,7 @@ function PushOptIn() {
 
   const dismiss = () => {
     try {
-      window.localStorage.setItem(PUSH_DISMISSED_KEY, 'true')
+      window.localStorage.setItem(pushDismissedKey(user?.id), 'true')
     } catch {
       // storage blocked: hide for this visit only
     }
