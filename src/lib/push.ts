@@ -28,14 +28,26 @@ export async function subscribeToPush(): Promise<'subscribed' | 'denied' | 'unav
   }
 }
 
-/** Best effort: drops the browser subscription and tells the server. Never throws. */
-export async function unsubscribeFromPush(): Promise<void> {
+/**
+ * Best effort: tells the server to forget this device (as the user owning `token`, which may already be
+ * cleared from storage), then drops the browser subscription even if that request fails or takes over 2s.
+ * Never throws; no-op without push support, a registration or a subscription.
+ */
+export async function unsubscribeFromPush(token?: string | null): Promise<void> {
   try {
     if (!isPushSupported()) return
+    // getRegistration(), not .ready: .ready never resolves when no SW is registered (e.g. dev server)
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()
     if (!sub) return
+    try {
+      await Promise.race([
+        api.push.unsubscribe(sub.endpoint, token ?? undefined),
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ])
+    } catch {
+      // server unreachable or rejected: the browser-side unsubscribe below still stops delivery
+    }
     await sub.unsubscribe()
-    await api.push.unsubscribe(sub.endpoint)
   } catch {
     // best effort
   }

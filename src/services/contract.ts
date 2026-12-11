@@ -345,8 +345,8 @@ export interface KantoApi {
     publicKey(): Promise<{ publicKey: string }>
     /** POST /push/subscribe */
     subscribe(sub: PushSubscriptionRequest): Promise<void>
-    /** DELETE /push/subscribe */
-    unsubscribe(endpoint: string): Promise<void>
+    /** DELETE /push/subscribe — `token` overrides the stored one (used right after sign-out clears it). */
+    unsubscribe(endpoint: string, token?: string): Promise<void>
   }
   admin: {
     /** GET /admin/overview */

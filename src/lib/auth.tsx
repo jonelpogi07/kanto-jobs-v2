@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
+import { unsubscribeFromPush } from '@/lib/push'
 import { isPublicFeedKey } from '@/lib/swr-cache'
 import { api } from '@/services/api'
 import { AUTH_CHANGED_EVENT, tokenStorage } from '@/services/token'
@@ -57,10 +58,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearPrivateCache()
   }, [clearPrivateCache])
 
-  // Drop user data on session expiry or an account switch (token change).
+  // Drop user data on sign-out, session expiry or an account switch (token change), including this
+  // device's push subscription so the previous user's notifications don't reach the next one.
   const previousToken = useRef(token)
   useEffect(() => {
-    if (previousToken.current && previousToken.current !== token) clearPrivateCache()
+    if (previousToken.current && previousToken.current !== token) {
+      clearPrivateCache()
+      void unsubscribeFromPush(previousToken.current)
+    }
     previousToken.current = token
   }, [token, clearPrivateCache])
 

@@ -97,7 +97,8 @@ export const http = axios.create({
 
 http.interceptors.request.use((config) => {
   const token = tokenStorage.get()
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  // A caller-set Authorization wins (push cleanup after sign-out sends the old user's token).
+  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
@@ -366,7 +367,13 @@ const springBootApi: KantoApi = {
   push: {
     publicKey: () => data(http.get<{ publicKey: string }>('/push/public-key')),
     subscribe: (sub) => data(http.post<void>('/push/subscribe', sub)),
-    unsubscribe: (endpoint) => data(http.delete<void>('/push/subscribe', { data: { endpoint } })),
+    unsubscribe: (endpoint, token) =>
+      data(
+        http.delete<void>('/push/subscribe', {
+          data: { endpoint },
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        }),
+      ),
   },
   admin: {
     overview: () => data(http.get<AdminOverviewDTO>('/admin/overview')),
