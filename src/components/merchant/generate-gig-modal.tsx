@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -22,6 +21,7 @@ import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
 import type { JobTiming, MerchantDTO, PaymentMethod, Pin } from '@/types'
 import type { ProductSelection } from './product-picker'
+import { PayOrderSheet } from './pay-order-sheet'
 
 export function GenerateGigModal({
   open,
@@ -52,7 +52,7 @@ export function GenerateGigModal({
   const [runnerFee, setRunnerFee] = useState('')
   const [isNegotiable, setIsNegotiable] = useState(false)
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
-  const [submitting, setSubmitting] = useState(false)
+  const [paying, setPaying] = useState(false)
   const products = merchant.products.filter((item) => selection[item.id]?.quantity > 0)
   const itemSubtotal = products.reduce(
     (sum, item) => sum + item.price * selection[item.id].quantity,
@@ -67,7 +67,7 @@ export function GenerateGigModal({
       : [...current, method])
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  function continueToPayment(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!user || paymentMethods.length === 0 || products.length === 0 || !hasValidRunnerFee) return
     if (timing === 'SCHEDULED' && !scheduledAt) {
@@ -78,44 +78,46 @@ export function GenerateGigModal({
       toast.error('Drop your delivery pin on the map.')
       return
     }
+    setPaying(true)
+  }
+
+  // Throws on failure so the pay sheet can show the error and stay open.
+  async function placeOrder(referenceNumber: string, proofUrl: string, clientGcashNumber: string) {
+    if (!dropoff) return
     const [barangay, city] = locationKey.split('|')
-    setSubmitting(true)
-    try {
-      const job = await api.jobs.createFromMerchant({
-        merchantId: merchant.id,
-        items: products.map((product) => ({
-          productId: product.id,
-          quantity: selection[product.id].quantity,
-          notes: selection[product.id].notes.trim() || undefined,
-        })),
-        amount: runnerFeeAmount,
-        paymentMethods,
-        barangay,
-        city,
-        landmark: landmark.trim(),
-        dropoff: { lat: dropoff.lat, lng: dropoff.lng, label: dropoff.label ?? null },
-        timing,
-        scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
-        estimatedDuration: duration.trim() || null,
-        isNegotiable,
-      })
-      await saveHomePin(dropoff, saveAsHome)
-      await refreshAll()
-      onClose()
-      navigate(`/jobs/${job.id}`)
-    } catch (error) {
-      toast.error('Could not generate gig', {
-        description: error instanceof Error ? error.message : 'Please review your details and try again.',
-      })
-    } finally {
-      setSubmitting(false)
-    }
+    const order = await api.merchantOrders.place({
+      merchantId: merchant.id,
+      items: products.map((product) => ({
+        productId: product.id,
+        quantity: selection[product.id].quantity,
+        notes: selection[product.id].notes.trim() || undefined,
+      })),
+      amount: runnerFeeAmount,
+      paymentMethods,
+      barangay,
+      city,
+      landmark: landmark.trim(),
+      dropoff: { lat: dropoff.lat, lng: dropoff.lng, label: dropoff.label ?? null },
+      timing,
+      scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
+      estimatedDuration: duration.trim() || null,
+      isNegotiable,
+      referenceNumber,
+      proofUrl,
+      clientGcashNumber,
+    })
+    await saveHomePin(dropoff, saveAsHome)
+    await refreshAll()
+    setPaying(false)
+    onClose()
+    navigate(`/orders/${order.id}`)
   }
 
   return (
-    <BottomSheetModal isOpen={open} onClose={onClose} title="Generate delivery gig">
+    <>
+    <BottomSheetModal isOpen={open} onClose={onClose} title="Place order">
       {user ? (
-        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+        <form onSubmit={continueToPayment} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
             <section className="rounded-2xl bg-secondary p-3" aria-label="Order summary">
               <h3 className="font-bold">{merchant.name}</h3>
@@ -128,7 +130,7 @@ export function GenerateGigModal({
                 ))}
               </ul>
               <div className="mt-3 space-y-1 border-t border-border pt-2 text-sm">
-                <p className="flex justify-between"><span>Estimated item cost</span><strong>₱{itemSubtotal.toFixed(2)}</strong></p>
+                <p className="flex justify-between"><span>Item total (you pay this to the app)</span><strong>₱{itemSubtotal.toFixed(2)}</strong></p>
                 <p className="flex justify-between"><span>Runner fee offered</span><strong>{hasValidRunnerFee ? `₱${runnerFeeAmount.toFixed(2)}` : 'Set below'}</strong></p>
                 <p className="flex justify-between font-extrabold"><span>Estimated total</span><strong>{hasValidRunnerFee ? `₱${(itemSubtotal + runnerFeeAmount).toFixed(2)}` : 'Set your runner fee'}</strong></p>
               </div>
@@ -213,21 +215,22 @@ export function GenerateGigModal({
               </div>
               {paymentMethods.length === 0 ? <p className="text-xs text-destructive">Choose at least one payment method.</p> : null}
             </fieldset>
-            <p className="text-xs text-muted-foreground">Posting is free (0 GigCoins). Screening is charged once only after an applicant applies. Item cost is an estimate; the runner fee is your offer and can be negotiated if selected.</p>
+            <p className="text-xs text-muted-foreground">You pay the item total to the app's GCash next. Once the store accepts, your delivery goes to riders. The runner fee is your offer to the rider and is not part of the payment.</p>
           </div>
           <div className="shrink-0 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Button className="h-12 w-full font-bold" type="submit" disabled={submitting || paymentMethods.length === 0 || products.length === 0 || !hasValidRunnerFee}>
-              {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-              Post delivery gig
+            <Button className="h-12 w-full font-bold" type="submit" disabled={paymentMethods.length === 0 || products.length === 0 || !hasValidRunnerFee}>
+              Continue to payment
             </Button>
           </div>
         </form>
       ) : (
         <div className="space-y-4 p-5 text-center">
-          <p className="text-sm text-muted-foreground">Log in to create a delivery gig from this order.</p>
+          <p className="text-sm text-muted-foreground">Log in to place this order.</p>
           <Link to={loginHref(`/merchants/${merchant.id}`)} className={cn(buttonVariants(), 'w-full')}>Log in to continue</Link>
         </div>
       )}
     </BottomSheetModal>
+    <PayOrderSheet open={paying} onClose={() => setPaying(false)} amount={itemSubtotal} onSubmit={placeOrder} />
+    </>
   )
 }

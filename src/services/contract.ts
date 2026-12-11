@@ -38,7 +38,9 @@ import type {
   CreateGigcoinTopupRequest,
   CreateJobPostRequest,
   CreateGigsterBookingRequest,
-  CreateMerchantGigRequest,
+  CreateMerchantOrderRequest,
+  MerchantOrderDTO,
+  AdminMerchantOrderQueue,
   CreateServiceGigRequest,
   GigsterServiceDTO,
   GigsterServiceRequest,
@@ -133,7 +135,6 @@ export interface KantoApi {
     getById(id: number): Promise<JobPostDTO>
     /** POST /jobs */
     create(req: CreateJobPostRequest): Promise<JobPostDTO>
-    createFromMerchant(req: CreateMerchantGigRequest): Promise<JobPostDTO>
     createFromService(req: CreateServiceGigRequest): Promise<JobPostDTO>
     /** POST /jobs/from-gigster — direct booking of a gigster's service. */
     createFromGigster(req: CreateGigsterBookingRequest): Promise<JobPostDTO>
@@ -271,6 +272,21 @@ export interface KantoApi {
     /** GET /api/v1/topups/mine — the caller's top-up requests, newest first. */
     mine(): Promise<GigcoinTopupRequestDTO[]>
   }
+  /** /api/v1/merchant-orders: paid orders that become a Padeliver gig once the store accepts. */
+  merchantOrders: {
+    place(req: CreateMerchantOrderRequest): Promise<MerchantOrderDTO>
+    mine(page?: number, size?: number): Promise<Page<MerchantOrderDTO>>
+    get(id: number): Promise<MerchantOrderDTO>
+    cancel(id: number): Promise<MerchantOrderDTO>
+    report(id: number, reason: string): Promise<ReportDTO>
+    /** The caller's store: every order from AWAITING_MERCHANT on. */
+    store(page?: number, size?: number): Promise<Page<MerchantOrderDTO>>
+    accept(id: number): Promise<MerchantOrderDTO>
+    decline(id: number, reason: string): Promise<MerchantOrderDTO>
+    preparing(id: number): Promise<MerchantOrderDTO>
+    /** Hired rider only. */
+    pickedUp(id: number): Promise<MerchantOrderDTO>
+  }
   /** POST /reports/{reportId}/appeal */
   appeals: {
     submit(reportId: number, req: { reason: string; evidence: AppealEvidence[] }): Promise<AppealDTO>
@@ -372,6 +388,16 @@ export interface KantoApi {
     approveTopup(id: number): Promise<GigcoinTopupRequestDTO>
     /** POST /admin/topups/{id}/reject */
     rejectTopup(id: number, req: ReviewGigcoinTopupRequest): Promise<GigcoinTopupRequestDTO>
+    /** /admin/merchant-orders */
+    merchantOrders: {
+      list(queue: AdminMerchantOrderQueue, page?: number, size?: number): Promise<Page<MerchantOrderDTO>>
+      confirmPayment(id: number): Promise<MerchantOrderDTO>
+      rejectPayment(id: number, note?: string): Promise<MerchantOrderDTO>
+      refundOwed(id: number): Promise<MerchantOrderDTO>
+      refunded(id: number, reference: string): Promise<MerchantOrderDTO>
+      paidOut(id: number, reference: string): Promise<MerchantOrderDTO>
+      payoutDue(id: number): Promise<MerchantOrderDTO>
+    }
     /** GET /admin/todas */
     todas(params: TodaSearchParams): Promise<Page<TodaDTO>>
     /** GET /admin/todas/{id} */

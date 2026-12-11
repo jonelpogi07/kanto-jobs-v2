@@ -18,7 +18,7 @@ import { ReportNoShowModal } from '@/components/report-no-show-modal'
 import { RatingModal } from '@/components/rating-modal'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { UserAvatar } from '@/components/user-avatar'
-import { useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY, useMyServiceProvider, useMyJobReview } from '@/hooks/use-api'
+import { useMyMerchantOrders, useJobApplications, useMyApplications, useMyJobs, useRefreshAll, useCrossTabRevalidation, CHAT_THREADS_KEY, useMyServiceProvider, useMyJobReview } from '@/hooks/use-api'
 import { canChat, contactShared } from '@/lib/application-access'
 import { APPLICATION_STATUS_LABELS, formatPay, formatSchedule, timeAgo, CATEGORY_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -30,6 +30,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { OfferNegotiationPanel, isMyTurn, isNegotiating } from '@/components/offer-negotiation'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 import { StaysTab } from '@/components/property/stays-tab'
+import { ORDER_STATUS_LABELS } from '@/lib/merchant-order'
 
 export function MyGigsPage() {
   const { user } = useAuth()
@@ -160,7 +161,13 @@ function PostedTab() {
   if (isLoading) return <Loading />
   const jobs = data?.content ?? []
   if (jobs.length === 0) {
-    return <Empty title="No gigs posted yet" body="Need help with an errand or repair?" cta="Post a gig" onClick={() => openPostJob()} />
+    // A paid order has no gig until the store accepts, so the orders list must show here too.
+    return (
+      <>
+        <div className="px-4 pt-4"><MyOrdersSection /></div>
+        <Empty title="No gigs posted yet" body="Need help with an errand or repair?" cta="Post a gig" onClick={() => openPostJob()} />
+      </>
+    )
   }
   const filteredJobs = filter === 'ALL' ? jobs : jobs.filter((j) => j.status === filter)
 
@@ -213,6 +220,7 @@ function PostedTab() {
 
   return (
     <div className="flex flex-col gap-5 px-4 pt-4 pb-6">
+      <MyOrdersSection />
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Filter by status</h2>
         <Select
@@ -240,6 +248,26 @@ function PostedTab() {
         </section>
       ))}
     </div>
+  )
+}
+
+function MyOrdersSection() {
+  const { data } = useMyMerchantOrders()
+  const orders = data?.content ?? []
+  if (orders.length === 0) return null
+  return (
+    <section aria-label="My orders" className="flex flex-col gap-2">
+      <h2 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{`My orders (${orders.length})`}</h2>
+      {orders.map((order) => (
+        <Link key={order.id} to={`/orders/${order.id}`} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3">
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{order.merchantName}</p>
+            <p className="truncate text-xs text-muted-foreground">{ORDER_STATUS_LABELS[order.status]} · ₱{order.itemSubtotal.toFixed(2)}</p>
+          </div>
+          <span className="shrink-0 text-xs font-semibold text-[var(--accent-ink)]">View</span>
+        </Link>
+      ))}
+    </section>
   )
 }
 
@@ -290,7 +318,8 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
     .sort((a, b) => applicantRank(a) - applicantRank(b) || b.createdAt.localeCompare(a.createdAt))
   const panelId = `applicants-${job.id}`
   const refreshAll = useRefreshAll()
-  const canCancel = job.status === 'OPEN' || job.status === 'IN_PROGRESS'
+  // Order-linked gigs are cancelled from the order page (the server refuses a direct cancel).
+  const canCancel = (job.status === 'OPEN' || job.status === 'IN_PROGRESS') && !job.merchantOrderId
   const applicationsList = applications
   const applicantCount = isExpanded && applicationsPage
     ? applicationsList.filter((a) => a.status !== 'REJECTED').length

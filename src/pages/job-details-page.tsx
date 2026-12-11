@@ -26,7 +26,7 @@ import { PitchSheet } from '@/components/pitch-sheet'
 import { RatingInline } from '@/components/rating'
 import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
-import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useMyJobReview } from '@/hooks/use-api'
+import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useMyJobReview, useMerchantOrder } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, TRICYCLE_MODE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
 import { RouteMap } from '@/components/tricycle/route-map'
@@ -48,6 +48,8 @@ export function JobDetailsPage() {
   const { data: myApps } = useMyApplications()
   const { data: targetProvider } = useServiceProvider(job?.targetProviderId ?? null)
   const refreshAll = useRefreshAll()
+  const { data: order, mutate: mutateOrder } = useMerchantOrder(job?.merchantOrderId ?? null)
+  const [orderBusy, setOrderBusy] = useState(false)
   const isAdmin = user?.role === 'ADMIN'
   const [pitchOpen, setPitchOpen] = useState(false)
   const [showApplyTutorial, setShowApplyTutorial] = useState(false)
@@ -396,6 +398,25 @@ export function JobDetailsPage() {
               </Link>
             ) : null}
           </section>
+        ) : null}
+        {order && !isOwner && myApplication?.status === 'ACCEPTED' && (order.status === 'PREPARING' || order.status === 'OUT_FOR_DELIVERY') ? (
+          <Button
+            disabled={orderBusy}
+            onClick={async () => {
+              setOrderBusy(true)
+              try {
+                if (order.status === 'PREPARING') await api.merchantOrders.pickedUp(order.id)
+                else await api.jobs.complete(job.id)
+                await Promise.all([mutateOrder(), refreshAll()])
+              } catch (cause) {
+                toast.error('Could not update the order', { description: cause instanceof Error ? cause.message : 'Please try again.' })
+              } finally {
+                setOrderBusy(false)
+              }
+            }}
+          >
+            {order.status === 'PREPARING' ? 'Picked up' : 'Delivered'}
+          </Button>
         ) : null}
         <div className="flex flex-col gap-2 pt-1">
           <GigAction

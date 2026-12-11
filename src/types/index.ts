@@ -239,6 +239,10 @@ export interface JobPostDTO {
   dispatchExpiresAt?: string | null
   /** Tricycle driver feed only: straight-line km from the TODA terminal to the pickup. */
   distanceKm?: number | null
+  /** Set when this Padeliver gig was created from a paid merchant order. */
+  merchantOrderId?: number | null
+  merchantPrepTimeMin?: number | null
+  merchantPrepTimeMax?: number | null
 }
 
 export interface ScreeningUnlockResponse {
@@ -288,6 +292,12 @@ export interface MerchantDTO {
   /** Store pin; null until the owner sets it, and ordering is hidden until then. */
   lat: number | null
   lng: number | null
+  /** Where admin pays the store its item money. Needed before the store can take orders. */
+  gcashAccountName: string | null
+  gcashMobileNumber: string | null
+  gcashQrUrl: string | null
+  /** Percent of the item total charged in GigCoins when an order is delivered. */
+  completionFeePercent: number
   createdAt: string
   updatedAt: string
   products: MerchantProductDTO[]
@@ -748,6 +758,9 @@ export interface MerchantProfileRequest {
   /** Store pin; required before customers can order. */
   lat?: number | null
   lng?: number | null
+  gcashAccountName?: string | null
+  gcashMobileNumber?: string | null
+  gcashQrUrl?: string | null
 }
 
 export interface MerchantProductRequest {
@@ -1236,6 +1249,7 @@ export interface AdminCatalogPartnerDTO {
   createdAt: string
   catalogItems: AdminCatalogItemDTO[]
   completionGigCoinsDeduction: number
+  completionFeePercent?: number | null
   gigCoinsBalance: number
   gigPostCost: number | null
   screeningUnlockCost: number | null
@@ -1295,7 +1309,9 @@ export interface UpdateSystemSettingsRequest {
 }
 
 export interface UpdateCompletionDeductionRequest {
-  completionGigCoinsDeduction: number
+  completionGigCoinsDeduction?: number
+  /** Merchants only: percent of the item total charged on delivery. */
+  completionFeePercent?: number
 }
 
 export interface UpdateGigPostCostRequest {
@@ -1371,3 +1387,66 @@ export interface CreateGigcoinTopupRequest {
 export interface ReviewGigcoinTopupRequest {
   note?: string
 }
+
+export type MerchantOrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'AWAITING_MERCHANT'
+  | 'FINDING_RIDER'
+  | 'RIDER_ACCEPTED'
+  | 'PREPARING'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'CANCELLED'
+  | 'EXPIRED'
+export type OrderRefundStatus = 'NONE' | 'OWED' | 'REFUNDED'
+export type OrderPayoutStatus = 'NOT_DUE' | 'AWAITING_PAYOUT' | 'PAID_TO_MERCHANT'
+
+export interface MerchantOrderDTO {
+  id: number
+  merchantId: number
+  merchantName: string
+  merchantPrepTimeMin: number | null
+  merchantPrepTimeMax: number | null
+  clientId: number
+  clientName: string
+  items: OrderItemDTO[]
+  itemSubtotal: number
+  feePercent: number
+  feeGigCoins: number
+  /** The rider fee; never part of the amount paid to admin. */
+  riderFee: number
+  dropoffLabel: string | null
+  barangay: string
+  city: string
+  landmark: string | null
+  referenceNumber: string
+  proofUrl: string | null
+  clientGcashNumber: string | null
+  status: MerchantOrderStatus
+  declineReason: string | null
+  adminNote: string | null
+  merchantDeadline: string | null
+  riderDeadline: string | null
+  gigId: number | null
+  preparedBeforeRiderQuit: boolean
+  refundStatus: OrderRefundStatus
+  refundReference: string | null
+  refundedAt: string | null
+  payoutStatus: OrderPayoutStatus
+  payoutReference: string | null
+  paidOutAt: string | null
+  /** Only filled for the store owner and admin. */
+  merchantGcashAccountName: string | null
+  merchantGcashMobileNumber: string | null
+  merchantGcashQrUrl: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateMerchantOrderRequest extends CreateMerchantGigRequest {
+  referenceNumber: string
+  proofUrl: string
+  clientGcashNumber: string
+}
+
+export type AdminMerchantOrderQueue = 'payments' | 'refunds' | 'payouts' | 'all'

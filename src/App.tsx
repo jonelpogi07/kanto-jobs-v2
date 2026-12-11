@@ -12,6 +12,8 @@ import { MessagesPage } from '@/pages/messages-page'
 import { MyGigsPage } from '@/pages/my-gigs-page'
 import { EditJobPage } from '@/pages/edit-job-page'
 import { ProfilePage } from '@/pages/profile-page'
+import { MerchantOrderPage } from '@/pages/merchant-order-page'
+import { MerchantOrdersPage } from '@/pages/merchant-orders-page'
 import { TopUpPage } from '@/pages/top-up-page'
 import { ServiceDetailPage } from '@/pages/service-detail-page'
 import { PropertyDetailPage } from '@/pages/property-detail-page'
@@ -39,9 +41,20 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Navigate to="/explore" replace /> },
+      { path: '/orders/:id', element: <RequireAuth title="Log in to see your order"><NonAdminOnly><MerchantOrderPage /></NonAdminOnly></RequireAuth> },
       { path: '/merchants/:id', element: <NonAdminOnly><MerchantDetailPage /></NonAdminOnly> },
       { path: '/services/:id', element: <NonAdminOnly><ServiceDetailPage /></NonAdminOnly> },
       { path: '/properties/:id', element: <NonAdminOnly><PropertyDetailPage /></NonAdminOnly> },
+      {
+        path: '/merchant-orders',
+        element: (
+          <RequireAuth title="Log in to see your store orders">
+            <NonAdminOnly>
+              <MerchantOrdersPage />
+            </NonAdminOnly>
+          </RequireAuth>
+        ),
+      },
       {
         path: '/merchant-dashboard',
         element: (

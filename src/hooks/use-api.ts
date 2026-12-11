@@ -88,6 +88,33 @@ export function useJob(id: number) {
   return useSWR(Number.isFinite(id) ? ['/jobs/:id', id] : null, () => api.jobs.getById(id))
 }
 
+/** One order, polled while open so status changes (merchant accepted, rider hired) appear without a reload. */
+export function useMerchantOrder(id: number | null | undefined) {
+  const { isAuthenticated } = useAuth()
+  const key = isAuthenticated && id != null && Number.isFinite(id) ? ['/merchant-orders/:id', id] : null
+  return useSWR(key, () => api.merchantOrders.get(id!), {
+    refreshInterval: liveRefreshInterval,
+    onErrorRetry: retryWhenVisible,
+  })
+}
+
+export function useMyMerchantOrders() {
+  const { isAuthenticated } = useAuth()
+  return useSWR(isAuthenticated ? '/merchant-orders/mine' : null, () => api.merchantOrders.mine(), {
+    refreshInterval: liveRefreshInterval,
+    onErrorRetry: retryWhenVisible,
+  })
+}
+
+/** Orders for the caller's own store, from AWAITING_MERCHANT on. Pass false for non-merchants. */
+export function useStoreMerchantOrders(enabled = true) {
+  const { isAuthenticated } = useAuth()
+  return useSWR(isAuthenticated && enabled ? '/merchant-orders/store' : null, () => api.merchantOrders.store(), {
+    refreshInterval: liveRefreshInterval,
+    onErrorRetry: retryWhenVisible,
+  })
+}
+
 export function useMerchants(params: CatalogSearchParams | null, options: { keepPreviousData?: boolean } = {}) {
   return useSWR(params ? ['/merchants', params] : null, () => api.merchants.search(params!), {
     keepPreviousData: options.keepPreviousData ?? true,

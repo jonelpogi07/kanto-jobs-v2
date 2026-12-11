@@ -38,7 +38,8 @@ import type {
   CatalogSearchParams,
   CreateGigcoinTopupRequest,
   CreateGigsterBookingRequest,
-  CreateMerchantGigRequest,
+  MerchantOrderDTO,
+  AdminMerchantOrderQueue,
   CreateServiceGigRequest,
   GigsterServiceDTO,
   GigsterServiceRequest,
@@ -201,8 +202,6 @@ const springBootApi: KantoApi = {
     search: (params) => data(http.get<Page<JobPostDTO>>('/jobs', { params, paramsSerializer: { indexes: null } })),
     getById: (id) => data(http.get<JobPostDTO>(`/jobs/${id}`)),
     create: (req) => data(http.post<JobPostDTO>('/jobs', req)),
-    createFromMerchant: (req: CreateMerchantGigRequest) =>
-      data(http.post<JobPostDTO>('/jobs/from-merchant', req)),
     createFromService: (req: CreateServiceGigRequest) =>
       data(http.post<JobPostDTO>('/jobs/from-service', req)),
     createFromGigster: (req: CreateGigsterBookingRequest) =>
@@ -318,6 +317,20 @@ const springBootApi: KantoApi = {
       data(http.post<GigcoinTopupRequestDTO>('/topups', req)),
     mine: () => data(http.get<GigcoinTopupRequestDTO[]>('/topups/mine')),
   },
+  merchantOrders: {
+    place: (req) => data(http.post<MerchantOrderDTO>('/merchant-orders', req)),
+    mine: (page = 0, size = 20) =>
+      data(http.get<Page<MerchantOrderDTO>>('/merchant-orders/mine', { params: { page, size } })),
+    get: (id) => data(http.get<MerchantOrderDTO>(`/merchant-orders/${id}`)),
+    cancel: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/cancel`)),
+    report: (id, reason) => data(http.post<ReportDTO>(`/merchant-orders/${id}/report`, { reason })),
+    store: (page = 0, size = 20) =>
+      data(http.get<Page<MerchantOrderDTO>>('/merchant-orders/store', { params: { page, size } })),
+    accept: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/accept`)),
+    decline: (id, reason) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/decline`, { reason })),
+    preparing: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/preparing`)),
+    pickedUp: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/picked-up`)),
+  },
   appeals: {
     submit: (reportId, req) => data(http.post<AppealDTO>(`/reports/${reportId}/appeal`, req)),
   },
@@ -398,6 +411,19 @@ const springBootApi: KantoApi = {
       data(http.post<GigcoinTopupRequestDTO>(`/admin/topups/${id}/approve`)),
     rejectTopup: (id: number, req: ReviewGigcoinTopupRequest) =>
       data(http.post<GigcoinTopupRequestDTO>(`/admin/topups/${id}/reject`, req)),
+    merchantOrders: {
+      list: (queue: AdminMerchantOrderQueue, page = 0, size = 20) =>
+        data(http.get<Page<MerchantOrderDTO>>('/admin/merchant-orders', { params: { queue, page, size } })),
+      confirmPayment: (id: number) => data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/confirm-payment`)),
+      rejectPayment: (id: number, note?: string) =>
+        data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/reject-payment`, { note })),
+      refundOwed: (id: number) => data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/refund-owed`)),
+      refunded: (id: number, reference: string) =>
+        data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/refunded`, { reference })),
+      paidOut: (id: number, reference: string) =>
+        data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/paid-out`, { reference })),
+      payoutDue: (id: number) => data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/payout-due`)),
+    },
     todas: (params: TodaSearchParams) => data(http.get<Page<TodaDTO>>('/admin/todas', { params })),
     toda: (id: number) => data(http.get<TodaDTO>(`/admin/todas/${id}`)),
     moderateToda: (id: number, req: TricycleModerationRequest) =>

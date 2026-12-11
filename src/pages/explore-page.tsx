@@ -1459,7 +1459,7 @@ setAppsByGig(map)
             onChange={(value) => setPropertyFilters((f) => ({ ...f, type: Array.isArray(value) ? value[0] : value }))}
           />
         ) : tab === 'tricycle' ? (
-          <TricycleHeaderRow view={tricycleView} onViewChange={setTricycleView} mode={tricycleMode} onModeChange={setTricycleMode} />
+          <TricycleHeaderRow mode={tricycleMode} onModeChange={setTricycleMode} />
         ) : null}
         </div>
         </div>
@@ -1634,6 +1634,7 @@ setAppsByGig(map)
       ) : tab === 'tricycle' ? (
         <TricycleTab
           view={tricycleView}
+          onViewChange={setTricycleView}
           mode={tricycleMode}
           filters={tricycleFilters}
         />

@@ -99,6 +99,9 @@ export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'cli
         </ol>
       ) : null}
 
+      {viewer === 'driver' && job.merchantPrepTimeMin != null && job.merchantPrepTimeMax != null ? (
+        <p className="px-1 text-xs text-muted-foreground">Prep {job.merchantPrepTimeMin}–{job.merchantPrepTimeMax} min</p>
+      ) : null}
       <StatusStrip job={job} />
     </Link>
   )

@@ -23,6 +23,7 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [draftDeduction, setDraftDeduction] = useState('')
+  const [draftFee, setDraftFee] = useState('')
   const [draftPostCost, setDraftPostCost] = useState('')
   const dirtyRef = useRef({ deduction: false, postCost: false })
   const deductionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -51,6 +52,20 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
   useEffect(() => {
     setPage(0)
   }, [debouncedQuery, reviewFilter])
+
+  async function persistCompletionFee(partner: AdminCatalogPartnerDTO) {
+    if (draftFee.trim() === '') return
+    const pct = Math.max(0, Math.min(100, Math.floor(Number(draftFee))))
+    if (!Number.isFinite(pct)) return
+    try {
+      await api.admin.updateMerchantCompletionDeduction(partner.id, { completionFeePercent: pct })
+      toast.success('Completion fee updated')
+      setDraftFee('')
+      await Promise.all([mutatePartners(), mutateDetails()])
+    } catch (cause) {
+      toast.error('Could not update completion fee', { description: cause instanceof Error ? cause.message : 'Please try again.' })
+    }
+  }
 
   async function persistCompletionDeduction(partner: AdminCatalogPartnerDTO, raw: string) {
     const parsed = raw.trim() === '' ? 0 : Number(raw)
@@ -335,6 +350,19 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                           Balance: {(details?.gigCoinsBalance ?? partner.gigCoinsBalance ?? 0).toLocaleString()} GigCoins
                         </p>
                       </div>
+                      {kind === 'merchants' ? <div className="space-y-1">
+                        <Label className="text-xs">Completion fee % (of order subtotal)</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          className="w-full"
+                          placeholder={String(partner.completionFeePercent ?? 10)}
+                          value={draftFee}
+                          onChange={(event) => setDraftFee(event.target.value)}
+                          onBlur={() => void persistCompletionFee(partner)}
+                        />
+                      </div> : null}
                       {kind !== 'properties' ? <div className="space-y-1">
                         <Label className="text-xs">
                           {kind === 'merchants' ? 'Screening Unlock Cost (GigCoins)' : 'Direct Service Posting Cost (GigCoins)'}

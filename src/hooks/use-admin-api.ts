@@ -5,6 +5,7 @@ import type {
   AdminApplicationSearchParams,
   AdminCatalogPartnerSearchParams,
   AdminGigSearchParams,
+  AdminMerchantOrderQueue,
   AdminReportSearchParams,
   AdminStaySearchParams,
   AdminUserSearchParams,
@@ -163,6 +164,14 @@ export function useAdminReports(params: AdminReportSearchParams) {
   const enabled = useAdminEnabled()
   const key = enabled ? ['/admin/reports', params] : null
   return useSWR(key, () => api.admin.reports(params), {
+    keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+export function useAdminMerchantOrders(queue: AdminMerchantOrderQueue, page = 0) {
+  const enabled = useAdminEnabled()
+  return useSWR(enabled ? ['/admin/merchant-orders', queue, page] : null, () => api.admin.merchantOrders.list(queue, page), {
     keepPreviousData: true,
     refreshInterval: adminRefreshInterval,
     revalidateOnFocus: true,
