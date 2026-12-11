@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Navigate } from 'react-router'
 import { Check, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/layout/app-shell'
@@ -81,7 +81,7 @@ export function TricycleDriverPage() {
 
   return (
     <>
-      <PageHeader title="Partner Tricycle" action={<Link to="/explore?tab=tricycle" className="text-xs font-semibold text-[var(--accent-ink)]">Tricycle tab</Link>} />
+      <PageHeader title="Partner Tricycle" backTo="/explore?tab=tricycle" />
       <div className="flex flex-col gap-4 px-4 pb-8 pt-4">
         {isLoading ? (
           <p className="flex items-center gap-2 py-8 text-sm text-muted-foreground">

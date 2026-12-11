@@ -738,7 +738,7 @@ function ProgressStepper({ currentStep }: { currentStep: StepId }) {
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep)
 
   return (
-    <div className="shrink-0 sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-4 py-3">
+    <div className="shrink-0 sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
       <div className="relative max-w-md mx-auto">
         <div className="absolute top-1/2 left-0 right-0 h-1 bg-border -translate-y-1/2" />
         <div className="relative flex justify-between">

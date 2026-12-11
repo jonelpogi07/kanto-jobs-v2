@@ -1069,7 +1069,8 @@ setAppsByGig(map)
     const switcher = modeSwitcherRef.current
     if (!header || !switcher) return
     const measure = () => {
-      const distance = Math.max(0, switcher.offsetTop - PINNED_SWITCHER_GAP)
+      // The header's top padding (status-bar inset) stays on screen when it hides.
+      const distance = Math.max(0, switcher.offsetTop - PINNED_SWITCHER_GAP - parseFloat(getComputedStyle(header).paddingTop))
       headerHideDistanceRef.current = distance
       setHeaderHideDistance(distance)
     }
@@ -1243,7 +1244,7 @@ setAppsByGig(map)
             : undefined
         }
         className={cn(
-          'sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background/85 px-4 pb-2 backdrop-blur-xl duration-300 ease-out motion-reduce:transition-none',
+          'sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background/85 px-4 pb-2 pt-[env(safe-area-inset-top)] backdrop-blur-xl duration-300 ease-out motion-reduce:transition-none',
           headerPushesFeedRef.current ? 'transition-[transform,margin-bottom]' : 'transition-transform',
         )}
       >

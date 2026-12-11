@@ -1,7 +1,7 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { countOffersAwaitingMe } from '@/lib/explore-pills'
 import { useEffect, useRef } from 'react'
-import { Bell, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
+import { ArrowLeft, Bell, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
 import { useChatThreads, useMyApplications, useUnreadNotificationCount } from '@/hooks/use-api'
 import { canChat, isStayThread } from '@/lib/application-access'
@@ -297,15 +297,20 @@ function BottomNav() {
   )
 }
 
-export function PageHeader({ title, action, className }: { title: string; action?: React.ReactNode; className?: string }) {
+export function PageHeader({ title, action, className, backTo }: { title: string; action?: React.ReactNode; className?: string; backTo?: string }) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl',
+        'sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 pt-[env(safe-area-inset-top)] border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl',
         className,
       )}
     >
-      <h1 className="min-w-0 truncate text-[17px] leading-tight font-bold text-foreground sm:text-lg">{title}</h1>
+      {backTo ? (
+        <Link to={backTo} aria-label="Back" className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <ArrowLeft className="size-5" aria-hidden="true" />
+        </Link>
+      ) : null}
+      <h1 className="min-w-0 flex-1 truncate text-[17px] leading-tight font-bold text-foreground sm:text-lg">{title}</h1>
       {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
     </header>
   )
