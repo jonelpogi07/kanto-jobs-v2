@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useSWRConfig } from 'swr'
 import {
   BedDouble,
   Bell,
+  BellRing,
   Bike,
   Briefcase,
   CheckCheck,
@@ -22,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { NOTIFICATIONS_UNREAD_KEY, useNotifications, useUnreadNotificationCount } from '@/hooks/use-api'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { timeAgo } from '@/lib/format'
+import { hasPushSubscription, isPushSupported, subscribeToPush } from '@/lib/push'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { NotificationDTO, Page } from '@/types'
@@ -92,9 +95,86 @@ export function NotificationsPage() {
         }
       />
       <RequireAuth title="Log in to see your notifications">
+        <PushOptIn />
         <NotificationList list={list} onOpen={open} />
       </RequireAuth>
     </>
+  )
+}
+
+const PUSH_DISMISSED_KEY = 'kanto:push-optin-dismissed'
+
+function PushOptIn() {
+  const [visible, setVisible] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    let dismissed = false
+    try {
+      dismissed = window.localStorage.getItem(PUSH_DISMISSED_KEY) === 'true'
+    } catch {
+      // storage blocked: treat as not dismissed
+    }
+    if (dismissed || !isPushSupported() || Notification.permission !== 'default') return
+    let active = true
+    void hasPushSubscription().then((subscribed) => active && setVisible(!subscribed))
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Permission is requested here only, from the button click, never on mount.
+  const turnOn = async () => {
+    setBusy(true)
+    const result = await subscribeToPush()
+    setBusy(false)
+    if (result === 'subscribed') setVisible(false)
+    else
+      setMessage(
+        result === 'denied'
+          ? 'Notifications are blocked. You can allow them in your browser settings.'
+          : "Phone notifications aren't available right now. Please try again later.",
+      )
+  }
+
+  const dismiss = () => {
+    try {
+      window.localStorage.setItem(PUSH_DISMISSED_KEY, 'true')
+    } catch {
+      // storage blocked: hide for this visit only
+    }
+    setVisible(false)
+  }
+
+  if (!visible) return null
+
+  return (
+    <section aria-labelledby="push-optin-title" className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[var(--accent-ink)]">
+        <BellRing className="size-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 id="push-optin-title" className="text-sm font-bold">
+          Get notified on your phone
+        </h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">Hear about new applications, offers and orders even when the app is closed.</p>
+        <p role="status" className="mt-1 text-sm font-medium empty:hidden">
+          {message}
+        </p>
+        <div className="mt-2.5 flex gap-2">
+          {message ? null : (
+            <Button size="sm" onClick={() => void turnOn()} disabled={busy}>
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+              Turn on
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={dismiss}>
+            {message ? 'Dismiss' : 'Not now'}
+          </Button>
+        </div>
+      </div>
+    </section>
   )
 }
 

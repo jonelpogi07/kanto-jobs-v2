@@ -363,6 +363,11 @@ const springBootApi: KantoApi = {
     markRead: (id) => data(http.post<void>(`/notifications/${id}/read`)),
     markAllRead: () => data(http.post<void>('/notifications/read-all')),
   },
+  push: {
+    publicKey: () => data(http.get<{ publicKey: string }>('/push/public-key')),
+    subscribe: (sub) => data(http.post<void>('/push/subscribe', sub)),
+    unsubscribe: (endpoint) => data(http.delete<void>('/push/subscribe', { data: { endpoint } })),
+  },
   admin: {
     overview: () => data(http.get<AdminOverviewDTO>('/admin/overview')),
     getSettings: () => data(http.get<SystemSettingsDTO>('/admin/settings')),

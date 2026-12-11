@@ -34,6 +34,7 @@ import type {
   ChatMessageDTO,
   ChatThreadDTO,
   NotificationDTO,
+  PushSubscriptionRequest,
   CreateApplicationRequest,
   CreateChatReportRequest,
   CreateGigcoinTopupRequest,
@@ -338,6 +339,14 @@ export interface KantoApi {
     markRead(id: number): Promise<void>
     /** POST /notifications/read-all */
     markAllRead(): Promise<void>
+  }
+  push: {
+    /** GET /push/public-key — empty string when push is not configured on the server. */
+    publicKey(): Promise<{ publicKey: string }>
+    /** POST /push/subscribe */
+    subscribe(sub: PushSubscriptionRequest): Promise<void>
+    /** DELETE /push/subscribe */
+    unsubscribe(endpoint: string): Promise<void>
   }
   admin: {
     /** GET /admin/overview */

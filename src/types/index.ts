@@ -656,6 +656,12 @@ export interface NotificationDTO {
   createdAt: string
 }
 
+/** POST /push/subscribe body (from PushSubscription.toJSON()). */
+export interface PushSubscriptionRequest {
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+}
+
 /** Shape of org.springframework.data.domain.Page<T> serialized by Jackson. */
 export interface Page<T> {
   content: T[]
