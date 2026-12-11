@@ -13,7 +13,6 @@ import {
 } from '@/components/tricycle/location-pin-picker'
 import { Button } from '@/components/ui/button'
 import { PinPlaceCard, PinSearch } from '@/components/location/pin-place'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { Pin } from '@/types'
 
@@ -122,17 +121,6 @@ export function RoutePinPicker({
           {locationError}
         </p>
       ) : null}
-      <Input
-        value={value?.label ?? ''}
-        maxLength={255}
-        placeholder="Landmark or short label (e.g. Bamban public market)"
-        aria-label={`${selected === 'pickup' ? pickupLabel : dropoffLabel} label`}
-        onChange={(event) => {
-          if (!value) return
-          setValue({ ...value, label: event.target.value })
-        }}
-        disabled={!value}
-      />
     </div>
   )
 }

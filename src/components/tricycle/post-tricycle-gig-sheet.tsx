@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ScheduledDateTime } from '@/components/post-job/ScheduledDateTime'
 import { RoutePinPicker } from '@/components/tricycle/route-pin-picker'
 import { SaveHomePinCheckbox } from '@/components/location/venue-pin-field'
+import { LandmarkInput } from '@/components/location/landmark-input'
 import { useRefreshAll } from '@/hooks/use-api'
 import { useSystemSettings } from '@/hooks/use-system-settings'
 import { useAuth } from '@/lib/auth'
@@ -44,6 +45,9 @@ export function PostTricycleGigSheet({
   const homePlace = user?.barangay && user?.city ? `${user.barangay}|${user.city}` : ''
   const [pickupPlace, setPickupPlace] = useState(homePlace)
   const [dropoffPlace, setDropoffPlace] = useState(homePlace)
+  // Kept apart from the pins so a landmark typed before a pin is dropped is not lost.
+  const [pickupLandmark, setPickupLandmark] = useState('')
+  const [dropoffLandmark, setDropoffLandmark] = useState('')
   const [anyStore, setAnyStore] = useState(false)
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
@@ -56,6 +60,7 @@ export function PostTricycleGigSheet({
 
   const effectivePickup = anyStore ? dropoff : pickup
   const effectivePickupPlace = anyStore ? dropoffPlace : pickupPlace
+  const effectivePickupLandmark = anyStore ? dropoffLandmark : pickupLandmark
   // The home side of the trip: the pasakay pickup, or where a pabili is brought.
   const homeSidePin = mode === 'PASAKAY' ? pickup : dropoff
   // The server saves the home pin with the ride, so only the choice is sent.
@@ -80,6 +85,10 @@ export function PostTricycleGigSheet({
       setError('Choose the barangay for the pickup and the drop-off.')
       return
     }
+    if (!effectivePickupLandmark.trim() || !dropoffLandmark.trim()) {
+      setError('Add a landmark for the pickup and the drop-off.')
+      return
+    }
     if (mode === 'PASAKAY' && distanceMeters(effectivePickup, dropoff) < 50) {
       setError('Pickup and drop-off are less than 50 m apart — move the drop-off pin.')
       return
@@ -97,8 +106,8 @@ export function PostTricycleGigSheet({
       await api.tricycle.createGig({
         mode,
         description: description.trim(),
-        pickup: { lat: effectivePickup.lat, lng: effectivePickup.lng, label: effectivePickup.label ?? null, ...splitPlace(effectivePickupPlace) },
-        dropoff: { lat: dropoff.lat, lng: dropoff.lng, label: dropoff.label ?? null, ...splitPlace(dropoffPlace) },
+        pickup: { lat: effectivePickup.lat, lng: effectivePickup.lng, label: effectivePickupLandmark.trim(), ...splitPlace(effectivePickupPlace) },
+        dropoff: { lat: dropoff.lat, lng: dropoff.lng, label: dropoffLandmark.trim(), ...splitPlace(dropoffPlace) },
         amount: numberAmount,
         isNegotiable,
         timing,
@@ -149,12 +158,28 @@ export function PostTricycleGigSheet({
                 <LocationSelect id="tricycle-pickup-barangay" value={pickupPlace} onValueChange={setPickupPlace} required ariaLabel="Pickup barangay" />
               </div>
             )}
+            {anyStore ? null : (
+              <LandmarkInput
+                id="tricycle-pickup-landmark"
+                label={mode === 'PASAKAY' ? 'Pickup landmark' : 'Where to buy: landmark'}
+                value={pickupLandmark}
+                onChange={setPickupLandmark}
+                required
+              />
+            )}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="tricycle-dropoff-barangay">
                 {mode === 'PASAKAY' ? 'Drop-off barangay' : 'Where to bring it: barangay'}
               </Label>
               <LocationSelect id="tricycle-dropoff-barangay" value={dropoffPlace} onValueChange={setDropoffPlace} required ariaLabel="Drop-off barangay" />
             </div>
+            <LandmarkInput
+              id="tricycle-dropoff-landmark"
+              label={mode === 'PASAKAY' ? 'Drop-off landmark' : 'Where to bring it: landmark'}
+              value={dropoffLandmark}
+              onChange={setDropoffLandmark}
+              required
+            />
           </div>
           {!homePin && homeSidePin ? <SaveHomePinCheckbox checked={saveAsHome} onChange={setSaveAsHome} /> : null}
 
