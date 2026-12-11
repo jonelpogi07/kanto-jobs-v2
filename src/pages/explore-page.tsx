@@ -130,8 +130,6 @@ const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'gigsters', 'tricycle'
 // Survive Explore unmounting (opening a detail page), so coming back restores the tab and its scroll.
 let lastExploreTab: ExploreTab = 'gigs'
 const savedTabScrollTops: Partial<Record<ExploreTab, number>> = {}
-/** Breathing room kept above the pinned mode switcher when the header collapses. */
-const PINNED_SWITCHER_GAP = 8
 const SWIPE_MIN_DISTANCE = 50
 
 /** True when the touch started inside something that already scrolls sideways (pills, carousels). */
@@ -1015,25 +1013,21 @@ setAppsByGig(map)
     }
   }
 
-  // Facebook-style header: it is sticky with a negative top, so the browser scrolls it away 1:1
-  // with the finger until only the mode switcher is left pinned, and scrolls it back near the top.
-  // No JS animation or layout change, so nothing springs.
+  // Facebook-style header: the logo and search rows are ordinary content that scrolls away 1:1
+  // with the finger, and the mode switcher below them is sticky, so the browser pins it.
+  // No JS animation or measured offsets, so nothing springs.
   const headerRef = useRef<HTMLElement>(null)
-  const modeSwitcherRef = useRef<HTMLDivElement>(null)
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
-  const [headerHideDistance, setHeaderHideDistance] = useState(0)
+  // Scroll (px) at which the top rows are fully gone and the switcher is pinned.
   const headerHideDistanceRef = useRef(0)
   const tabScrollTopsRef = useRef(savedTabScrollTops)
 
   useEffect(() => {
     const header = headerRef.current
-    const switcher = modeSwitcherRef.current
-    if (!header || !switcher) return
+    if (!header) return
     const measure = () => {
-      // The header's top padding (status-bar inset) stays on screen when it hides.
-      const distance = Math.max(0, switcher.offsetTop - PINNED_SWITCHER_GAP - parseFloat(getComputedStyle(header).paddingTop))
-      headerHideDistanceRef.current = distance
-      setHeaderHideDistance(distance)
+      // The switcher pins below the status-bar inset, so the inset part of the header never scrolls away.
+      headerHideDistanceRef.current = Math.max(0, header.offsetHeight - parseFloat(getComputedStyle(header).paddingTop))
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -1118,10 +1112,11 @@ setAppsByGig(map)
 
   return (
     <PullToRefresh onRefresh={refreshFeeds} className="flex flex-col">
+      {/* Covers the status-bar area once the header has scrolled under it. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-40 mx-auto h-[env(safe-area-inset-top)] max-w-md bg-background" />
       <header
         ref={headerRef}
-        style={{ top: -headerHideDistance }}
-        className="sticky z-30 flex flex-col gap-2 bg-background px-4 pt-[env(safe-area-inset-top)]"
+        className="flex flex-col gap-2 bg-background px-4 pt-[env(safe-area-inset-top)] pb-2"
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2">
           <Link
@@ -1289,9 +1284,9 @@ setAppsByGig(map)
             />
           </div>}
         </div>
-        <div
-          ref={modeSwitcherRef}
-          className="-mx-4 grid border-b border-border px-4"
+      </header>
+      <div
+          className="sticky top-[env(safe-area-inset-top)] z-30 grid border-b border-border bg-background px-4"
           style={{ gridTemplateColumns: `repeat(${exploreTabs.length}, minmax(0, 1fr))` }}
         >
           {exploreTabs.map(({ id, label, Icon }) => {
@@ -1335,7 +1330,6 @@ setAppsByGig(map)
               </button>
             )
           })}
-        </div>
         {showUpdating ? (
           <span
             role="status"
@@ -1345,7 +1339,7 @@ setAppsByGig(map)
             <span className="sr-only">Updating…</span>
           </span>
         ) : null}
-      </header>
+        </div>
       {/* Category pills scroll with the feed; only the switcher above stays pinned. */}
       <div className="border-b border-border/80 px-4 pt-2 pb-2">
         <div className="min-w-0">
