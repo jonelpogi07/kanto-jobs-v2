@@ -243,6 +243,7 @@ export function PropertyDetailPage() {
       ) : null}
 
       <PhotoLightbox
+        immersive
         items={(lightbox?.photos ?? []).map<LightboxItem>((src, i) => ({ src, name: `${lightbox?.name} photo ${i + 1}`, isImage: true }))}
         index={lightbox?.index ?? null}
         onClose={() => setLightbox(null)}

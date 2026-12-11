@@ -160,6 +160,7 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
         )}
       </div>
       <PhotoLightbox
+        immersive
         items={room.photos.map<LightboxItem>((src, i) => ({ src, name: `${room.name} photo ${i + 1}`, isImage: true }))}
         index={lightboxIndex}
         onClose={() => setLightboxIndex(null)}

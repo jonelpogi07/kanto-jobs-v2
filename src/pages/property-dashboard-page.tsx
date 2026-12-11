@@ -262,6 +262,7 @@ function PhotoField({ label, photos, onChange }: { label: string; photos: string
         {uploading ? 'Uploading…' : 'Add photos'}
       </Button>
       <PhotoLightbox
+        immersive
         items={photos.map<LightboxItem>((src, i) => ({ src, name: `${label} ${i + 1}`, isImage: true }))}
         index={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
