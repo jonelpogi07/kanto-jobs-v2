@@ -34,7 +34,7 @@ export type ApplicationStatus = 'INVITED' | 'PENDING' | 'SCREENING' | 'OFFERED' 
 
 export type ReportStatus = 'PENDING' | 'APPEALED' | 'REFUNDED' | 'RESOLVED' | 'REJECTED'
 
-export type ReportType = 'GIG_REPORT' | 'CHAT_REPORT'
+export type ReportType = 'GIG_REPORT' | 'CHAT_REPORT' | 'USER_REPORT' | 'LISTING_REPORT'
 
 export type AppealStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
@@ -107,6 +107,10 @@ export interface ReportDTO {
   targetUserId: number
   jobId: number
   applicationId: number | null
+  type?: ReportType
+  /** USER_REPORT / LISTING_REPORT only. */
+  targetKind?: 'GIG' | 'MERCHANT' | 'SERVICE' | 'PROPERTY' | null
+  targetId?: number | null
   reason: string
   note?: string
   status: ReportStatus
@@ -174,6 +178,8 @@ export interface UserDTO extends UserSummaryDTO {
   /** Home pin — only populated on /users/me; never on public user DTOs. */
   homeLat?: number | null
   homeLng?: number | null
+  /** Legal version the user accepted; compared with LEGAL_VERSION by the terms gate. */
+  acceptedTermsVersion?: string | null
 }
 
 /** Only returned by the API once an application has been SCREENING or ACCEPTED. */
@@ -700,6 +706,19 @@ export interface RegisterRequest {
   barangay?: string
   city?: string
   phoneNumber?: string
+  /** Must equal LEGAL_VERSION; the backend rejects a missing or stale value with 400. */
+  acceptedTermsVersion?: string
+}
+
+/** POST /reports/target — a user profile or listing report. */
+export interface CreateTargetReportRequest {
+  type?: 'USER_REPORT' | 'LISTING_REPORT'
+  targetUserId?: number
+  /** GIG, MERCHANT, SERVICE or PROPERTY. Listing reports only. */
+  targetKind?: 'GIG' | 'MERCHANT' | 'SERVICE' | 'PROPERTY'
+  targetId?: number
+  reason: string
+  note?: string
 }
 
 export interface ForgotPasswordRequest {
@@ -1156,6 +1175,8 @@ export interface AdminReportDTO {
   jobTitle: string | null
   applicationId: number | null
   type?: ReportType | null
+  targetKind?: 'GIG' | 'MERCHANT' | 'SERVICE' | 'PROPERTY' | null
+  targetId?: number | null
   chatThreadId?: number | null
   chatSnapshot?: string | null
   reason: string
@@ -1175,8 +1196,10 @@ export interface AdminReportDTO {
 }
 
 export interface ResolveReportRequest {
-  action: 'REFUND' | 'REJECT' | 'RESOLVE'
+  action: 'REFUND' | 'REJECT' | 'RESOLVE' | 'DISMISS'
   note?: string
+  /** User/listing reports: also suspend the reported user. */
+  disableTarget?: boolean
 }
 
 export interface CreateChatReportRequest {
@@ -1345,6 +1368,8 @@ export interface UpdateScreeningUnlockCostRequest {
 export interface AdminReportSearchParams {
   q?: string
   status?: ReportStatus
+  /** TARGET = user and listing reports only (the Reports tab). */
+  scope?: 'TARGET'
   /** Inclusive local start and exclusive local end date-time bounds. */
   startDate?: string
   endDate?: string

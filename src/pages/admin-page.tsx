@@ -5,6 +5,7 @@ import { AdminOverviewTab } from '@/components/admin/AdminOverviewTab'
 import { AdminCatalogPartnersTab } from '@/components/admin/AdminCatalogPartnersTab'
 import { AdminApplicationsTab } from '@/components/admin/AdminApplicationsTab'
 import { AdminDisputesTab } from '@/components/admin/AdminDisputesTab'
+import { AdminReportsTab } from '@/components/admin/AdminReportsTab'
 import { AdminGigsTab, type AdminGigsFilterState } from '@/components/admin/AdminGigsTab'
 import { AdminUsersTab, type AdminUsersFilterState } from '@/components/admin/AdminUsersTab'
 import { AdminTopUpsTab } from '@/components/admin/AdminTopUpsTab'
@@ -86,6 +87,9 @@ export function AdminPage() {
               <TabsTrigger value="disputes" className={ADMIN_TAB_TRIGGER}>
                 Disputes
               </TabsTrigger>
+              <TabsTrigger value="reports" className={ADMIN_TAB_TRIGGER}>
+                Reports
+              </TabsTrigger>
               <TabsTrigger value="gigs" className={ADMIN_TAB_TRIGGER}>
                 Gigs
               </TabsTrigger>
@@ -133,6 +137,9 @@ export function AdminPage() {
         </TabsContent>
         <TabsContent value="disputes">
           <AdminDisputesTab status={disputesStatus} onStatusChange={setDisputesStatus} />
+        </TabsContent>
+        <TabsContent value="reports">
+          <AdminReportsTab />
         </TabsContent>
         <TabsContent value="gigs">
           <AdminGigsTab filters={gigsFilters} onFiltersChange={setGigsFilters} />

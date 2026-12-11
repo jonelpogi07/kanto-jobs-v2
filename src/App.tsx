@@ -23,6 +23,11 @@ import { ServiceDashboardPage } from '@/pages/service-dashboard-page'
 import { TricycleDriverPage } from '@/pages/tricycle-driver-page'
 import { TodaDashboardPage } from '@/pages/toda-dashboard-page'
 import { NotFound } from '@/pages/not-found-page'
+import { TermsPage } from '@/pages/terms-page'
+import { PrivacyPage } from '@/pages/privacy-page'
+import { GuidelinesPage } from '@/pages/guidelines-page'
+import { RefundsPage } from '@/pages/refunds-page'
+import { HelpPage } from '@/pages/help-page'
 import { usePreventZoom } from '@/hooks/use-prevent-zoom'
 
 const router = createBrowserRouter([
@@ -114,6 +119,12 @@ const router = createBrowserRouter([
           </NonAdminOnly>
         ),
       },
+      // Public legal pages: readable while logged out, so they are not wrapped in RequireAuth.
+      { path: '/terms', element: <TermsPage /> },
+      { path: '/privacy', element: <PrivacyPage /> },
+      { path: '/guidelines', element: <GuidelinesPage /> },
+      { path: '/refunds', element: <RefundsPage /> },
+      { path: '/help', element: <HelpPage /> },
       { path: '/jobs/:id', element: <JobDetailsPage /> },
       { path: '/jobs/:id/edit', element: <NonAdminOnly><EditJobPage /></NonAdminOnly> },
       { path: '/my-gigs', element: <MyGigsRedirect /> },

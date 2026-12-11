@@ -38,6 +38,7 @@ import type {
   NotificationDTO,
   CatalogSearchParams,
   CreateGigcoinTopupRequest,
+  CreateTargetReportRequest,
   CreateGigsterBookingRequest,
   MerchantOrderDTO,
   AdminMerchantOrderQueue,
@@ -65,6 +66,7 @@ import type {
   TopupStatus,
   UpdateAdminCatalogModerationRequest,
   UserDTO,
+  UserSummaryDTO,
   SystemSettingsDTO,
   UpdateSystemSettingsRequest,
   UpdateCompletionDeductionRequest,
@@ -164,6 +166,7 @@ function mapRegisterRequest(req: RegisterRequest): {
   barangay?: string
   city?: string
   phone?: string
+  acceptedTermsVersion?: string
 } {
   return {
     email: req.email,
@@ -173,6 +176,7 @@ function mapRegisterRequest(req: RegisterRequest): {
     barangay: req.barangay,
     city: req.city,
     phone: req.phoneNumber,
+    acceptedTermsVersion: req.acceptedTermsVersion,
   }
 }
 
@@ -198,6 +202,23 @@ const springBootApi: KantoApi = {
     updateGigsterService: (id: number, req: GigsterServiceRequest) =>
       data(http.put<GigsterServiceDTO>(`/users/me/gigster-services/${id}`, req)),
     removeGigsterService: (id: number) => data(http.delete<void>(`/users/me/gigster-services/${id}`)),
+    acceptTerms: (version: string) =>
+      data(http.post<UserDTO>('/users/me/accept-terms', { version })).then(mapUserDTO),
+    exportMyData: () =>
+      http
+        .get<Blob>('/users/me/export', { responseType: 'blob' })
+        .then((response) => response.data),
+    deleteAccount: (password: string, forfeitGigCoins = false) =>
+      data(http.delete<void>('/users/me', { data: { password, forfeitGigCoins } })),
+  },
+  reports: {
+    createTarget: (req: CreateTargetReportRequest) =>
+      data(http.post<ReportDTO>('/reports/target', req)),
+  },
+  blocks: {
+    list: () => data(http.get<UserSummaryDTO[]>('/blocks')),
+    block: (userId: number) => data(http.post<void>(`/blocks/${userId}`)),
+    unblock: (userId: number) => data(http.delete<void>(`/blocks/${userId}`)),
   },
   jobs: {
     // Repeat list params (timing=A&timing=B) so Spring binds them as lists.

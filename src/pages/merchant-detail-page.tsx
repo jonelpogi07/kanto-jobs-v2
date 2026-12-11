@@ -11,6 +11,7 @@ import { MERCHANT_CATEGORY_LABELS } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useGoBack } from '@/hooks/use-go-back'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
+import { ReportListingButton } from '@/components/listing-report-button'
 
 export function MerchantDetailPage() {
   const { id } = useParams()
@@ -110,6 +111,7 @@ export function MerchantDetailPage() {
               )}
             </>
           )}
+          <ReportListingButton kind="MERCHANT" targetId={merchant.id} title={merchant.name} />
         </div>
       </main>
       {merchant.isOpen && merchant.lat != null && selectedCount > 0 ? (

@@ -37,6 +37,8 @@ import type {
   PushSubscriptionRequest,
   CreateApplicationRequest,
   CreateChatReportRequest,
+  CreateTargetReportRequest,
+  UserSummaryDTO,
   CreateGigcoinTopupRequest,
   CreateJobPostRequest,
   CreateGigsterBookingRequest,
@@ -129,6 +131,24 @@ export interface KantoApi {
     updateGigsterService(id: number, req: GigsterServiceRequest): Promise<GigsterServiceDTO>
     /** DELETE /users/me/gigster-services/{id} */
     removeGigsterService(id: number): Promise<void>
+    /** POST /users/me/accept-terms — records consent to the current legal version. */
+    acceptTerms(version: string): Promise<UserDTO>
+    /** GET /users/me/export — the account data as a JSON file. */
+    exportMyData(): Promise<Blob>
+    /** DELETE /users/me — anonymizes and disables the account. */
+    deleteAccount(password: string, forfeitGigCoins?: boolean): Promise<void>
+  }
+  reports: {
+    /** POST /reports/target — report a user profile or a listing. */
+    createTarget(req: CreateTargetReportRequest): Promise<ReportDTO>
+  }
+  blocks: {
+    /** GET /blocks */
+    list(): Promise<UserSummaryDTO[]>
+    /** POST /blocks/{userId} */
+    block(userId: number): Promise<void>
+    /** DELETE /blocks/{userId} */
+    unblock(userId: number): Promise<void>
   }
   jobs: {
     /** GET /jobs?q=&category=&barangay=&city=&minPay=&page=&size=&sort= */

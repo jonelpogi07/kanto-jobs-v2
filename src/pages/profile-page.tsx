@@ -49,6 +49,9 @@ import type { UserDTO } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
 import { hasPushSubscription, isPushSupported, lastPushError, subscribeToPush, unsubscribeFromPush } from '@/lib/push'
+import { BlockedUsersList } from '@/components/blocked-users-list'
+import { DeleteAccountDialog } from '@/components/delete-account-dialog'
+import { LegalLinks } from '@/components/legal/legal-page'
 
 
 export function ProfilePage() {
@@ -73,6 +76,8 @@ function ProfileContent() {
   const { accent, setAccent, presets } = useAccent()
   const [editing, setEditing] = useState(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -95,6 +100,25 @@ function ProfileContent() {
       setUploading(false)
     }
     e.target.value = ''
+  }
+
+  async function onDownloadData() {
+    setDownloading(true)
+    try {
+      const blob = await api.users.exportMyData()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'my-data.json'
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      toast.error('Could not download your data', {
+        description: err instanceof Error ? err.message : 'Please try again.',
+      })
+    } finally {
+      setDownloading(false)
+    }
   }
 
   const address = formatLocation(user.barangay, user.city)
@@ -240,6 +264,32 @@ function ProfileContent() {
 
       <AppPwaUtilitiesSection />
 
+      {user.role !== 'ADMIN' ? (
+        <section aria-labelledby="account-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+          <h2 id="account-heading" className="text-sm font-bold">
+            Account
+          </h2>
+          <Button variant="outline" className="h-10 w-full justify-start" onClick={onDownloadData} disabled={downloading}>
+            <Download aria-hidden="true" />
+            Download my data
+          </Button>
+          <Button
+            variant="ghost"
+            className="h-10 w-full justify-start bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <ShieldAlert aria-hidden="true" />
+            Delete account
+          </Button>
+          <div className="flex flex-col gap-2 border-t border-border pt-3">
+            <h3 className="text-xs font-semibold text-muted-foreground">Blocked users</h3>
+            <BlockedUsersList />
+          </div>
+        </section>
+      ) : null}
+
+      <LegalLinks className="self-center" />
+
       <Button
         variant="ghost"
         className="h-11 w-full justify-center bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -252,6 +302,7 @@ function ProfileContent() {
       {editing ? (
         <EditProfileDialog user={user} open={editing} onOpenChange={setEditing} />
       ) : null}
+      <DeleteAccountDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
       <ConfirmDialog
         open={confirmLogout}
         onOpenChange={setConfirmLogout}

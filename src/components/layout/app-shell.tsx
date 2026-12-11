@@ -13,6 +13,7 @@ import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { VoiceToGigSheet, isSpeechRecognitionSupported } from '@/components/explore/voice-to-gig-sheet'
 import { PostJobModalContent } from '@/pages/post-job-page'
 import { HomeLocationSheet } from '@/components/home-location-sheet'
+import { TermsGate } from '@/components/terms-gate'
 
 interface NavItem {
   to: string
@@ -61,6 +62,7 @@ function AppShellInner() {
           <Outlet />
         </main>
         <InstallPwaPrompt />
+        <TermsGate />
         {!isSubPage && <BottomNav />}
         <PostJobModal />
         <VoiceToGigModal />

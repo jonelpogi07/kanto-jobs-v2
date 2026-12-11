@@ -13,6 +13,7 @@ import { useGoBack } from '@/hooks/use-go-back'
 import { manilaDateKey } from '@/lib/date-time'
 import { formatPeso, PROPERTY_TYPE_LABELS } from '@/lib/format'
 import type { RoomTypeDTO } from '@/types'
+import { ReportListingButton } from '@/components/listing-report-button'
 
 export function PropertyDetailPage() {
   const { id } = useParams()
@@ -153,6 +154,7 @@ export function PropertyDetailPage() {
               })}
             </ul>
           )}
+          <ReportListingButton kind="PROPERTY" targetId={property.id} title={property.name} />
         </div>
       </main>
 

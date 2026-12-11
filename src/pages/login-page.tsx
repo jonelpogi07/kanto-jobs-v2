@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { LOCATIONS } from '@/lib/locations'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { LegalLinks } from '@/components/legal/legal-page'
+import { LEGAL_VERSION } from '@/lib/legal'
 
 type Mode = 'login' | 'register'
 
@@ -33,6 +35,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [submitting, setSubmitting] = useState<'form' | null>(null)
+  const [acceptedLegal, setAcceptedLegal] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   function sanitizePhoneNumber(value: string): string {
@@ -68,6 +71,11 @@ export function LoginPage() {
     e.preventDefault()
     setError(null)
     if (mode === 'register') {
+      if (!acceptedLegal) {
+        setError('Please agree to the Terms and Privacy Policy to create an account.')
+        setSubmitting(null)
+        return
+      }
       if (!/^(09\d{9}|\+639\d{9})$/.test(phoneNumber)) {
         setError('Invalid phone number. Use 09XXXXXXXXX or +639XXXXXXXXX.')
         setSubmitting(null)
@@ -84,7 +92,16 @@ export function LoginPage() {
     void finish(
       mode === 'login'
         ? api.auth.login({ email, password })
-        : api.auth.register({ email, password, firstName, lastName, phoneNumber, barangay: regBarangay, city: regCity }),
+        : api.auth.register({
+            email,
+            password,
+            firstName,
+            lastName,
+            phoneNumber,
+            barangay: regBarangay,
+            city: regCity,
+            acceptedTermsVersion: LEGAL_VERSION,
+          }),
     )
   }
 
@@ -260,18 +277,41 @@ export function LoginPage() {
             ) : null}
           </div>
         ) : null}
+        {mode === 'register' ? (
+          <label className="flex items-start gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={acceptedLegal}
+              onChange={(e) => setAcceptedLegal(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-[var(--accent-primary)]"
+              required
+            />
+            <span>
+              I agree to the{' '}
+              <Link to="/terms" className="font-semibold text-foreground underline">Terms</Link> and{' '}
+              <Link to="/privacy" className="font-semibold text-foreground underline">Privacy Policy</Link>, and I
+              have read the{' '}
+              <Link to="/guidelines" className="font-semibold text-foreground underline">Guidelines</Link>.
+            </span>
+          </label>
+        ) : null}
         {error ? (
           <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
             {error}
           </p>
         ) : null}
 
-        <Button type="submit" className="h-12 text-base font-bold" disabled={submitting !== null}>
+        <Button
+          type="submit"
+          className="h-12 text-base font-bold"
+          disabled={submitting !== null || (mode === 'register' && !acceptedLegal)}
+        >
           {submitting === 'form' ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {mode === 'login' ? 'Log in' : 'Create account'}
         </Button>
       </form>
 
+      <LegalLinks className="mt-6 self-center" />
     </div>
   )
 }

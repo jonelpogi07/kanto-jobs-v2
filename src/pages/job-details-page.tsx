@@ -23,6 +23,7 @@ import { ApplicationStatusBadge, JobStatusBadge, NegotiableBadge, PaymentPill, U
 import { ContactBar } from '@/components/contact-bar'
 import { APPLY_TO_GIG_TUTORIAL_STEPS, FeatureTutorialModal, hasSeenTutorial } from '@/components/feature-tutorial-modal'
 import { PitchSheet } from '@/components/pitch-sheet'
+import { ReportListingButton } from '@/components/listing-report-button'
 import { RatingInline } from '@/components/rating'
 import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
@@ -433,6 +434,7 @@ export function JobDetailsPage() {
             onOpenRating={() => setRatingOpen(true)}
           />
         </div>
+        {!isOwner && !isAdmin ? <ReportListingButton kind="GIG" targetId={job.id} title={job.title} /> : null}
       </article>
 
       <PitchSheet job={job} open={pitchOpen && !isAdmin} onOpenChange={setPitchOpen} />

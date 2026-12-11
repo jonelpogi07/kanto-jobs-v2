@@ -11,6 +11,10 @@ import { cn, initials } from '@/lib/utils'
 import type { JobCategory, NearbyGigsterDTO } from '@/types'
 import { CATEGORY_LABELS, RATE_TYPE_VIEW_LABELS, WEEKDAYS } from '@/lib/format'
 import { plural } from '@/lib/plural'
+import { toast } from 'sonner'
+import { api } from '@/services/api'
+import { useSWRConfig } from 'swr'
+import { ReportTargetSheet } from '@/components/report-target-sheet'
 
 export function GigsterDetailSheet({
   gigster,
@@ -24,6 +28,9 @@ export function GigsterDetailSheet({
 }) {
   const [selected, setSelected] = useState<number[]>([])
   const [booking, setBooking] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const { mutate } = useSWRConfig()
+  const [blocking, setBlocking] = useState(false)
   const services = (gigster.services ?? []).filter((service) => service.isActive)
   const chosen = services.find((service) => selected.includes(service.id))
   const metaPills = [
@@ -116,8 +123,43 @@ export function GigsterDetailSheet({
               Log in to Invite
             </Link>
           )}
+          {onInvite ? (
+            <div className="flex gap-2">
+              <Button variant="ghost" className="h-9 flex-1 text-xs" onClick={() => setReporting(true)}>
+                Report user
+              </Button>
+              <Button
+                variant="ghost"
+                className="h-9 flex-1 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={blocking}
+                onClick={async () => {
+                  setBlocking(true)
+                  try {
+                    await api.blocks.block(gigster.id)
+                    toast.success(`You blocked ${gigster.fullName}`)
+                    // Refetch the gigster lists so the blocked person disappears now, not on the next visit.
+                    void mutate((key) => Array.isArray(key) && key[0] === '/jobs/search-nearby-gigsters')
+                    onClose()
+                  } catch (e) {
+                    toast.error('Could not block this user', {
+                      description: e instanceof Error ? e.message : undefined,
+                    })
+                  } finally {
+                    setBlocking(false)
+                  }
+                }}
+              >
+                Block user
+              </Button>
+            </div>
+          ) : null}
         </div>
       </BottomSheetModal>
+      <ReportTargetSheet
+        open={reporting}
+        onClose={() => setReporting(false)}
+        target={{ type: 'USER_REPORT', targetUserId: gigster.id, title: gigster.fullName }}
+      />
       {chosen ? (
         <BookGigsterModal
           open={booking}

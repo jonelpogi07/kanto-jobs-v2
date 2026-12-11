@@ -12,6 +12,7 @@ import { SERVICE_CATEGORY_LABELS } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useGoBack } from '@/hooks/use-go-back'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
+import { ReportListingButton } from '@/components/listing-report-button'
 
 export function ServiceDetailPage() {
   const { id } = useParams()
@@ -94,6 +95,7 @@ export function ServiceDetailPage() {
               )}
             </>
           )}
+          <ReportListingButton kind="SERVICE" targetId={provider.id} title={provider.name} />
         </div>
       </main>
       {provider.isAvailable ? (
