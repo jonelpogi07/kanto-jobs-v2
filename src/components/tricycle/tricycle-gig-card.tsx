@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { CarFront, CircleAlert, Package, Radio, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
 import { DispatchCountdown } from '@/components/tricycle/dispatch-countdown'
 import { TRICYCLE_MODE_LABELS, formatPeso, timeAgo } from '@/lib/format'
-import { cleanTricycleTitle, pinHeadline, pinPlace, pinSubLabel, tripDistanceLabel } from '@/lib/tricycle-place'
+import { cleanTricycleTitle, pinHeadline, pinSubline, tripDistanceLabel } from '@/lib/tricycle-place'
 import { cn } from '@/lib/utils'
 import type { JobPostDTO, TricycleMode } from '@/types'
 
@@ -90,7 +90,7 @@ export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'cli
               <span className="z-10 size-[11px] shrink-0 rounded-full border-2 border-[var(--accent-ink)] bg-card" aria-hidden="true" />
               <span className="min-w-0">
                 <span className="block truncate">{pinHeadline(job.pickup, 'pickup')}</span>
-                {pinPlace(job.pickup) ? <span className="block truncate text-[11px]">{pinSubLabel(job.pickup, 'pickup')}</span> : null}
+                {pinSubline(job.pickup) ? <span className="block truncate text-[11px]">{pinSubline(job.pickup)}</span> : null}
               </span>
             </li>
           ) : null}
@@ -99,7 +99,7 @@ export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'cli
               <span className="z-10 size-[11px] shrink-0 rounded-full bg-success-ink" aria-hidden="true" />
               <span className="min-w-0">
                 <span className="block truncate">{pinHeadline(job.dropoff, 'dropoff')}</span>
-                {pinPlace(job.dropoff) ? <span className="block truncate text-[11px]">{pinSubLabel(job.dropoff, 'dropoff')}</span> : null}
+                {pinSubline(job.dropoff) ? <span className="block truncate text-[11px]">{pinSubline(job.dropoff)}</span> : null}
               </span>
             </li>
           ) : null}

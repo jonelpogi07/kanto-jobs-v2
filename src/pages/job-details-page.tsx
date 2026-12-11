@@ -29,7 +29,7 @@ import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useMyJobReview, useMerchantOrder } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
-import { cleanTricycleTitle, pinHeadline, pinPlace, pinSubLabel, tripDistanceLabel } from '@/lib/tricycle-place'
+import { cleanTricycleTitle, pinHeadline, pinSubline, tripDistanceLabel } from '@/lib/tricycle-place'
 import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, TRICYCLE_MODE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
 import { RouteMap } from '@/components/tricycle/route-map'
 import { cn } from '@/lib/utils'
@@ -247,21 +247,21 @@ export function JobDetailsPage() {
             {job.pickup && job.dropoff ? <RouteMap pickup={job.pickup} dropoff={job.dropoff} /> : null}
             {job.pickup ? (
               <p className="flex items-start gap-2 text-sm">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />
+                <span className="mt-1 size-[11px] shrink-0 rounded-full border-2 border-[var(--accent-ink)] bg-card" aria-hidden="true" />
                 <span>
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Pickup</span>
                   {pinHeadline(job.pickup, 'pickup')}
-                  {pinPlace(job.pickup) ? <span className="block text-xs text-muted-foreground">{pinSubLabel(job.pickup, 'pickup')}</span> : null}
+                  {pinSubline(job.pickup) ? <span className="block text-xs text-muted-foreground">{pinSubline(job.pickup)}</span> : null}
                 </span>
               </p>
             ) : null}
             {job.dropoff ? (
               <p className="flex items-start gap-2 text-sm">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-success-ink" aria-hidden="true" />
+                <span className="mt-1 size-[11px] shrink-0 rounded-full bg-success-ink" aria-hidden="true" />
                 <span>
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Drop-off</span>
                   {pinHeadline(job.dropoff, 'dropoff')}
-                  {pinPlace(job.dropoff) ? <span className="block text-xs text-muted-foreground">{pinSubLabel(job.dropoff, 'dropoff')}</span> : null}
+                  {pinSubline(job.dropoff) ? <span className="block text-xs text-muted-foreground">{pinSubline(job.dropoff)}</span> : null}
                 </span>
               </p>
             ) : null}

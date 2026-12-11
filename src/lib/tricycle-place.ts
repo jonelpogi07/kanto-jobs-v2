@@ -3,19 +3,27 @@ import { kmBetween } from './geo.ts'
 
 type Side = 'pickup' | 'dropoff'
 
-/** "Brgy. Banaba", or null when the pin has no barangay (old bookings). */
+/** "Banaba, Bamban", or null when the pin has no barangay (old bookings). */
 export function pinPlace(pin: Pin): string | null {
   const barangay = pin.barangay?.trim()
-  return barangay ? `Brgy. ${barangay}` : null
+  if (!barangay) return null
+  const city = pin.city?.trim()
+  return city ? `${barangay}, ${city}` : barangay
 }
 
-/** The landmark the client typed, else a plain name for the pin. */
-export function pinSubLabel(pin: Pin, side: Side): string {
-  return pin.label?.trim() || (side === 'pickup' ? 'Pickup pin' : 'Drop-off pin')
+/** The landmark the client typed, or null. */
+export function pinLandmark(pin: Pin): string | null {
+  return pin.label?.trim() || null
 }
 
+/** Place, else landmark (old bookings), else a plain name for the pin. */
 export function pinHeadline(pin: Pin, side: Side): string {
-  return pinPlace(pin) ?? pinSubLabel(pin, side)
+  return pinPlace(pin) ?? pinLandmark(pin) ?? (side === 'pickup' ? 'Pickup pin' : 'Drop-off pin')
+}
+
+/** The landmark under the place; null when the headline already shows it. */
+export function pinSubline(pin: Pin): string | null {
+  return pinPlace(pin) ? pinLandmark(pin) : null
 }
 
 /** "about 2.3 km" (straight line); never "0.0 km" for a short trip. */

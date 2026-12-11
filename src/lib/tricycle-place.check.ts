@@ -1,15 +1,20 @@
 // Self-check for tricycle-place.ts. Run: node src/lib/tricycle-place.check.ts
 import assert from 'node:assert/strict'
-import { cleanTricycleTitle, pinHeadline, pinPlace, pinSubLabel, tripDistanceLabel } from './tricycle-place.ts'
+import { cleanTricycleTitle, pinHeadline, pinLandmark, pinPlace, pinSubline, tripDistanceLabel } from './tricycle-place.ts'
 import { kmBetween } from './geo.ts'
 
-assert.equal(pinPlace({ lat: 0, lng: 0, barangay: 'Banaba', city: 'Bamban' }), 'Brgy. Banaba')
+const full = { lat: 0, lng: 0, barangay: 'Culubasa', city: 'Bamban', label: ' Tapat ng dalidagum ' }
+assert.equal(pinPlace(full), 'Culubasa, Bamban')
+assert.equal(pinPlace({ lat: 0, lng: 0, barangay: 'Banaba' }), 'Banaba')
 assert.equal(pinPlace({ lat: 0, lng: 0 }), null)
-assert.equal(pinSubLabel({ lat: 0, lng: 0, label: '  ' }, 'dropoff'), 'Drop-off pin')
-assert.equal(pinSubLabel({ lat: 0, lng: 0 }, 'pickup'), 'Pickup pin')
-assert.equal(pinSubLabel({ lat: 0, lng: 0, label: 'Banaba Elementary School' }, 'dropoff'), 'Banaba Elementary School')
-assert.equal(pinHeadline({ lat: 0, lng: 0, barangay: 'Banaba' }, 'dropoff'), 'Brgy. Banaba')
+assert.equal(pinLandmark(full), 'Tapat ng dalidagum')
+assert.equal(pinLandmark({ lat: 0, lng: 0, label: '  ' }), null)
+assert.equal(pinHeadline(full, 'pickup'), 'Culubasa, Bamban')
 assert.equal(pinHeadline({ lat: 0, lng: 0, label: 'Plaza' }, 'pickup'), 'Plaza')
+assert.equal(pinHeadline({ lat: 0, lng: 0 }, 'dropoff'), 'Drop-off pin')
+assert.equal(pinSubline(full), 'Tapat ng dalidagum')
+assert.equal(pinSubline({ lat: 0, lng: 0, label: 'Plaza' }), null)
+assert.equal(pinSubline({ lat: 0, lng: 0, barangay: 'Banaba', city: 'Bamban' }), null)
 
 const a = { lat: 15.2745, lng: 120.5211 }
 const b = { lat: 15.295, lng: 120.53 }
