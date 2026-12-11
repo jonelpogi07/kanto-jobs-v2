@@ -21,7 +21,7 @@ export function MerchantOrderPage() {
   const { id } = useParams()
   const orderId = Number(id)
   const navigate = useNavigate()
-  const goBack = useGoBack('/my-gigs')
+  const goBack = useGoBack('/explore?tab=merchant&pill=mine')
   const { user } = useAuth()
   const { data: order, isLoading, error, mutate } = useMerchantOrder(orderId)
   const refreshAll = useRefreshAll()
@@ -76,7 +76,7 @@ export function MerchantOrderPage() {
         {header}
         <div className="p-6 text-center">
           <p className="font-semibold">Order not found</p>
-          <Button className="mt-3" onClick={() => navigate('/my-gigs')}>Back to My Gigs</Button>
+          <Button className="mt-3" onClick={() => navigate('/explore?tab=merchant&pill=mine')}>Back to my orders</Button>
         </div>
       </div>
     )

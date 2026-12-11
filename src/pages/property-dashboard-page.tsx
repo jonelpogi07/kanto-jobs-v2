@@ -104,7 +104,7 @@ export function PropertyDashboardPage() {
   )
 }
 
-/** Compact read-only list of the owner's confirmed / checked-in stays; actions live in My Gigs > Stays. */
+/** Compact read-only list of the owner's confirmed / checked-in stays; actions live in Explore > Properties > Bookings at my properties. */
 function UpcomingBookings() {
   const { data } = useMyStays({ role: 'owner' })
   const stays = (data ?? [])
@@ -114,7 +114,7 @@ function UpcomingBookings() {
     <section aria-label="Upcoming bookings" className="space-y-2">
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{`Upcoming bookings (${stays.length})`}</h2>
-        <Link to="/my-gigs?tab=stays" className="text-xs font-semibold text-[var(--accent-ink)] underline">Manage stays</Link>
+        <Link to="/explore?tab=properties&pill=incoming" className="text-xs font-semibold text-[var(--accent-ink)] underline">Manage stays</Link>
       </div>
       {stays.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-4 text-center text-sm text-muted-foreground">No upcoming bookings.</p>

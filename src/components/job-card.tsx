@@ -80,7 +80,7 @@ export function JobCard({ job }: { job: JobPostDTO }) {
               onClick={(event) => {
                 event.preventDefault()
                 event.stopPropagation()
-                navigate(`/my-gigs?tab=posted&gig=${job.id}`)
+                navigate(`/explore?tab=gigs&pill=mine&gig=${job.id}`)
               }}
               className="-my-1.5 inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-ink)] outline-none transition-colors hover:bg-[var(--accent-soft)] focus-visible:ring-3 focus-visible:ring-ring/50"
             >

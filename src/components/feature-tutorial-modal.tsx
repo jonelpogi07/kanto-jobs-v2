@@ -393,15 +393,15 @@ export const APPLY_TO_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
     ),
   },
   {
-    title: 'Track your application in My Gigs',
-    description: 'Open My Gigs → Applied by Me to check your Pending status. You can cancel your application if needed. Messaging unlocks once the client screens you, and contact numbers once you both accept.',
+    title: 'Track your application in Explore',
+    description: 'Open Explore → Gigs → Applied by me to check your Pending status. You can cancel your application if needed. Messaging unlocks once the client screens you, and contact numbers once you both accept.',
     icon: Briefcase,
     visual: (
       <div className="space-y-2 rounded-2xl border border-border bg-muted/50 p-4">
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5">
           <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Briefcase className="size-4 text-[var(--accent-ink)]" aria-hidden="true" />
-            Applied by Me
+            Applied by me
           </span>
           <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-[var(--accent-ink)]">Pending</span>
         </div>

@@ -9,7 +9,7 @@ import { LoginPage } from '@/pages/login-page'
 import { MerchantDetailPage } from '@/pages/merchant-detail-page'
 import { MerchantDashboardPage } from '@/pages/merchant-dashboard-page'
 import { MessagesPage } from '@/pages/messages-page'
-import { MyGigsPage } from '@/pages/my-gigs-page'
+import { MyGigsRedirect } from '@/pages/my-gigs-redirect'
 import { EditJobPage } from '@/pages/edit-job-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { MerchantOrderPage } from '@/pages/merchant-order-page'
@@ -115,14 +115,7 @@ const router = createBrowserRouter([
       },
       { path: '/jobs/:id', element: <JobDetailsPage /> },
       { path: '/jobs/:id/edit', element: <NonAdminOnly><EditJobPage /></NonAdminOnly> },
-      {
-        path: '/my-gigs',
-        element: (
-          <NonAdminOnly>
-            <MyGigsPage />
-          </NonAdminOnly>
-        ),
-      },
+      { path: '/my-gigs', element: <MyGigsRedirect /> },
       { path: '/messages', element: <NonAdminOnly><MessagesPage /></NonAdminOnly> },
       { path: '/messages/:threadId', element: <NonAdminOnly><ChatPage /></NonAdminOnly> },
       { path: '/profile', element: <ProfilePage /> },

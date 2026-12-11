@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { countOffersAwaitingMe } from '@/lib/explore-pills'
 import { useEffect, useRef } from 'react'
-import { Briefcase, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
+import { Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
 import { useChatThreads, useMyApplications } from '@/hooks/use-api'
 import { canChat, isStayThread } from '@/lib/application-access'
@@ -23,7 +24,6 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/explore', label: 'Explore', icon: Compass },
-  { to: '/my-gigs', label: 'My Gigs', icon: Briefcase },
   { to: '/post-job', label: 'Post Gig', icon: Plus, isCenter: true },
   { to: '/messages', label: 'Inbox', icon: MessageCircle },
   { to: '/profile', label: 'Profile', icon: UserRound },
@@ -179,9 +179,8 @@ function BottomNav() {
     )
     .reduce((total, thread) => total + thread.unreadCount, 0)
   // Counteroffers waiting on me as an applicant; the list is already polled live.
-  const offersAwaitingMe = (myApplications?.content ?? [])
-    .filter((a) => a.offerStatus === 'PENDING_APPLICANT' && a.job?.status === 'OPEN').length
-  const badges: Record<string, number> = { '/messages': unread, '/my-gigs': offersAwaitingMe }
+  const offersAwaitingMe = countOffersAwaitingMe(myApplications?.content ?? [])
+  const badges: Record<string, number> = { '/messages': unread, '/explore': offersAwaitingMe }
 
   if (isAdmin) {
     return (
