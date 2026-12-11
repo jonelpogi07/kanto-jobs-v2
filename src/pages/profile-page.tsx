@@ -48,6 +48,7 @@ import { uploadProfileImage } from '@/lib/upload'
 import type { UserDTO } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
+import { hasPushSubscription, isPushSupported, lastPushError, subscribeToPush, unsubscribeFromPush } from '@/lib/push'
 
 
 export function ProfilePage() {
@@ -621,7 +622,7 @@ function AppAppearanceSection({
   return (
     <section aria-labelledby="appearance-heading" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <h2 id="appearance-heading" className="text-sm font-bold">
-        App Appearance
+        System Settings
       </h2>
       <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-4">
@@ -645,10 +646,71 @@ function AppAppearanceSection({
         <div className="border-t border-border pt-3">
           <AccentColorSection accent={accent} setAccent={setAccent} presets={presets} />
         </div>
+        <div className="border-t border-border pt-3">
+          <PushNotificationSetting />
+        </div>
       </div>
     </section>
   )
 }
+/** Phone (web push) notifications for this device: on subscribes, off removes this device's subscription. */
+function PushNotificationSetting() {
+  const supported = isPushSupported()
+  const [on, setOn] = useState(false)
+  const [busy, setBusy] = useState(supported)
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    if (!supported) return
+    let active = true
+    void hasPushSubscription().then((subscribed) => {
+      if (!active) return
+      setOn(subscribed)
+      setBusy(false)
+    })
+    return () => {
+      active = false
+    }
+  }, [supported])
+
+  async function toggle(next: boolean) {
+    setBusy(true)
+    setNote('')
+    if (next) {
+      const result = await subscribeToPush()
+      setOn(result === 'subscribed')
+      if (result === 'denied') setNote('Notifications are blocked. Allow them in your browser or phone settings.')
+      else if (result === 'unavailable') setNote(`Couldn't turn them on. ${lastPushError}`)
+    } else {
+      await unsubscribeFromPush()
+      setOn(false)
+    }
+    setBusy(false)
+  }
+
+  const description = !supported
+    ? 'Not available in this browser. On iPhone, add Kanto-Jobs to your Home Screen and open it from there.'
+    : 'Alerts for applications, offers, orders and messages, even when the app is closed. Applies to this device.'
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p id="push-notifications-label" className="text-sm font-medium">Phone notifications</p>
+          <p className="text-xs text-muted-foreground">{description}</p>
+        </div>
+        <ToggleSwitch
+          checked={on}
+          onChange={(next) => void toggle(next)}
+          disabled={!supported || busy}
+          aria-labelledby="push-notifications-label"
+        />
+      </div>
+      <p role="status" className="text-xs font-medium empty:hidden">{note}</p>
+    </div>
+  )
+}
+
 function HomeLocationSection() {
   const { user } = useAuth()
   const { mutate } = useSWRConfig()
