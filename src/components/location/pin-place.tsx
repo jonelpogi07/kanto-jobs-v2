@@ -40,7 +40,7 @@ export function PinSearch({ onPick }: { onPick: (pin: Pin) => void }) {
   }
 
   return (
-    <form className="relative" onSubmit={(e) => { e.preventDefault(); setQ(text.trim()) }}>
+    <div className="relative">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       <Input
         value={text}
@@ -49,6 +49,13 @@ export function PinSearch({ onPick }: { onPick: (pin: Pin) => void }) {
         aria-label="Search a place"
         className="pl-9"
         enterKeyHint="search"
+        // Not a <form>: this box sits inside booking forms, and Enter must search, not submit them.
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          e.preventDefault()
+          e.stopPropagation()
+          setQ(text.trim())
+        }}
       />
       {q.length >= 3 ? (
         <ul className="absolute inset-x-0 top-full z-[1100] mt-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-card shadow-float">
@@ -75,7 +82,7 @@ export function PinSearch({ onPick }: { onPick: (pin: Pin) => void }) {
           )}
         </ul>
       ) : null}
-    </form>
+    </div>
   )
 }
 
