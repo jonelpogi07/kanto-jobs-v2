@@ -20,12 +20,31 @@ export async function subscribeToPush(): Promise<'subscribed' | 'denied' | 'unav
     if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return 'denied'
     const reg = await navigator.serviceWorker.ready
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) })
-    const { endpoint, keys } = sub.toJSON()
-    if (!endpoint || !keys?.p256dh || !keys.auth) return 'unavailable'
-    await api.push.subscribe({ endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } })
-    return 'subscribed'
+    return (await saveSubscription(sub)) ? 'subscribed' : 'unavailable'
   } catch {
     return 'unavailable'
+  }
+}
+
+async function saveSubscription(sub: PushSubscription): Promise<boolean> {
+  const { endpoint, keys } = sub.toJSON()
+  if (!endpoint || !keys?.p256dh || !keys.auth) return false
+  await api.push.subscribe({ endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } })
+  return true
+}
+
+/**
+ * On session start: re-registers this browser's existing subscription to whoever is signed in now (the server
+ * moves an existing endpoint to the caller). Never prompts, never creates a subscription, never throws.
+ */
+export async function resyncPushSubscription(): Promise<void> {
+  try {
+    if (!isPushSupported() || Notification.permission !== 'granted') return
+    // getRegistration(), not .ready: .ready never resolves when no SW is registered (e.g. dev server)
+    const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()
+    if (sub) await saveSubscription(sub)
+  } catch {
+    // best effort
   }
 }
 

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
-import { unsubscribeFromPush } from '@/lib/push'
+import { resyncPushSubscription, unsubscribeFromPush } from '@/lib/push'
 import { isPublicFeedKey } from '@/lib/swr-cache'
 import { api } from '@/services/api'
 import { AUTH_CHANGED_EVENT, tokenStorage } from '@/services/token'
@@ -54,20 +54,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [mutate, cache])
 
   const signOut = useCallback(() => {
+    // Only an explicit sign-out drops this device's push subscription (a 401/expiry keeps it). Capture the
+    // token first so the server DELETE runs as the departing user.
+    const departingToken = tokenStorage.get()
     tokenStorage.clear()
     clearPrivateCache()
+    void unsubscribeFromPush(departingToken)
   }, [clearPrivateCache])
 
-  // Drop user data on sign-out, session expiry or an account switch (token change), including this
-  // device's push subscription so the previous user's notifications don't reach the next one.
+  // Drop user data on sign-out, session expiry or an account switch (token change).
   const previousToken = useRef(token)
   useEffect(() => {
-    if (previousToken.current && previousToken.current !== token) {
-      clearPrivateCache()
-      void unsubscribeFromPush(previousToken.current)
-    }
+    if (previousToken.current && previousToken.current !== token) clearPrivateCache()
     previousToken.current = token
   }, [token, clearPrivateCache])
+
+  // A session started: point this browser's existing push subscription (if any) at the signed-in user.
+  const userId = token ? user?.id : undefined
+  useEffect(() => {
+    if (userId != null) void resyncPushSubscription()
+  }, [token, userId])
 
   const value = useMemo<AuthContextValue>(
     () => ({
