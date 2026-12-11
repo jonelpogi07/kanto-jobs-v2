@@ -12,6 +12,7 @@ import {
   useLocate,
 } from '@/components/tricycle/location-pin-picker'
 import { Button } from '@/components/ui/button'
+import { PinPlaceCard, PinSearch } from '@/components/location/pin-place'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { Pin } from '@/types'
@@ -89,6 +90,7 @@ export function RoutePinPicker({
           ))}
         </div>
       )}
+      <PinSearch onPick={setValue} />
       <div className="kanto-map isolate relative overflow-hidden rounded-2xl border border-border bg-secondary shadow-card" style={{ height }}>
         <MapContainer
           center={[centre.lat, centre.lng]}
@@ -103,6 +105,7 @@ export function RoutePinPicker({
           <RecenterOnValue value={value} />
         </MapContainer>
       </div>
+      <PinPlaceCard value={value} />
       <div className="flex items-center justify-between gap-2">
         <Button type="button" variant="outline" size="sm" onClick={locate} disabled={locating}>
           {locating ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Crosshair aria-hidden="true" />}

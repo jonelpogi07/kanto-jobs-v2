@@ -7,6 +7,7 @@ import { Crosshair, Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
+import { PinPlaceCard, PinSearch } from '@/components/location/pin-place'
 import type { Pin } from '@/types'
 
 /** Bamban, Tarlac — the app's home area, used until a pin exists. */
@@ -104,6 +105,7 @@ export function LocationPinPicker({
     <div className="flex flex-col gap-2">
       {label ? <Label>{label}</Label> : null}
       {/* isolate keeps Leaflet's z-indexed panes under dropdowns/popovers */}
+      <PinSearch onPick={onChange} />
       <div className="kanto-map isolate relative overflow-hidden rounded-2xl border border-border bg-secondary shadow-card" style={{ height }}>
         <MapContainer
           center={[centre.lat, centre.lng]}
@@ -129,6 +131,7 @@ export function LocationPinPicker({
           <RecenterOnValue value={value} />
         </MapContainer>
       </div>
+      <PinPlaceCard value={value} />
       <div className="flex items-center justify-between gap-2">
         <Button type="button" variant="outline" size="sm" onClick={useCurrentLocation} disabled={locating}>
           {locating ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Crosshair aria-hidden="true" />}
