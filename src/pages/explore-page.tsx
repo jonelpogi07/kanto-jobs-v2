@@ -1040,33 +1040,62 @@ setAppsByGig(map)
     if (!scroller) return
     let settleTimer = 0
     let touching = false
+    // Only the user's own scrolling (finger, wheel, or the momentum after it) moves a tab's saved place.
+    // A list that shrinks while it reloads or remounts makes the browser pull the scroll up; that must not stick.
+    let dragged = false
+    const markUserScroll = (ms: number) => {
+      userScrollUntilRef.current = Date.now() + ms
+      pendingRestoreRef.current = null
+    }
     // Like Facebook, a half-hidden header settles fully open or fully hidden once scrolling stops.
     const settle = () => {
       const y = scroller.scrollTop
       const distance = headerHideDistanceRef.current
-      if (touching || y <= 0 || y >= distance) return
+      if (touching || pendingRestoreRef.current !== null || y <= 0 || y >= distance) return
       scroller.scrollTo({ top: y < distance / 2 ? 0 : distance, behavior: 'smooth' })
     }
     const onScroll = () => {
-      tabScrollTopsRef.current[activeTabRef.current] = scroller.scrollTop
+      if ((touching && dragged) || Date.now() < userScrollUntilRef.current) tabScrollTopsRef.current[activeTabRef.current] = scroller.scrollTop
       clearTimeout(settleTimer)
       settleTimer = window.setTimeout(settle, 120)
     }
     const onTouchStart = () => {
       touching = true
+      dragged = false
       clearTimeout(settleTimer)
+    }
+    const onTouchMove = () => {
+      if (!dragged) markUserScroll(0)
+      dragged = true
     }
     const onTouchEnd = () => {
       touching = false
+      // Momentum keeps scrolling after a drag; a plain tap (like on a tab) scrolls nothing.
+      userScrollUntilRef.current = dragged ? Date.now() + 2500 : 0
       clearTimeout(settleTimer)
       settleTimer = window.setTimeout(settle, 120)
     }
+    const onWheel = () => markUserScroll(600)
+    // A tab switched to before its list was tall enough reaches its saved place once the list grows.
+    const content = headerRef.current?.parentElement
+    const growObserver = new ResizeObserver(() => {
+      const target = pendingRestoreRef.current
+      if (target === null) return
+      scroller.scrollTop = target
+      if (scroller.scrollTop >= target - 1) pendingRestoreRef.current = null
+    })
+    if (content) growObserver.observe(content)
     scroller.addEventListener('scroll', onScroll, { passive: true })
     scroller.addEventListener('touchstart', onTouchStart, { passive: true })
     scroller.addEventListener('touchend', onTouchEnd, { passive: true })
     scroller.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    scroller.addEventListener('wheel', onWheel, { passive: true })
+    scroller.addEventListener('touchmove', onTouchMove, { passive: true })
     return () => {
       clearTimeout(settleTimer)
+      growObserver.disconnect()
+      scroller.removeEventListener('wheel', onWheel)
+      scroller.removeEventListener('touchmove', onTouchMove)
       scroller.removeEventListener('scroll', onScroll)
       scroller.removeEventListener('touchstart', onTouchStart)
       scroller.removeEventListener('touchend', onTouchEnd)
@@ -1074,20 +1103,21 @@ setAppsByGig(map)
     }
   }, [])
 
+  // Each tab returns to where it was left; a hidden header stays hidden on the next tab.
   const isFirstTabRenderRef = useRef(true)
+  const pendingRestoreRef = useRef<number | null>(null)
+  const userScrollUntilRef = useRef(0)
   useLayoutEffect(() => {
     const scroller = headerRef.current?.closest('main')
     if (!scroller) return
+    // A swipe that switched tabs is not scrolling in the new tab.
+    userScrollUntilRef.current = 0
     const saved = tabScrollTopsRef.current[tab] ?? 0
-    if (isFirstTabRenderRef.current) {
-      isFirstTabRenderRef.current = false
-      scroller.scrollTop = saved
-      return
-    }
-    // The header looks the same on every tab: hidden stays hidden (keeping the tab's place),
-    // shown stays shown (the tab opens at its top).
-    const hidden = scroller.scrollTop >= headerHideDistanceRef.current
-    scroller.scrollTop = hidden ? Math.max(saved, headerHideDistanceRef.current) : 0
+    const hidden = !isFirstTabRenderRef.current && scroller.scrollTop >= headerHideDistanceRef.current
+    isFirstTabRenderRef.current = false
+    const target = hidden ? Math.max(saved, headerHideDistanceRef.current) : saved
+    scroller.scrollTop = target
+    pendingRestoreRef.current = scroller.scrollTop < target - 1 ? target : null
   }, [tab])
 
   // Background refresh of cached feeds only (never during the first paint).
