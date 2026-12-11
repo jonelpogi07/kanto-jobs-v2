@@ -1,43 +1,55 @@
-// Free place data: Photon (OpenStreetMap search) and Mapillary street-level photos.
-// Photon is a shared public service: callers must debounce.
-const PHOTON = 'https://photon.komoot.io'
+// Free place data: Nominatim (OpenStreetMap) and Mapillary street-level photos.
+// Nominatim forbids search-as-you-type and asks for at most ~1 request/second: search only on submit.
+const NOMINATIM = 'https://nominatim.openstreetmap.org'
 const MAPILLARY_TOKEN = import.meta.env.VITE_MAPILLARY_TOKEN as string | undefined
-// Biases search to Tarlac so "San Vicente" finds the local one first.
-const BIAS = { lat: 15.274, lng: 120.566 }
+// Biases search to Tarlac (soft: results elsewhere in the Philippines still appear).
+const VIEWBOX = '120.2,15.7,121.0,15.0'
 
 export interface Place {
   name: string
-  /** Street, barangay and city, e.g. "MacArthur Hwy, San Vicente, Tarlac City". */
+  /** Street, barangay and city, e.g. "MacArthur Highway, San Roque, Bamban". */
   address: string
   lat: number
   lng: number
 }
 
-interface PhotonFeature {
-  geometry: { coordinates: [number, number] }
-  properties: Record<string, string | undefined>
+interface NominatimResult {
+  lat: string
+  lon: string
+  name?: string
+  display_name: string
+  address?: Record<string, string | undefined>
 }
 
-function toPlace(f: PhotonFeature): Place {
-  const p = f.properties
-  const street = [p.housenumber, p.street].filter(Boolean).join(' ')
-  const area = p.district ?? p.locality
-  const address = [street, area, p.city ?? p.county, p.state].filter((x, i, a) => x && a.indexOf(x) === i).join(', ')
-  // Roads and areas are their own name; an unnamed building falls back to its street.
-  return { name: p.name ?? street ?? area ?? 'Dropped pin', address, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }
+function toPlace(r: NominatimResult): Place {
+  const a = r.address ?? {}
+  const street = [a.house_number, a.road].filter(Boolean).join(' ')
+  const barangay = a.suburb ?? a.quarter ?? a.neighbourhood ?? a.village ?? a.hamlet
+  const city = a.city ?? a.town ?? a.municipality
+  const address = [street, barangay, city, a.state].filter((x, i, arr) => x && arr.indexOf(x) === i).join(', ')
+  return {
+    name: r.name || street || barangay || r.display_name.split(',')[0],
+    address: address || r.display_name,
+    lat: Number(r.lat),
+    lng: Number(r.lon),
+  }
 }
 
-async function photon(path: string, signal: AbortSignal): Promise<Place[]> {
-  const res = await fetch(`${PHOTON}${path}`, { signal })
-  if (!res.ok) throw new Error(`photon ${res.status}`)
-  return ((await res.json()) as { features: PhotonFeature[] }).features.map(toPlace)
+async function get<T>(path: string, signal: AbortSignal): Promise<T> {
+  const res = await fetch(`${NOMINATIM}${path}`, { signal, headers: { 'Accept-Language': 'en' } })
+  if (!res.ok) throw new Error(`nominatim ${res.status}`)
+  return (await res.json()) as T
 }
 
-export const searchPlaces = (q: string, signal: AbortSignal) =>
-  photon(`/api/?q=${encodeURIComponent(q)}&lat=${BIAS.lat}&lon=${BIAS.lng}&limit=6&lang=en`, signal)
+export const searchPlaces = async (q: string, signal: AbortSignal) =>
+  (await get<NominatimResult[]>(
+    `/search?q=${encodeURIComponent(q)}&format=jsonv2&addressdetails=1&limit=6&countrycodes=ph&viewbox=${VIEWBOX}`,
+    signal,
+  )).map(toPlace)
 
 export async function describePin(lat: number, lng: number, signal: AbortSignal): Promise<Place | null> {
-  return (await photon(`/reverse?lat=${lat}&lon=${lng}&lang=en`, signal))[0] ?? null
+  const r = await get<NominatimResult & { error?: string }>(`/reverse?lat=${lat}&lon=${lng}&format=jsonv2&addressdetails=1&zoom=18`, signal)
+  return r.error ? null : toPlace(r)
 }
 
 /** Nearest street-level photo within ~40 m, or null (also when no Mapillary token is configured). */

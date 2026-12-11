@@ -29,21 +29,23 @@ function useDebounced<T>(key: string, task: (signal: AbortSignal) => Promise<T>,
 /** Search box over OpenStreetMap: buildings, businesses, roads and barangays. Picking a result moves the pin there. */
 export function PinSearch({ onPick }: { onPick: (pin: Pin) => void }) {
   const [text, setText] = useState('')
-  const q = text.trim()
+  // Nominatim forbids search-as-you-type, so only a submitted query is searched.
+  const [q, setQ] = useState('')
   const { data, loading, failed } = useDebounced<Place[]>(q, (s) => searchPlaces(q, s), q.length >= 3)
 
   const pick = (p: Place) => {
     onPick({ lat: p.lat, lng: p.lng, label: p.name.slice(0, 255) })
     setText('')
+    setQ('')
   }
 
   return (
-    <div className="relative">
+    <form className="relative" onSubmit={(e) => { e.preventDefault(); setQ(text.trim()) }}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       <Input
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Search a place, road or barangay"
+        onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) setQ('') }}
+        placeholder="Search a place, road or barangay, then press Enter"
         aria-label="Search a place"
         className="pl-9"
         enterKeyHint="search"
@@ -73,7 +75,7 @@ export function PinSearch({ onPick }: { onPick: (pin: Pin) => void }) {
           )}
         </ul>
       ) : null}
-    </div>
+    </form>
   )
 }
 
