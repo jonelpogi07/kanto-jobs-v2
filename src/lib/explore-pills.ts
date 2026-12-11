@@ -8,11 +8,11 @@ export type PillTab = Exclude<ExploreTab, 'tricycle'>
 export const PILL_ORDER: readonly ExplorePill[] = ['all', 'mine', 'incoming']
 
 export const PILL_LABELS: Record<PillTab, Record<ExplorePill, string>> = {
-  gigs: { all: 'All gigs', mine: 'Posted by me', incoming: 'Applied by me' },
-  gigsters: { all: 'All gigsters', mine: 'My bookings', incoming: 'Bookings from me' },
-  merchant: { all: 'All stores', mine: 'My orders', incoming: 'Orders to my store' },
-  services: { all: 'All providers', mine: 'My bookings', incoming: 'Bookings for my service' },
-  properties: { all: 'All places', mine: 'My stays', incoming: 'Bookings at my properties' },
+  gigs: { all: 'All gigs', mine: 'Posted', incoming: 'Applied' },
+  gigsters: { all: 'All gigsters', mine: 'My bookings', incoming: 'Requests' },
+  merchant: { all: 'All stores', mine: 'My orders', incoming: 'Store orders' },
+  services: { all: 'All providers', mine: 'My bookings', incoming: 'Requests' },
+  properties: { all: 'All places', mine: 'My stays', incoming: 'Guests' },
 }
 
 export function hasPills(tab: ExploreTab): tab is PillTab {

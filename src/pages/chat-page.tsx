@@ -361,9 +361,9 @@ function ChatConversation() {
         {isLocked && !isSystemThread ? (
           <div className="mb-4 rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
             {thread.applicationStatus === 'INVITED'
-              ? 'Review this invitation in Explore → Gigs → Applied by me to accept or decline it.'
+              ? 'Review this invitation in Explore → Gigs → Applied to accept or decline it.'
               : user && user.id === thread.posterId
-              ? 'Unlock screening for this gig in Explore → Gigs → Posted by me to message applicants. The fee is charged once per gig.'
+              ? 'Unlock screening for this gig in Explore → Gigs → Posted to message applicants. The fee is charged once per gig.'
               : 'Waiting for the client to screen your application to unlock messaging.'}
           </div>
         ) : null}
