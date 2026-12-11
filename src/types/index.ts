@@ -58,6 +58,8 @@ export interface Pin {
   lat: number
   lng: number
   label?: string | null
+  barangay?: string | null
+  city?: string | null
 }
 
 export interface TodaOption {

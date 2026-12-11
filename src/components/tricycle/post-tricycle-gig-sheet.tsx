@@ -4,6 +4,7 @@ import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LocationSelect } from '@/components/ui/location-select'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -39,6 +40,10 @@ export function PostTricycleGigSheet({
 
   const [pickup, setPickup] = useState<Pin | null>(mode === 'PABILI' ? null : homePin)
   const [dropoff, setDropoff] = useState<Pin | null>(mode === 'PABILI' ? homePin : null)
+  // "barangay|city" for each pin, starting at the user's home; the server needs both.
+  const homePlace = user?.barangay && user?.city ? `${user.barangay}|${user.city}` : ''
+  const [pickupPlace, setPickupPlace] = useState(homePlace)
+  const [dropoffPlace, setDropoffPlace] = useState(homePlace)
   const [anyStore, setAnyStore] = useState(false)
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
@@ -50,6 +55,7 @@ export function PostTricycleGigSheet({
   const [error, setError] = useState<string | null>(null)
 
   const effectivePickup = anyStore ? dropoff : pickup
+  const effectivePickupPlace = anyStore ? dropoffPlace : pickupPlace
   // The home side of the trip: the pasakay pickup, or where a pabili is brought.
   const homeSidePin = mode === 'PASAKAY' ? pickup : dropoff
   // The server saves the home pin with the ride, so only the choice is sent.
@@ -70,6 +76,10 @@ export function PostTricycleGigSheet({
       setError('Drop both pins on the map so the driver knows where to go.')
       return
     }
+    if (!effectivePickupPlace || !dropoffPlace) {
+      setError('Choose the barangay for the pickup and the drop-off.')
+      return
+    }
     if (mode === 'PASAKAY' && distanceMeters(effectivePickup, dropoff) < 50) {
       setError('Pickup and drop-off are less than 50 m apart — move the drop-off pin.')
       return
@@ -87,10 +97,8 @@ export function PostTricycleGigSheet({
       await api.tricycle.createGig({
         mode,
         description: description.trim(),
-        pickup: { lat: effectivePickup.lat, lng: effectivePickup.lng, label: effectivePickup.label ?? null },
-        dropoff: { lat: dropoff.lat, lng: dropoff.lng, label: dropoff.label ?? null },
-        barangay: user?.barangay,
-        city: user?.city,
+        pickup: { lat: effectivePickup.lat, lng: effectivePickup.lng, label: effectivePickup.label ?? null, ...splitPlace(effectivePickupPlace) },
+        dropoff: { lat: dropoff.lat, lng: dropoff.lng, label: dropoff.label ?? null, ...splitPlace(dropoffPlace) },
         amount: numberAmount,
         isNegotiable,
         timing,
@@ -132,6 +140,22 @@ export function PostTricycleGigSheet({
             pickupLabel={mode === 'PASAKAY' ? 'Pickup' : 'Where to buy'}
             dropoffLabel={mode === 'PASAKAY' ? 'Drop-off' : 'Where to bring it'}
           />
+          <div className="grid gap-3">
+            {anyStore ? null : (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="tricycle-pickup-barangay">
+                  {mode === 'PASAKAY' ? 'Pickup barangay' : 'Where to buy: barangay'}
+                </Label>
+                <LocationSelect id="tricycle-pickup-barangay" value={pickupPlace} onValueChange={setPickupPlace} required ariaLabel="Pickup barangay" />
+              </div>
+            )}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="tricycle-dropoff-barangay">
+                {mode === 'PASAKAY' ? 'Drop-off barangay' : 'Where to bring it: barangay'}
+              </Label>
+              <LocationSelect id="tricycle-dropoff-barangay" value={dropoffPlace} onValueChange={setDropoffPlace} required ariaLabel="Drop-off barangay" />
+            </div>
+          </div>
           {!homePin && homeSidePin ? <SaveHomePinCheckbox checked={saveAsHome} onChange={setSaveAsHome} /> : null}
 
           <div className="flex flex-col gap-1.5">
@@ -237,4 +261,10 @@ export function PostTricycleGigSheet({
       </form>
     </BottomSheetModal>
   )
+}
+
+/** "Banaba|Bamban" (a LocationSelect value) → the pin's barangay and city. */
+function splitPlace(place: string): { barangay: string; city: string } {
+  const [barangay, city] = place.split('|')
+  return { barangay, city }
 }
