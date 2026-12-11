@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, BedDouble, Loader2, MapPin } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { DatePicker } from '@/components/ui/date-picker'
+import { Label } from '@/components/ui/label'
 import { PageHeader } from '@/components/layout/app-shell'
 import { RatingInline } from '@/components/rating'
 import { VerifiedBadge } from '@/components/badges'
@@ -100,16 +102,16 @@ export function PropertyDetailPage() {
           ) : null}
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-xs font-semibold">
-              Check-in
-              <input type="date" value={checkIn} min={today} onChange={(e) => setCheckIn(e.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            </label>
-            <label className="text-xs font-semibold">
-              Check-out
-              <input type="date" value={checkOut} min={checkIn > today ? checkIn : today} onChange={(e) => setCheckOut(e.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-border bg-border/40 px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            </label>
+            <div className="text-xs font-semibold">
+              <Label htmlFor="stay-check-in" className="text-xs font-semibold">Check-in</Label>
+              <DatePicker id="stay-check-in" aria-label="Check-in date" placeholder="Check-in" value={checkIn} min={today}
+                onChange={setCheckIn} className="mt-1 h-10 rounded-xl border-border font-normal" />
+            </div>
+            <div className="text-xs font-semibold">
+              <Label htmlFor="stay-check-out" className="text-xs font-semibold">Check-out</Label>
+              <DatePicker id="stay-check-out" aria-label="Check-out date" placeholder="Check-out" value={checkOut}
+                min={checkIn > today ? checkIn : today} onChange={setCheckOut} className="mt-1 h-10 rounded-xl border-border font-normal" />
+            </div>
             <label className="col-span-2 text-xs font-semibold">
               Guests
               <input type="number" min={1} value={guests}
@@ -131,6 +133,15 @@ export function PropertyDetailPage() {
                 const tooSmall = room.maxGuests < guests
                 return (
                   <li key={room.id} className="rounded-2xl border border-border p-3">
+                    {room.photos.length > 0 ? (
+                      <ul className="mb-3 flex gap-2 overflow-x-auto">
+                        {room.photos.map((photo) => (
+                          <li key={photo} className="h-28 w-40 shrink-0 overflow-hidden rounded-xl bg-secondary">
+                            <img src={photo} alt={`${room.name} photo`} loading="lazy" className="size-full object-cover" />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-extrabold">{room.name}</p>
