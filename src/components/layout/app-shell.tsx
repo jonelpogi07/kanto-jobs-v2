@@ -223,13 +223,9 @@ function BottomNav() {
 
   const centerItem = items.find((item) => item.isCenter)!
   const regularItems = items.filter((item) => !item.isCenter)
-  const orderedItems: NavItem[] = [
-    regularItems[0],
-    regularItems[1],
-    centerItem,
-    regularItems[2],
-    regularItems[3],
-  ]
+  // Column 2 is left empty: it is reserved for notifications, so nothing shifts when that item lands.
+  const orderedItems: NavItem[] = [regularItems[0], centerItem, regularItems[1], regularItems[2]]
+  const NAV_COLUMNS = ['col-start-1', 'col-start-3', 'col-start-4', 'col-start-5']
 
   return (
     <nav
@@ -237,8 +233,8 @@ function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border/80 bg-card/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] overflow-visible sm:absolute"
     >
       <ul className="grid grid-cols-5 items-end">
-        {orderedItems.map(({ to, label, icon: Icon, isCenter }) => (
-          <li key={to} className={isCenter ? 'col-start-3 flex flex-col items-center' : ''}>
+        {orderedItems.map(({ to, label, icon: Icon, isCenter }, index) => (
+          <li key={to} className={cn(NAV_COLUMNS[index], isCenter && 'flex flex-col items-center')}>
             {isCenter ? (
               <button
                 type="button"
