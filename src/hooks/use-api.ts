@@ -1,9 +1,11 @@
 import useSWR, { unstable_serialize, useSWRConfig, type Key, type SWRConfiguration } from 'swr'
 import useSWRInfinite, { unstable_serialize as serializeInfinite } from 'swr/infinite'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth'
+import { hasPushSubscription } from '@/lib/push'
 import { isPublicFeedKey } from '@/lib/swr-cache'
 import { api } from '@/services/api'
+import { AUTH_CHANGED_EVENT } from '@/services/token'
 import type {
   CatalogSearchParams,
   JobPostDTO,
@@ -19,6 +21,10 @@ import type {
 } from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
+
+/** Open-chat poll: pushes already trigger an instant refetch, so polling is only the safety net. */
+const CHAT_POLL_MS = 3_000
+const CHAT_POLL_WITH_PUSH_MS = 10_000
 
 /** Background polling cadence for live gig/application views. Never runs while hidden. */
 const LIVE_REFRESH_INTERVAL = 25_000
@@ -423,6 +429,14 @@ export function useChatMessages(threadId: number | null) {
   const { mutate, cache } = useSWRConfig()
   const key = threadId ? ['/chat/threads/:id/messages', threadId] : null
 
+  const [pushOn, setPushOn] = useState(false)
+  useEffect(() => {
+    const check = () => void hasPushSubscription().then(setPushOn)
+    check()
+    window.addEventListener(AUTH_CHANGED_EVENT, check)
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, check)
+  }, [])
+
   useEffect(() => {
     if (!threadId) return
     const handler = (e: Event) => {
@@ -454,7 +468,7 @@ export function useChatMessages(threadId: number | null) {
       return [...cached, ...fresh]
     },
     {
-      refreshInterval: () => (document.hidden ? 0 : 3_000),
+      refreshInterval: () => (document.hidden ? 0 : pushOn ? CHAT_POLL_WITH_PUSH_MS : CHAT_POLL_MS),
       revalidateOnFocus: true,
     },
   )
