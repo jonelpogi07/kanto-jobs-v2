@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { CarFront, CircleAlert, Package, Radio, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
 import { DispatchCountdown } from '@/components/tricycle/dispatch-countdown'
 import { TRICYCLE_MODE_LABELS, formatPeso, timeAgo } from '@/lib/format'
+import { cleanTricycleTitle, pinHeadline, pinPlace, pinSubLabel, tripDistanceLabel } from '@/lib/tricycle-place'
 import { cn } from '@/lib/utils'
 import type { JobPostDTO, TricycleMode } from '@/types'
 
@@ -73,7 +74,7 @@ export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'cli
 
       <div className="flex items-start justify-between gap-3">
         <h3 className="line-clamp-2 min-w-0 text-pretty text-base leading-snug font-bold break-words [overflow-wrap:anywhere]">
-          {job.title}
+          {cleanTricycleTitle(job.title)}
         </h3>
         <p className="shrink-0 text-xl leading-tight font-extrabold tabular-nums text-success-ink">{formatPeso(job.amount)}</p>
       </div>
@@ -87,13 +88,25 @@ export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'cli
           {job.pickup ? (
             <li className="relative flex items-center gap-3">
               <span className="z-10 size-[11px] shrink-0 rounded-full border-2 border-[var(--accent-ink)] bg-card" aria-hidden="true" />
-              <span className="truncate">{job.pickup.label || 'Pickup pin'}</span>
+              <span className="min-w-0">
+                <span className="block truncate">{pinHeadline(job.pickup, 'pickup')}</span>
+                {pinPlace(job.pickup) ? <span className="block truncate text-[11px]">{pinSubLabel(job.pickup, 'pickup')}</span> : null}
+              </span>
             </li>
           ) : null}
           {job.dropoff ? (
             <li className="relative flex items-center gap-3">
               <span className="z-10 size-[11px] shrink-0 rounded-full bg-success-ink" aria-hidden="true" />
-              <span className="truncate">{job.dropoff.label || 'Drop-off pin'}</span>
+              <span className="min-w-0">
+                <span className="block truncate">{pinHeadline(job.dropoff, 'dropoff')}</span>
+                {pinPlace(job.dropoff) ? <span className="block truncate text-[11px]">{pinSubLabel(job.dropoff, 'dropoff')}</span> : null}
+              </span>
+            </li>
+          ) : null}
+          {job.pickup && job.dropoff ? (
+            <li className="flex items-center gap-3 pl-0.5 font-semibold text-foreground/80">
+              <span aria-hidden="true">↔</span>
+              {tripDistanceLabel(job.pickup, job.dropoff)}
             </li>
           ) : null}
         </ol>

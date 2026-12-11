@@ -29,6 +29,7 @@ import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useMyJobReview, useMerchantOrder } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
+import { cleanTricycleTitle, pinHeadline, pinPlace, pinSubLabel, tripDistanceLabel } from '@/lib/tricycle-place'
 import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, TRICYCLE_MODE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
 import { RouteMap } from '@/components/tricycle/route-map'
 import { cn } from '@/lib/utils'
@@ -180,7 +181,7 @@ export function JobDetailsPage() {
             {job.status !== 'OPEN' ? <JobStatusBadge status={job.status} /> : null}
             <span className="text-xs text-muted-foreground">{`Posted ${timeAgo(job.createdAt)}`}</span>
           </div>
-          <h1 className="text-balance text-2xl leading-tight font-extrabold">{job.title}</h1>
+          <h1 className="text-balance text-2xl leading-tight font-extrabold">{job.tricycleMode ? cleanTricycleTitle(job.title) : job.title}</h1>
           <div className="flex items-end justify-between gap-3 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
             <div>
               <p className="text-xs font-semibold text-[var(--accent-ink)] dark:text-[var(--accent-ink)]">
@@ -249,7 +250,8 @@ export function JobDetailsPage() {
                 <MapPin className="mt-0.5 size-4 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />
                 <span>
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Pickup</span>
-                  {job.pickup.label || `${job.pickup.lat.toFixed(5)}, ${job.pickup.lng.toFixed(5)}`}
+                  {pinHeadline(job.pickup, 'pickup')}
+                  {pinPlace(job.pickup) ? <span className="block text-xs text-muted-foreground">{pinSubLabel(job.pickup, 'pickup')}</span> : null}
                 </span>
               </p>
             ) : null}
@@ -258,9 +260,13 @@ export function JobDetailsPage() {
                 <MapPin className="mt-0.5 size-4 shrink-0 text-success-ink" aria-hidden="true" />
                 <span>
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Drop-off</span>
-                  {job.dropoff.label || `${job.dropoff.lat.toFixed(5)}, ${job.dropoff.lng.toFixed(5)}`}
+                  {pinHeadline(job.dropoff, 'dropoff')}
+                  {pinPlace(job.dropoff) ? <span className="block text-xs text-muted-foreground">{pinSubLabel(job.dropoff, 'dropoff')}</span> : null}
                 </span>
               </p>
+            ) : null}
+            {job.pickup && job.dropoff ? (
+              <p className="text-sm font-semibold">↔ {tripDistanceLabel(job.pickup, job.dropoff)}</p>
             ) : null}
           </section>
         ) : null}
