@@ -224,6 +224,15 @@ export function formatNights(checkIn: string, checkOut: string) {
   return `${nights} ${nights === 1 ? 'night' : 'nights'}`
 }
 
+/** "09:00:00" → "9:00 AM"; null/blank/unparseable → null so callers can pick their own fallback. */
+export function formatTimeOfDay(time: string | null | undefined) {
+  const match = /^(\d{1,2}):(\d{2})/.exec(time ?? '')
+  if (!match) return null
+  const hours = Number(match[1])
+  if (hours > 23) return null
+  return `${hours % 12 || 12}:${match[2]} ${hours < 12 ? 'AM' : 'PM'}`
+}
+
 /** Normalizes PH mobile numbers to +63 E.164 for tel:/sms:/viber: links. */
 export function toE164(phone: string) {
   const digits = phone.replace(/\D/g, '')
