@@ -21,6 +21,7 @@ import { api } from '@/services/api'
 import { manilaDateTimeInputToApi, toManilaDateTimeInput } from '@/lib/date-time'
 import { uploadGigImage } from '@/lib/upload'
 import { useAuth } from '@/lib/auth'
+import { LandmarkInput } from '@/components/location/landmark-input'
 import { VenuePinField } from '@/components/location/venue-pin-field'
 import { venueEditFields } from '@/lib/venue'
 import type { CompensationType, JobCategory, JobPostDTO, JobTiming, PaymentMethod, Pin } from '@/types'
@@ -360,16 +361,7 @@ export function EditJobPage() {
                 ariaLabel="Barangay / City"
               />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="landmark">Landmark (optional)</Label>
-              <Input
-                id="landmark"
-                value={landmark}
-                onChange={(e) => setLandmark(e.target.value)}
-                placeholder="e.g. Tapat ng sari-sari store, green gate"
-                className="h-11 bg-card"
-              />
-            </div>
+            <LandmarkInput id="landmark" label="Landmark" value={landmark} onChange={setLandmark} />
             {job.applicantCount > 0 ? (
               <p className="text-xs text-muted-foreground">The exact place can't change once someone has applied.</p>
             ) : (

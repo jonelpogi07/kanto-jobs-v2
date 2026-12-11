@@ -25,6 +25,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
+import { LandmarkInput } from '@/components/location/landmark-input'
 import { VenuePinField } from '@/components/location/venue-pin-field'
 import { useRefreshAll } from '@/hooks/use-api'
 import { useSaveHomePin } from '@/hooks/use-save-home-pin'
@@ -1171,17 +1172,7 @@ function StepPayLocation({
             ariaLabel="Barangay / City"
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="landmark">Landmark (optional)</Label>
-          <Input
-            id="landmark"
-            value={landmark}
-            onChange={(e) => setLandmark(e.target.value)}
-            placeholder="e.g. Tapat ng sari-sari store, green gate"
-            className="h-11 bg-card"
-            disabled={isFormDisabled}
-          />
-        </div>
+        <LandmarkInput id="landmark" label="Landmark" value={landmark} onChange={setLandmark} disabled={isFormDisabled} />
         <VenuePinField
           kind="gig"
           allowBlank
