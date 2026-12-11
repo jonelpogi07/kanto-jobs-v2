@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAdminProperties, useAdminStays } from '@/hooks/use-admin-api'
@@ -70,10 +71,10 @@ export function AdminStaysTab() {
           </SelectContent>
         </Select>
         <div className="grid grid-cols-2 gap-2">
-          <Input type="date" value={from} max={to || undefined} aria-label="Check-in from" className="h-10"
-            onChange={(event) => { setFrom(event.target.value); setPage(0) }} />
-          <Input type="date" value={to} min={from || undefined} aria-label="Check-in to" className="h-10"
-            onChange={(event) => { setTo(event.target.value); setPage(0) }} />
+          <DatePicker value={from} max={to || undefined} aria-label="Check-in from" placeholder="Check-in from" className="h-10"
+            onChange={(next) => { setFrom(next); setPage(0) }} />
+          <DatePicker value={to} min={from || undefined} aria-label="Check-in to" placeholder="Check-in to" className="h-10"
+            onChange={(next) => { setTo(next); setPage(0) }} />
         </div>
       </div>
 

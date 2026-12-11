@@ -3,6 +3,7 @@ import { Camera, Loader2, MessageCircle, Pencil, Plus, Trash2, X } from 'lucide-
 import { toast } from 'sonner'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LocationSelect } from '@/components/ui/location-select'
@@ -460,8 +461,8 @@ function RoomBlocksSheet({ property, room, onClose }: { property: PropertyDTO; r
         <Button size="sm" variant="ghost" onClick={onClose}>Close</Button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1"><Label htmlFor="block-start">From</Label><Input id="block-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></div>
-        <div className="flex flex-col gap-1"><Label htmlFor="block-end">To (exclusive)</Label><Input id="block-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>
+        <div className="flex flex-col gap-1"><Label htmlFor="block-start">From</Label><DatePicker id="block-start" aria-label="Block from date" value={startDate} onChange={setStartDate} /></div>
+        <div className="flex flex-col gap-1"><Label htmlFor="block-end">To (exclusive)</Label><DatePicker id="block-end" aria-label="Block to date (exclusive)" value={endDate} min={startDate || undefined} onChange={setEndDate} /></div>
         <div className="flex flex-col gap-1"><Label htmlFor="block-units">Units</Label><Input id="block-units" type="number" min={1} value={units} onChange={(e) => setUnits(e.target.value)} /></div>
         <div className="flex flex-col gap-1"><Label htmlFor="block-note">Note</Label><Input id="block-note" value={note} onChange={(e) => setNote(e.target.value)} /></div>
       </div>
