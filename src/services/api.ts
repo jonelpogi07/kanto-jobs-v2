@@ -35,6 +35,7 @@ import type {
   AuthResponse,
   ChatMessageDTO,
   ChatThreadDTO,
+  NotificationDTO,
   CatalogSearchParams,
   CreateGigcoinTopupRequest,
   CreateGigsterBookingRequest,
@@ -96,7 +97,8 @@ export const http = axios.create({
 
 http.interceptors.request.use((config) => {
   const token = tokenStorage.get()
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  // A caller-set Authorization wins (push cleanup after sign-out sends the old user's token).
+  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
@@ -355,6 +357,23 @@ const springBootApi: KantoApi = {
     send: (threadId, req) => data(http.post<ChatMessageDTO>(`/chat/threads/${threadId}/messages`, req)),
     markAsRead: (threadId, lastReadId) => data(http.post<void>(`/chat/threads/${threadId}/read`, { lastReadId })),
     report: (threadId, req) => data(http.post<ReportDTO>(`/chat/threads/${threadId}/report`, req)),
+  },
+  notifications: {
+    list: (page) => data(http.get<Page<NotificationDTO>>('/notifications', { params: { page, size: 20 } })),
+    unreadCount: () => data(http.get<{ count: number }>('/notifications/unread-count')),
+    markRead: (id) => data(http.post<void>(`/notifications/${id}/read`)),
+    markAllRead: () => data(http.post<void>('/notifications/read-all')),
+  },
+  push: {
+    publicKey: () => data(http.get<{ publicKey: string }>('/push/public-key')),
+    subscribe: (sub) => data(http.post<void>('/push/subscribe', sub)),
+    unsubscribe: (endpoint, token) =>
+      data(
+        http.delete<void>('/push/subscribe', {
+          data: { endpoint },
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        }),
+      ),
   },
   admin: {
     overview: () => data(http.get<AdminOverviewDTO>('/admin/overview')),

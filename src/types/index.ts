@@ -44,7 +44,7 @@ export type GigVisibility = 'PUBLIC' | 'DIRECT'
 export type MerchantCategory = 'FOOD' | 'DRINKS' | 'RETAIL' | 'BAKERY' | 'OTHER'
 export type ServiceCategory = 'PLUMBING' | 'AIRCON' | 'ELECTRICAL' | 'CLEANING' | 'CARPENTRY' | 'PAINTING' | 'APPLIANCE_REPAIR' | 'OTHER'
 
-export type ChatMessageType = 'text' | 'system' | 'report' | 'appeal'
+export type ChatMessageType = 'text' | 'system' | 'marker' | 'report' | 'appeal'
 
 // ---------- Tricycle ----------
 
@@ -616,6 +616,8 @@ export interface ChatThreadDTO {
   updatedAt: string
   /** True when the thread carries a cancellation/no-show report or appeal notice. */
   hasReportNotice?: boolean
+  /** False until a human message or price marker exists; the Inbox hides such threads. Undefined counts as true. */
+  hasConversation?: boolean
 }
 
 export interface ChatMessageDTO {
@@ -641,6 +643,23 @@ export interface ReviewDTO {
   rating: number
   comment: string
   createdAt: string
+}
+
+/** GET /notifications row. `type` is APPLICATION, OFFER, GIG, NEARBY_GIG, NEARBY_DELIVERY, SERVICE, STAY, ORDER, WALLET, REPORT or ACCOUNT. */
+export interface NotificationDTO {
+  id: number
+  type: string
+  title: string
+  body: string
+  link: string | null
+  readAt: string | null
+  createdAt: string
+}
+
+/** POST /push/subscribe body (from PushSubscription.toJSON()). */
+export interface PushSubscriptionRequest {
+  endpoint: string
+  keys: { p256dh: string; auth: string }
 }
 
 /** Shape of org.springframework.data.domain.Page<T> serialized by Jackson. */

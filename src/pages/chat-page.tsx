@@ -267,7 +267,9 @@ function ChatConversation() {
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning-ink">
                   <AlertCircle className="size-5" aria-hidden="true" />
                 </span>
-                <p className="min-w-0 flex-1 truncate text-sm font-bold">System Notification</p>
+                <p className="min-w-0 flex-1 truncate text-sm font-bold">
+                  {thread.jobTitle ? `Dispute · ${thread.jobTitle}` : 'Dispute'}
+                </p>
               </>
             ) : (
               <>
@@ -390,7 +392,11 @@ function ChatConversation() {
               return (
                 <li key={message.id}>
                   {showDay ? <DayDivider label={day} /> : null}
-                  {message.type === 'report' ? (
+                  {message.type === 'marker' ? (
+                    <p className="mx-auto w-fit max-w-[85%] rounded-full border border-border bg-secondary/60 px-3 py-1 text-center text-xs text-muted-foreground">
+                      {message.body}
+                    </p>
+                  ) : message.type === 'report' ? (
                     <ReportNotice
                       key={message.id}
                       message={message}

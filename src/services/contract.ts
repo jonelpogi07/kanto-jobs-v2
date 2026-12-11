@@ -33,6 +33,8 @@ import type {
   AuthResponse,
   ChatMessageDTO,
   ChatThreadDTO,
+  NotificationDTO,
+  PushSubscriptionRequest,
   CreateApplicationRequest,
   CreateChatReportRequest,
   CreateGigcoinTopupRequest,
@@ -327,6 +329,24 @@ export interface KantoApi {
     markAsRead(threadId: number, lastReadId: number): Promise<void>
     /** POST /chat/threads/{id}/report */
     report(threadId: number, req: CreateChatReportRequest): Promise<ReportDTO>
+  }
+  notifications: {
+    /** GET /notifications?page=&size=20 — newest first. */
+    list(page: number): Promise<Page<NotificationDTO>>
+    /** GET /notifications/unread-count */
+    unreadCount(): Promise<{ count: number }>
+    /** POST /notifications/{id}/read */
+    markRead(id: number): Promise<void>
+    /** POST /notifications/read-all */
+    markAllRead(): Promise<void>
+  }
+  push: {
+    /** GET /push/public-key — empty string when push is not configured on the server. */
+    publicKey(): Promise<{ publicKey: string }>
+    /** POST /push/subscribe */
+    subscribe(sub: PushSubscriptionRequest): Promise<void>
+    /** DELETE /push/subscribe — `token` overrides the stored one (used right after sign-out clears it). */
+    unsubscribe(endpoint: string, token?: string): Promise<void>
   }
   admin: {
     /** GET /admin/overview */

@@ -42,9 +42,10 @@ function ThreadList() {
 
   const visible = (threads ?? []).filter(
     (t) =>
-      isStayThread(t.id) ||
+      t.hasConversation !== false &&
+      (isStayThread(t.id) ||
       canChat(t.applicationStatus) ||
-      (t.jobStatus === 'CANCELLED' && t.hasReportNotice),
+      (t.jobStatus === 'CANCELLED' && t.hasReportNotice)),
   )
 
   if (isLoading && !threads) {
@@ -64,7 +65,7 @@ function ThreadList() {
         </span>
         <p className="text-[15px] font-semibold">No conversations yet</p>
         <p className="text-sm text-pretty text-muted-foreground">
-          Messaging unlocks once a client screens your pitch.
+          Chats appear here once you start talking or negotiating a price.
         </p>
         <Link to="/explore" className="mt-2 text-sm font-semibold text-[var(--accent-ink)] underline-offset-4 hover:underline">
           Explore gigs
@@ -104,13 +105,13 @@ function ThreadRow({ thread }: { thread: ChatThreadDTO }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <p className={cn('truncate text-sm', unread ? 'font-extrabold' : 'font-bold')}>
-            {isSystem ? 'System Notification' : thread.otherUser.fullName}
+            {isSystem ? (thread.jobTitle ? `Dispute · ${thread.jobTitle}` : 'Dispute') : thread.otherUser.fullName}
           </p>
           <span className="shrink-0 text-[11px] text-muted-foreground">
             {thread.lastMessageAt ? timeAgo(thread.lastMessageAt) : ''}
           </span>
         </div>
-        <p className="truncate text-xs text-muted-foreground">{thread.jobTitle}</p>
+        {isSystem ? null : <p className="truncate text-xs text-muted-foreground">{thread.jobTitle}</p>}
         <div className="mt-1 flex items-center justify-between gap-2">
           <p className={cn('truncate text-sm', unread ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
             {preview}
