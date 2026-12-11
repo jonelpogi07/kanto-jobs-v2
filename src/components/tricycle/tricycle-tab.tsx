@@ -14,6 +14,7 @@ import {
   applyMyGigFilters,
   applyTricycleFilters,
   isActiveTricycleGig,
+  TricycleViewToggle,
   type TricycleFilters,
   type TricycleModeFilter,
 } from '@/components/tricycle/tricycle-filters'
@@ -30,10 +31,12 @@ const DRIVER_STATUS_COPY: Record<TricycleDriverDTO['status'], string> = {
 
 export function TricycleTab({
   view,
+  onViewChange,
   mode,
   filters,
 }: {
   view: 'book' | 'drive'
+  onViewChange: (view: 'book' | 'drive') => void
   mode: TricycleModeFilter
   filters: TricycleFilters
 }) {
@@ -55,6 +58,7 @@ export function TricycleTab({
 
   return (
     <section aria-label="Tricycle" className="flex flex-col gap-4 px-4 pt-4">
+      <TricycleViewToggle view={view} onViewChange={onViewChange} />
       {view === 'book' ? (
         <BookPanel mode={mode} filters={filters} onBook={(next) => setBookingMode(next)} onRefresh={refreshAll} />
       ) : (

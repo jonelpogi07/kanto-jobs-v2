@@ -96,46 +96,47 @@ export function countActiveTricycleFilters(f: TricycleFilters, view: TricycleVie
 }
 
 /**
- * The Tricycle header row: Book | Drive, then the category pills.
+ * The Tricycle header row: just the category pills, with the scroll fade the other tabs use.
  * It sits where other tabs keep their category pills, so the header keeps one
  * height across tabs and swiping between them never shifts the page.
  */
 export function TricycleHeaderRow({
-  view,
-  onViewChange,
   mode,
   onModeChange,
 }: {
-  view: TricycleView
-  onViewChange: (view: TricycleView) => void
   mode: TricycleModeFilter
   onModeChange: (mode: TricycleModeFilter) => void
 }) {
   return (
     // min-h-11 = the pill row's height (h-9 + py-1), so this row matches the other tabs.
-    <div className="flex min-h-11 items-center gap-2">
-      <div role="tablist" aria-label="Book or drive" className="flex shrink-0 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
-        {(['book', 'drive'] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => onViewChange(v)}
-            className={cn(
-              'h-8 rounded-full px-4 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              view === v ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {v === 'book' ? 'Book' : 'Drive'}
-          </button>
-        ))}
-      </div>
-      <div className="relative min-w-0 flex-1">
+    <div className="relative flex min-h-11 items-center">
+      <div className="min-w-0 flex-1">
         <TricycleModePills value={mode} onChange={onModeChange} />
-        {/* Hints that the row scrolls, the same fade the gig category pills use. */}
-        <div className="pointer-events-none absolute inset-y-0 -right-1 w-8 bg-gradient-to-l from-background to-transparent" aria-hidden="true" />
       </div>
+      <div className="pointer-events-none absolute inset-y-0 -right-1 w-8 bg-gradient-to-l from-background to-transparent" aria-hidden="true" />
+    </div>
+  )
+}
+
+/** Book | Drive switch, shown at the top of the Tricycle tab content. */
+export function TricycleViewToggle({ view, onViewChange }: { view: TricycleView; onViewChange: (view: TricycleView) => void }) {
+  return (
+    <div role="tablist" aria-label="Book or drive" className="grid grid-cols-2 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
+      {(['book', 'drive'] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={view === v}
+          onClick={() => onViewChange(v)}
+          className={cn(
+            'h-9 rounded-full px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            view === v ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          {v === 'book' ? 'Book' : 'Drive'}
+        </button>
+      ))}
     </div>
   )
 }

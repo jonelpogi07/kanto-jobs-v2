@@ -51,6 +51,10 @@ import { isPastDue } from '@/lib/gig-time'
 import { getManilaDateTimeParts } from '@/lib/date-time'
 import { usePostJobModal } from '@/context/PostJobModalContext'
 import { PullToRefresh } from '@/components/ui/pull-to-refresh'
+import { ExplorePillToggle } from '@/components/explore/explore-pill-toggle'
+import { ExploreMineView } from '@/components/explore/mine/explore-mine-view'
+import { countOffersAwaitingMe, hasPills, parsePill, type ExplorePill } from '@/lib/explore-pills'
+import { useMyApplications } from '@/hooks/use-api'
 import {
   DEFAULT_PROPERTY_FILTERS,
   PropertyActiveFilters,
@@ -382,16 +386,24 @@ export function ExplorePage() {
     const requested = searchParams.get('tab') as ExploreTab | null
     return requested && EXPLORE_TAB_ORDER.includes(requested) ? requested : lastExploreTab
   })
-  // The tab lives in the URL so history back (and links like /explore?tab=merchant) land on it.
+  const [pill, setPill] = useState<ExplorePill>(() => parsePill(searchParams.get('pill')))
+  const pillTab = hasPills(tab) && user?.role !== 'ADMIN' ? tab : null
+  const mineView = pillTab != null && pill !== 'all'
+  const { data: myApplications } = useMyApplications()
+  const offersAwaitingMe = countOffersAwaitingMe(myApplications?.content ?? [])
+  // The tab and pill live in the URL so history back (and links like /explore?tab=merchant&pill=mine) land on them.
   useEffect(() => {
     lastExploreTab = tab
-    if (searchParams.get('tab') !== tab) {
+    const urlPill = pill === 'all' || !hasPills(tab) ? null : pill
+    if (searchParams.get('tab') !== tab || searchParams.get('pill') !== urlPill) {
       setSearchParams((params) => {
         params.set('tab', tab)
+        if (urlPill) params.set('pill', urlPill)
+        else params.delete('pill')
         return params
       }, { replace: true })
     }
-  }, [tab, searchParams, setSearchParams])
+  }, [tab, pill, searchParams, setSearchParams])
   const activeTabRef = useRef(tab)
   const voiceSearchSourceTabRef = useRef<ExploreTab>(tab)
   const [isVoiceSearching, setIsVoiceSearching] = useState(false)
@@ -406,6 +418,7 @@ export function ExplorePage() {
     if (nextTab !== activeTabRef.current) {
       setTabEnterFrom(EXPLORE_TAB_ORDER.indexOf(nextTab) > EXPLORE_TAB_ORDER.indexOf(activeTabRef.current) ? 'right' : 'left')
     }
+    if (nextTab !== activeTabRef.current) setPill('all')
     activeTabRef.current = nextTab
     if (voiceSearchRecognitionRef.current) voiceSearchSourceTabRef.current = nextTab
     setTab(nextTab)
@@ -1240,7 +1253,7 @@ setAppsByGig(map)
             )}
           </div>
         </div>
-        <div className="flex items-start gap-2">
+        <div className={cn('flex items-start gap-2', mineView && 'hidden')}>
           <div className="min-w-0 flex-1">
             <form
               className="relative min-w-0"
@@ -1431,6 +1444,7 @@ setAppsByGig(map)
           className={cn(
             'grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
             headerHidden ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+            mineView && 'hidden',
           )}
         >
         <div className="min-h-0 min-w-0">
@@ -1510,7 +1524,19 @@ setAppsByGig(map)
           swipeStartRef.current = null
         }}
       >
-      {tab === 'gigs' ? (
+      {pillTab ? (
+        <div className="px-4 pt-4">
+          <ExplorePillToggle
+            tab={pillTab}
+            value={pill}
+            onChange={setPill}
+            badge={pillTab === 'gigs' ? { incoming: offersAwaitingMe } : undefined}
+          />
+        </div>
+      ) : null}
+      {pillTab && pill !== 'all' ? (
+        <ExploreMineView tab={pillTab} pill={pill} />
+      ) : tab === 'gigs' ? (
         <section aria-labelledby="feed-heading" className="flex flex-col gap-3 px-4 pt-5">
           <div className="flex items-center justify-between gap-2">
             <h2 id="feed-heading" className="shrink-0 text-[15px] font-bold whitespace-nowrap tracking-tight">
