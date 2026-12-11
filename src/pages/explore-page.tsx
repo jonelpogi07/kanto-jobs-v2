@@ -1084,10 +1084,21 @@ setAppsByGig(map)
       scroller.scrollTop = saved
       return
     }
-    // The header looks the same on every tab: hidden stays hidden (keeping the tab's place),
-    // shown stays shown (the tab opens at its top).
+    // Every tab keeps its place; a hidden header stays hidden even if this tab was near its top.
     const hidden = scroller.scrollTop >= headerHideDistanceRef.current
-    scroller.scrollTop = hidden ? Math.max(saved, headerHideDistanceRef.current) : 0
+    const target = hidden ? Math.max(saved, headerHideDistanceRef.current) : saved
+    // The last tab's fling/overscroll bounce can still be running and would drag this tab back to
+    // that tab's position; pausing overflow for a frame stops it, then the place is set again.
+    scroller.style.overflowY = 'hidden'
+    scroller.scrollTop = target
+    const frame = requestAnimationFrame(() => {
+      scroller.style.overflowY = ''
+      scroller.scrollTop = target
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      scroller.style.overflowY = ''
+    }
   }, [tab])
 
   // Background refresh of cached feeds only (never during the first paint).
