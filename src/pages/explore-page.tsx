@@ -143,6 +143,8 @@ const HEADER_HIDE_THRESHOLD = 45
 const HEADER_HIDE_MIN_TOP = 120
 /** Breathing room kept above the pinned mode switcher when the header collapses. */
 const PINNED_SWITCHER_GAP = 8
+// Row gap + bottom padding (gap-2, pb-2) dropped while the header is hidden, so no blank band shows under the switcher.
+const HIDDEN_TRIM = 16
 const SWIPE_MIN_DISTANCE = 50
 
 /** True when the touch started inside something that already scrolls sideways (pills, carousels). */
@@ -1071,7 +1073,7 @@ setAppsByGig(map)
     const measure = () => {
       // The header's top padding (status-bar inset) stays on screen when it hides.
       const distance = Math.max(0, switcher.offsetTop - PINNED_SWITCHER_GAP - parseFloat(getComputedStyle(header).paddingTop))
-      headerHideDistanceRef.current = distance
+      headerHideDistanceRef.current = distance + HIDDEN_TRIM
       setHeaderHideDistance(distance)
     }
     measure()
@@ -1244,7 +1246,8 @@ setAppsByGig(map)
             : undefined
         }
         className={cn(
-          'sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background/85 px-4 pb-2 pt-[env(safe-area-inset-top)] backdrop-blur-xl duration-300 ease-out motion-reduce:transition-none',
+          'sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl duration-300 ease-out motion-reduce:transition-none',
+          headerHidden ? 'pb-0' : 'pb-2',
           headerPushesFeedRef.current ? 'transition-[transform,margin-bottom]' : 'transition-transform',
         )}
       >
@@ -1464,7 +1467,7 @@ setAppsByGig(map)
         <div
           className={cn(
             'grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
-            headerHidden ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+            headerHidden ? '-mt-2 pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
           )}
         >
         <div className="min-h-0 min-w-0">
