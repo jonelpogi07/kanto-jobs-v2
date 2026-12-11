@@ -3,7 +3,7 @@ import { countOffersAwaitingMe } from '@/lib/explore-pills'
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, Bell, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
-import { useChatThreads, useMyApplications, useUnreadNotificationCount } from '@/hooks/use-api'
+import { useChatThreads, useMyApplications, usePushRefresh, useUnreadNotificationCount } from '@/hooks/use-api'
 import { canChat, isStayThread } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -102,6 +102,7 @@ function PostJobModal() {
 
 function BottomNav() {
   const { user, isAuthenticated } = useAuth()
+  usePushRefresh()
   const { data: threads } = useChatThreads({ refreshInterval: 30_000 })
   const { data: myApplications } = useMyApplications()
   const { data: unreadNotifications } = useUnreadNotificationCount({ refreshInterval: 30_000 })

@@ -15,14 +15,24 @@ self.addEventListener('push', (event) => {
   const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Kanto-Jobs'
   const body = typeof payload.body === 'string' ? payload.body : 'You have a new notification.'
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: '/icons/icon-192x192.png',
-      badge: '/icons/icon-192x192.png',
-      data: { link: safeLink(payload.link) },
-    }),
+    Promise.all([
+      self.registration.showNotification(title, {
+        body,
+        icon: '/icons/icon-192x192.png',
+        badge: '/icons/icon-192x192.png',
+        data: { link: safeLink(payload.link) },
+      }),
+      notifyClients(payload),
+    ]),
   )
 })
+
+// Tell open tabs something changed so they refetch now instead of waiting for the next poll.
+async function notifyClients(payload) {
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  const message = { type: 'kanto:push', kind: typeof payload.kind === 'string' ? payload.kind : '', link: safeLink(payload.link) }
+  windows.forEach((c) => c.postMessage(message))
+}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()

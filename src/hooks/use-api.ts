@@ -358,6 +358,25 @@ export function useChatThreads(options?: { refreshInterval?: number }) {
   })
 }
 
+/**
+ * The service worker posts `kanto:push` to open tabs when a web push arrives. Refetch now rather than
+ * waiting for the next poll; polling stays as the safety net when pushes are dropped.
+ */
+export function usePushRefresh() {
+  const { mutate } = useSWRConfig()
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type !== 'kanto:push') return
+      if (e.data.kind === 'chat') window.dispatchEvent(new CustomEvent(CHAT_UPDATE_EVENT))
+      void mutate(NOTIFICATIONS_UNREAD_KEY)
+      void mutate(serializeInfinite(notificationsKey))
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [mutate])
+}
+
 export const NOTIFICATIONS_UNREAD_KEY = '/notifications/unread-count'
 const NOTIFICATIONS_PAGE_SIZE = 20 // matches the size api.notifications.list requests
 const notificationsKey = (page: number) => ['/notifications', page]
@@ -408,7 +427,8 @@ export function useChatMessages(threadId: number | null) {
     if (!threadId) return
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail
-      if (detail?.applicationId === threadId) {
+      // Push events carry no thread id; the incremental afterId fetch makes a spare refetch cheap.
+      if (detail?.applicationId == null || detail.applicationId === threadId) {
         void mutate(key)
       }
     }
