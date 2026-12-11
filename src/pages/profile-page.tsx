@@ -656,6 +656,8 @@ function HomeLocationSection() {
     user?.homeLat != null && user?.homeLng != null ? { lat: user.homeLat, lng: user.homeLng } : null,
   )
   const [saving, setSaving] = useState(false)
+  // The pin matches what is stored: show it as saved so the tap visibly did something.
+  const saved = !!pin && user?.homeLat != null && user?.homeLng != null && Math.abs(user.homeLat - pin.lat) < 1e-6 && Math.abs(user.homeLng - pin.lng) < 1e-6
 
   async function save() {
     if (!pin) return
@@ -680,8 +682,8 @@ function HomeLocationSection() {
         Your home location for pabili, pasakay and padeliver. It fills the pickup and the venue by default. Only you can see it.
       </p>
       <LocationPinPicker value={pin} onChange={setPin} height={180} />
-      <Button type="button" variant="outline" disabled={!pin || saving} onClick={() => void save()}>
-        {saving ? 'Saving…' : 'Save home location'}
+      <Button type="button" variant="outline" disabled={!pin || saving || saved} onClick={() => void save()}>
+        {saving ? 'Saving…' : saved ? 'Home location saved ✓' : 'Save home location'}
       </Button>
     </section>
   )
