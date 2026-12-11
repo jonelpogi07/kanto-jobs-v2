@@ -262,6 +262,12 @@
   html {
     -webkit-tap-highlight-color: transparent;
   }
+  /* iOS: no long-press callout/preview on links and images; drag-save off too. */
+  a,
+  img {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }

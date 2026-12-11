@@ -55,6 +55,11 @@ window.addEventListener('beforeinstallprompt', (e: any) => {
 window.addEventListener('appinstalled', () => {
   ;(window as any).__deferredInstallPrompt = null
 })
+// Long-press on links/images opens the browser's link menu (copy link, reading list); keep the app feeling native.
+document.addEventListener('contextmenu', (e) => {
+  if ((e.target as Element | null)?.closest?.('a, img')) e.preventDefault()
+})
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
