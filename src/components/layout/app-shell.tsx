@@ -1,9 +1,9 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { countOffersAwaitingMe } from '@/lib/explore-pills'
 import { useEffect, useRef } from 'react'
-import { Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
+import { Bell, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
-import { useChatThreads, useMyApplications } from '@/hooks/use-api'
+import { useChatThreads, useMyApplications, useUnreadNotificationCount } from '@/hooks/use-api'
 import { canChat, isStayThread } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -24,6 +24,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/explore', label: 'Explore', icon: Compass },
+  { to: '/notifications', label: 'Alerts', icon: Bell },
   { to: '/post-job', label: 'Post Gig', icon: Plus, isCenter: true },
   { to: '/messages', label: 'Inbox', icon: MessageCircle },
   { to: '/profile', label: 'Profile', icon: UserRound },
@@ -103,6 +104,7 @@ function BottomNav() {
   const { user, isAuthenticated } = useAuth()
   const { data: threads } = useChatThreads({ refreshInterval: 30_000 })
   const { data: myApplications } = useMyApplications()
+  const { data: unreadNotifications } = useUnreadNotificationCount({ refreshInterval: 30_000 })
   const { open: openPostJobModal, openVoiceToGig } = usePostJobModal()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -180,7 +182,11 @@ function BottomNav() {
     .reduce((total, thread) => total + thread.unreadCount, 0)
   // Counteroffers waiting on me as an applicant; the list is already polled live.
   const offersAwaitingMe = countOffersAwaitingMe(myApplications?.content ?? [])
-  const badges: Record<string, number> = { '/messages': unread, '/explore': offersAwaitingMe }
+  const badges: Record<string, number> = {
+    '/messages': unread,
+    '/explore': offersAwaitingMe,
+    '/notifications': unreadNotifications?.count ?? 0,
+  }
 
   if (isAdmin) {
     return (
@@ -223,9 +229,9 @@ function BottomNav() {
 
   const centerItem = items.find((item) => item.isCenter)!
   const regularItems = items.filter((item) => !item.isCenter)
-  // Column 2 is left empty: it is reserved for notifications, so nothing shifts when that item lands.
-  const orderedItems: NavItem[] = [regularItems[0], centerItem, regularItems[1], regularItems[2]]
-  const NAV_COLUMNS = ['col-start-1', 'col-start-3', 'col-start-4', 'col-start-5']
+  const orderedItems: NavItem[] = [regularItems[0], regularItems[1], centerItem, regularItems[2], regularItems[3]]
+  // Fixed columns so Post Gig stays centred when Alerts is hidden for logged-out visitors.
+  const NAV_COLUMNS = ['col-start-1', 'col-start-2', 'col-start-3', 'col-start-4', 'col-start-5']
 
   return (
     <nav
@@ -233,7 +239,7 @@ function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border/80 bg-card/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] overflow-visible sm:absolute"
     >
       <ul className="grid grid-cols-5 items-end">
-        {orderedItems.map(({ to, label, icon: Icon, isCenter }, index) => (
+        {orderedItems.map(({ to, label, icon: Icon, isCenter }, index) => to === '/notifications' && !isAuthenticated ? null : (
           <li key={to} className={cn(NAV_COLUMNS[index], isCenter && 'flex flex-col items-center')}>
             {isCenter ? (
               <button

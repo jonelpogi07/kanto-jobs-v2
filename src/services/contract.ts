@@ -33,6 +33,7 @@ import type {
   AuthResponse,
   ChatMessageDTO,
   ChatThreadDTO,
+  NotificationDTO,
   CreateApplicationRequest,
   CreateChatReportRequest,
   CreateGigcoinTopupRequest,
@@ -327,6 +328,16 @@ export interface KantoApi {
     markAsRead(threadId: number, lastReadId: number): Promise<void>
     /** POST /chat/threads/{id}/report */
     report(threadId: number, req: CreateChatReportRequest): Promise<ReportDTO>
+  }
+  notifications: {
+    /** GET /notifications?page=&size=20 — newest first. */
+    list(page: number): Promise<Page<NotificationDTO>>
+    /** GET /notifications/unread-count */
+    unreadCount(): Promise<{ count: number }>
+    /** POST /notifications/{id}/read */
+    markRead(id: number): Promise<void>
+    /** POST /notifications/read-all */
+    markAllRead(): Promise<void>
   }
   admin: {
     /** GET /admin/overview */

@@ -643,6 +643,17 @@ export interface ReviewDTO {
   createdAt: string
 }
 
+/** GET /notifications row. `type` is APPLICATION, OFFER, GIG, NEARBY_GIG, NEARBY_DELIVERY, SERVICE, STAY, ORDER, WALLET, REPORT or ACCOUNT. */
+export interface NotificationDTO {
+  id: number
+  type: string
+  title: string
+  body: string
+  link: string | null
+  readAt: string | null
+  createdAt: string
+}
+
 /** Shape of org.springframework.data.domain.Page<T> serialized by Jackson. */
 export interface Page<T> {
   content: T[]

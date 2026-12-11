@@ -35,6 +35,7 @@ import type {
   AuthResponse,
   ChatMessageDTO,
   ChatThreadDTO,
+  NotificationDTO,
   CatalogSearchParams,
   CreateGigcoinTopupRequest,
   CreateGigsterBookingRequest,
@@ -355,6 +356,12 @@ const springBootApi: KantoApi = {
     send: (threadId, req) => data(http.post<ChatMessageDTO>(`/chat/threads/${threadId}/messages`, req)),
     markAsRead: (threadId, lastReadId) => data(http.post<void>(`/chat/threads/${threadId}/read`, { lastReadId })),
     report: (threadId, req) => data(http.post<ReportDTO>(`/chat/threads/${threadId}/report`, req)),
+  },
+  notifications: {
+    list: (page) => data(http.get<Page<NotificationDTO>>('/notifications', { params: { page, size: 20 } })),
+    unreadCount: () => data(http.get<{ count: number }>('/notifications/unread-count')),
+    markRead: (id) => data(http.post<void>(`/notifications/${id}/read`)),
+    markAllRead: () => data(http.post<void>('/notifications/read-all')),
   },
   admin: {
     overview: () => data(http.get<AdminOverviewDTO>('/admin/overview')),

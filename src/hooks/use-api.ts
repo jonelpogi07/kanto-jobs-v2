@@ -9,6 +9,7 @@ import type {
   JobPostDTO,
   Page,
   ChatMessageDTO,
+  NotificationDTO,
   JobSearchParams,
   PropertySearchParams,
   StayStatus,
@@ -355,6 +356,44 @@ export function useChatThreads(options?: { refreshInterval?: number }) {
     refreshInterval: () => (document.hidden ? 0 : baseInterval),
     revalidateOnFocus: true,
   })
+}
+
+export const NOTIFICATIONS_UNREAD_KEY = '/notifications/unread-count'
+const NOTIFICATIONS_PAGE_SIZE = 20 // matches the size api.notifications.list requests
+const notificationsKey = (page: number) => ['/notifications', page]
+
+/** Alerts badge. Polls like useChatThreads; off for admins and logged-out users. */
+export function useUnreadNotificationCount(options?: { refreshInterval?: number }) {
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? NOTIFICATIONS_UNREAD_KEY : null
+  const baseInterval = options?.refreshInterval ?? 15_000
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.notifications.unreadCount(), {
+    refreshInterval: () => (document.hidden ? 0 : baseInterval),
+    revalidateOnFocus: true,
+  })
+}
+
+/** Notifications list, newest first, one page per "Load more". */
+export function useNotifications() {
+  const { isAuthenticated, user } = useAuth()
+  const enabled = isAuthenticated && user?.role !== 'ADMIN'
+  useVisibilityRevalidate(enabled ? serializeInfinite(notificationsKey) : null)
+  const swr = useSWRInfinite<Page<NotificationDTO>>(
+    // The backend serialises Page VIA_DTO (no top-level `last`), so a short page marks the end.
+    (page, prev) => (!enabled || (prev && prev.content.length < NOTIFICATIONS_PAGE_SIZE) ? null : notificationsKey(page)),
+    ([, page]) => api.notifications.list(page as number),
+    { revalidateAll: true, revalidateOnFocus: true },
+  )
+  const { data, size, setSize } = swr
+  const last = data?.[data.length - 1]
+  return {
+    ...swr,
+    notifications: data?.flatMap((p) => p.content) ?? [],
+    hasMore: last != null && last.content.length === NOTIFICATIONS_PAGE_SIZE,
+    loadMore: () => void setSize((n) => n + 1),
+    isLoadingMore: data != null && size > data.length,
+  }
 }
 
 /**
