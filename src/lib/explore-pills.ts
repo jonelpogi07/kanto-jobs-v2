@@ -58,8 +58,9 @@ export function isServiceBookingOfMe(app: ApplicationDTO, myProviderId: number |
     && app.job.targetProviderId === myProviderId
 }
 
+// Tricycle applications are driver offers; they belong to Tricycle → Drive, not Gigs.
 export function isPlainApplication(app: ApplicationDTO, myUserId: number, myProviderId: number | null): boolean {
-  return !isGigsterBookingOfMe(app, myUserId) && !isServiceBookingOfMe(app, myProviderId)
+  return app.job?.tricycleMode == null && !isGigsterBookingOfMe(app, myUserId) && !isServiceBookingOfMe(app, myProviderId)
 }
 
 /** Counteroffers waiting on me as an applicant. */
