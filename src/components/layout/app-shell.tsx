@@ -302,7 +302,7 @@ export function PageHeader({ title, action, className, backTo }: { title: string
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 pt-[env(safe-area-inset-top)] border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl',
+        'sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 pt-[env(safe-area-inset-top)] border-b border-border/80 bg-background px-4',
         className,
       )}
     >

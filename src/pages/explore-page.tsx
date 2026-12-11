@@ -1246,7 +1246,7 @@ setAppsByGig(map)
             : undefined
         }
         className={cn(
-          'sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl duration-300 ease-out motion-reduce:transition-none',
+          'sticky top-0 z-30 flex flex-col gap-2 border-b border-border/80 bg-background px-4 pt-[env(safe-area-inset-top)] duration-300 ease-out motion-reduce:transition-none',
           headerHidden ? 'pb-0' : 'pb-2',
           headerPushesFeedRef.current ? 'transition-[transform,margin-bottom]' : 'transition-transform',
         )}

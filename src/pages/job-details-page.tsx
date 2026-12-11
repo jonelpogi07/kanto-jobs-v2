@@ -143,7 +143,7 @@ export function JobDetailsPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 pt-[env(safe-area-inset-top)] border-b border-border/80 bg-background/85 px-4 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 pt-[env(safe-area-inset-top)] border-b border-border/80 bg-background px-4">
         <div className="flex min-w-0 items-center gap-2">
           <Button variant="ghost" size="icon-lg" onClick={goBack} aria-label="Back">
             <ArrowLeft aria-hidden="true" />
