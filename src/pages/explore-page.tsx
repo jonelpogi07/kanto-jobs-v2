@@ -53,6 +53,7 @@ import { usePostJobModal } from '@/context/PostJobModalContext'
 import { PullToRefresh } from '@/components/ui/pull-to-refresh'
 import { ExplorePillToggle } from '@/components/explore/explore-pill-toggle'
 import { ExploreMineView } from '@/components/explore/mine/explore-mine-view'
+import { canCollapseHeader } from '@/lib/header-collapse'
 import { countOffersAwaitingMe, hasPills, parsePill, PILL_ORDER, type ExplorePill } from '@/lib/explore-pills'
 import { useMyApplications } from '@/hooks/use-api'
 import {
@@ -1126,7 +1127,9 @@ setAppsByGig(map)
       if (
         !headerCollapsedRef.current &&
         downTotal >= HEADER_HIDE_THRESHOLD &&
-        y > Math.max(HEADER_HIDE_MIN_TOP, headerHideDistanceRef.current)
+        y > Math.max(HEADER_HIDE_MIN_TOP, headerHideDistanceRef.current) &&
+        // A short feed would be squashed by the hidden header's lost space and bounce it back.
+        canCollapseHeader(scroller.scrollHeight - scroller.clientHeight, headerHideDistanceRef.current, HEADER_NEAR_TOP)
       ) {
         downTotal = 0
         collapseHeader(true)
