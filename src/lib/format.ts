@@ -110,6 +110,26 @@ export const STAY_STATUS_LABELS: Record<StayStatus, string> = {
   NO_SHOW: 'No-show',
 }
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** Plain "YYYY-MM-DD" to its parts, or null when the value is not a plain date. */
+function parseIsoDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  if (!match) return null
+  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
+}
+
+/** Stay dates in a short form: "Dec 13–14, 2026", "Dec 13 – Jan 2, 2026", or "Dec 30, 2026 – Jan 2, 2027". */
+export function formatStayDates(checkIn: string, checkOut: string) {
+  const start = parseIsoDate(checkIn)
+  const end = parseIsoDate(checkOut)
+  if (!start || !end) return `${checkIn} – ${checkOut}`
+  const month = (value: number) => SHORT_MONTHS[value - 1] ?? String(value)
+  if (start.year === end.year && start.month === end.month) return `${month(start.month)} ${start.day}–${end.day}, ${end.year}`
+  if (start.year === end.year) return `${month(start.month)} ${start.day} – ${month(end.month)} ${end.day}, ${end.year}`
+  return `${month(start.month)} ${start.day}, ${start.year} – ${month(end.month)} ${end.day}, ${end.year}`
+}
+
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Cash',
   GCASH: 'GCash',
