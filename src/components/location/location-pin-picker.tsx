@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet'
-import { MapTiles } from '@/components/tricycle/map-tiles'
+import { MapTiles } from '@/components/location/map-tiles'
 import 'leaflet/dist/leaflet.css'
 import { Crosshair, Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'

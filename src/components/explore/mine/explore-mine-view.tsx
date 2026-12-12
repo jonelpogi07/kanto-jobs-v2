@@ -59,7 +59,7 @@ function MineContent({ tab, pill }: { tab: PillTab; pill: MinePill }) {
 function MyOrdersOrEmpty() {
   const { data, isLoading } = useMyRiderOrders()
   if (isLoading) return <Loading />
-  if ((data?.delivery ?? []).length + (data?.pabili ?? []).length === 0) {
+  if ((data?.delivery ?? []).length === 0) {
     return <Empty title="No orders yet" body="Order from a store nearby." cta="Browse stores" to="/explore?tab=merchant" />
   }
   return <div className="px-4 pt-4 pb-6"><MyOrders /></div>

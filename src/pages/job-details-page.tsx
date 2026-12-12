@@ -24,15 +24,13 @@ import { ContactBar } from '@/components/contact-bar'
 import { APPLY_TO_GIG_TUTORIAL_STEPS, FeatureTutorialModal, hasSeenTutorial } from '@/components/feature-tutorial-modal'
 import { PitchSheet } from '@/components/pitch-sheet'
 import { ReportListingButton } from '@/components/listing-report-button'
-import { OwnerApplicants } from '@/components/owner-applicants'
 import { RatingInline } from '@/components/rating'
 import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { useJob, useMyApplications, useRefreshAll, useServiceProvider, useMyJobReview } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
-import { cleanTricycleTitle, pinHeadline, pinSubline, tripDistanceLabel } from '@/lib/tricycle-place'
-import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, TRICYCLE_MODE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
-import { RouteMap } from '@/components/tricycle/route-map'
+import { CATEGORY_LABELS, COMPENSATION_TYPE_LABELS, formatPay, formatSchedule, timeAgo } from '@/lib/format'
+import { RouteMap } from '@/components/location/route-map'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { JobStatus } from '@/types'
@@ -151,7 +149,7 @@ export function JobDetailsPage() {
             <span className="sr-only">Back</span>
           </Button>
           <span className="truncate text-sm font-semibold">
-            {job.tricycleMode ? TRICYCLE_MODE_LABELS[job.tricycleMode] : CATEGORY_LABELS[job.category]}
+            {CATEGORY_LABELS[job.category]}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -180,7 +178,7 @@ export function JobDetailsPage() {
             {job.status !== 'OPEN' ? <JobStatusBadge status={job.status} /> : null}
             <span className="text-xs text-muted-foreground">{`Posted ${timeAgo(job.createdAt)}`}</span>
           </div>
-          <h1 className="text-balance text-2xl leading-tight font-extrabold">{job.tricycleMode ? cleanTricycleTitle(job.title) : job.title}</h1>
+          <h1 className="text-balance text-2xl leading-tight font-extrabold">{job.title}</h1>
           <div className="flex items-end justify-between gap-3 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
             <div>
               <p className="text-xs font-semibold text-[var(--accent-ink)] dark:text-[var(--accent-ink)]">
@@ -240,38 +238,8 @@ export function JobDetailsPage() {
           </section>
         ) : null}
 
-        {job.pickup || job.dropoff ? (
-          <section aria-labelledby="route-heading" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-            <h2 id="route-heading" className="text-sm font-bold">Route</h2>
-            {job.pickup && job.dropoff ? <RouteMap pickup={job.pickup} dropoff={job.dropoff} /> : null}
-            {job.pickup ? (
-              <p className="flex items-start gap-2 text-sm">
-                <span className="mt-1 size-[11px] shrink-0 rounded-full border-2 border-[var(--accent-ink)] bg-card" aria-hidden="true" />
-                <span>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Pickup</span>
-                  {pinHeadline(job.pickup, 'pickup')}
-                  {pinSubline(job.pickup) ? <span className="block text-xs text-muted-foreground">{pinSubline(job.pickup)}</span> : null}
-                </span>
-              </p>
-            ) : null}
-            {job.dropoff ? (
-              <p className="flex items-start gap-2 text-sm">
-                <span className="mt-1 size-[11px] shrink-0 rounded-full bg-success-ink" aria-hidden="true" />
-                <span>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Drop-off</span>
-                  {pinHeadline(job.dropoff, 'dropoff')}
-                  {pinSubline(job.dropoff) ? <span className="block text-xs text-muted-foreground">{pinSubline(job.dropoff)}</span> : null}
-                </span>
-              </p>
-            ) : null}
-            {job.pickup && job.dropoff ? (
-              <p className="text-sm font-semibold">↔ {tripDistanceLabel(job.pickup, job.dropoff)}</p>
-            ) : null}
-          </section>
-        ) : null}
-
         {/* The server sends the venue only to the poster, an admin, the booked worker and the accepted applicant. */}
-        {!job.tricycleMode && job.location ? (
+        {job.location ? (
           <section aria-labelledby="venue-heading" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
             <h2 id="venue-heading" className="text-sm font-bold">Where the work happens</h2>
             <RouteMap pickup={job.location} />
@@ -405,7 +373,6 @@ export function JobDetailsPage() {
             ) : null}
           </section>
         ) : null}
-        {isOwner && job.tricycleMode && (job.applicantCount ?? 0) > 0 ? <OwnerApplicants job={job} /> : null}
         <div className="flex flex-col gap-2 pt-1">
           <GigAction
             isAdmin={isAdmin}

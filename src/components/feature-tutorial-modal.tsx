@@ -302,7 +302,7 @@ export const VOICE_TO_GIG_TUTORIAL_STEPS: FeatureTutorialStep[] = [
         </span>
         <div className="min-w-0">
           <p className="text-xs font-bold text-foreground">Try saying</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">“Pabili ng groceries, please.”</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">“Need a cleaner for my house tomorrow.”</p>
         </div>
       </div>
     ),

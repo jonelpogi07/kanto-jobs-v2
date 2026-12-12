@@ -21,7 +21,7 @@ export function RiderJobCard({ job, onAccept }: { job: RiderJobDTO; onAccept: (j
     <li className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold">
-          {job.kind === 'DELIVERY' ? 'Delivery' : 'Pabili'}
+          Delivery
         </span>
         <span className="text-[11px] text-muted-foreground">{job.distanceToPickupKm.toFixed(1)} km to pickup</span>
       </div>

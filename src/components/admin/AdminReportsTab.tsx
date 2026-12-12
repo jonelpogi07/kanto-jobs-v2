@@ -42,7 +42,6 @@ const TARGET_LABEL: Record<string, string> = {
   SERVICE: 'Service',
   PROPERTY: 'Property',
   MERCHANT_ORDER: 'Delivery order',
-  PABILI_ORDER: 'Pabili order',
 }
 
 function targetLabel(report: AdminReportDTO): string {

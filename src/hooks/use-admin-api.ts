@@ -9,8 +9,6 @@ import type {
   AdminStaySearchParams,
   AdminUserSearchParams,
   PartnerRiderStatus,
-  TodaSearchParams,
-  TricycleDriverSearchParams,
 } from '@/types'
 
 /** Background polling cadence for admin views (slower while the tab is hidden). */
@@ -138,26 +136,6 @@ export function useAdminCatalogPartner(
     },
     { revalidateOnFocus: true },
   )
-}
-
-export function useAdminTodas(params: TodaSearchParams) {
-  const enabled = useAdminEnabled()
-  const key = enabled ? ['/admin/todas', params] : null
-  return useSWR(key, () => api.admin.todas(params), {
-    keepPreviousData: true,
-    refreshInterval: adminRefreshInterval,
-    revalidateOnFocus: true,
-  })
-}
-
-export function useAdminTricycleDrivers(params: TricycleDriverSearchParams) {
-  const enabled = useAdminEnabled()
-  const key = enabled ? ['/admin/tricycle-drivers', params] : null
-  return useSWR(key, () => api.admin.tricycleDrivers(params), {
-    keepPreviousData: true,
-    refreshInterval: adminRefreshInterval,
-    revalidateOnFocus: true,
-  })
 }
 
 export function useAdminReports(params: AdminReportSearchParams) {

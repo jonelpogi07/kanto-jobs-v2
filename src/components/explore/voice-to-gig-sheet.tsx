@@ -10,7 +10,6 @@ import type { PostJobModalDraft } from '@/context/PostJobModalContext'
 import { getManilaDateTimeParts } from '@/lib/date-time'
 import { LOCATIONS } from '@/lib/locations'
 import { cleanVoiceTranscript } from '@/lib/voice-transcript'
-import { openPabiliSheet } from '@/components/rider-order/pabili-sheet'
 import { cn } from '@/lib/utils'
 import type { JobCategory, JobTiming, PaymentMethod } from '@/types'
 
@@ -72,7 +71,6 @@ function inferCategory(transcript: string): JobCategory | undefined {
   if (/\b(?:repair|fix(?:ing)?|plumb(?:ing|er)?|electric(?:al|ian)?|aircon|carpent(?:er|ry)?|paint(?:ing)?)\b/.test(text)) return 'HOME_REPAIR'
   if (/\b(?:events?|part(?:y|ies)|wedding|cater(?:ing)?)\b/.test(text)) return 'EVENTS'
   if (/\b(?:digital|admin|encode|data entry|design|website|virtual assistant|typing)\b/.test(text)) return 'DIGITAL_ADMIN'
-  if (/\b(?:errands?|deliver(?:y|ies)?|pick[\s-]?up|pabili|buy|grocer(?:y|ies)|shopping)\b/.test(text)) return 'ERRANDS_DELIVERY'
   return undefined
 }
 
@@ -679,7 +677,6 @@ export function VoiceToGigSheet({
   const [stoppedDueToSilence, setStoppedDueToSilence] = useState(false)
   const [rawTranscriptPreview, setRawTranscriptPreview] = useState('')
   const [showRawTranscript, setShowRawTranscript] = useState(false)
-  const [pabiliPrompt, setPabiliPrompt] = useState(false)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const silenceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const transcriptPrefixRef = useRef('')
@@ -906,10 +903,6 @@ export function VoiceToGigSheet({
       rawVoiceTitle: rawDraft.title,
       rawVoiceDescription: rawDraft.description,
     }
-    if (draft.category === 'ERRANDS_DELIVERY') {
-      setPabiliPrompt(true)
-      return
-    }
     onContinue(draft)
     onOpenChange(false)
   }
@@ -1055,27 +1048,6 @@ export function VoiceToGigSheet({
               Clear
             </Button>
           </div>
-
-          {pabiliPrompt ? (
-            <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3">
-              <p className="text-sm font-semibold text-[var(--accent-ink)]">
-                This sounds like a Delivery or Pabili order.
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Delivery and Pabili are handled by Partner Riders.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  openPabiliSheet()
-                  onOpenChange(false)
-                }}
-                className="mt-2 inline-flex h-9 items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
-              >
-                Open Delivery/Pabili
-              </button>
-            </div>
-          ) : null}
 
           <SheetFooter className="flex-row gap-2 border-t border-border px-0 pb-0">
             <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={clearTranscriptThenClose}>

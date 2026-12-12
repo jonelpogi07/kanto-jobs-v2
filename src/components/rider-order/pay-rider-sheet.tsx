@@ -8,17 +8,15 @@ import { Label } from '@/components/ui/label'
 import { formatPeso, secondsLeft } from '@/lib/rider-order'
 import { uploadOrderProof } from '@/lib/upload'
 import { api } from '@/services/api'
-import type { MerchantOrderDTO, PabiliOrderDTO } from '@/types'
+import type { MerchantOrderDTO } from '@/types'
 
 /** Pay the rider directly: GCash details, reference and proof, before the payment window closes. */
 export function PayRiderSheet({
   order,
-  kind,
   onClose,
   onPaid,
 }: {
-  order: MerchantOrderDTO | PabiliOrderDTO
-  kind: 'DELIVERY' | 'PABILI'
+  order: MerchantOrderDTO
   onClose: () => void
   onPaid?: () => void
 }) {
@@ -38,9 +36,6 @@ export function PayRiderSheet({
   const rider = order.rider
   const left = secondsLeft(order.paymentDeadline, now)
   const alreadySubmitted = Boolean(order.paymentSubmittedAt)
-  const itemLine = kind === 'DELIVERY'
-    ? { label: 'Item subtotal', value: (order as MerchantOrderDTO).itemSubtotal }
-    : { label: 'Item budget', value: (order as PabiliOrderDTO).estimatedBudget }
 
   async function copyNumber() {
     if (!rider?.gcashNumber) return
@@ -80,8 +75,7 @@ export function PayRiderSheet({
     }
     setSubmitting(true)
     try {
-      if (kind === 'DELIVERY') await api.merchantOrders.payment(order.id, { referenceNumber: ref, proofUrl })
-      else await api.pabiliOrders.payment(order.id, { referenceNumber: ref, proofUrl })
+      await api.merchantOrders.payment(order.id, { referenceNumber: ref, proofUrl })
       toast.success(alreadySubmitted ? 'New proof sent' : 'Payment sent to your rider')
       onPaid?.()
       onClose()
@@ -97,7 +91,7 @@ export function PayRiderSheet({
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
         <section className="rounded-2xl bg-secondary p-3" aria-label="Payment breakdown">
           <div className="space-y-1 text-sm">
-            <p className="flex justify-between"><span>{itemLine.label}</span><span>{formatPeso(itemLine.value)}</span></p>
+            <p className="flex justify-between"><span>Item subtotal</span><span>{formatPeso(order.itemSubtotal)}</span></p>
             <p className="flex justify-between"><span>Delivery fee</span><span>{formatPeso(order.deliveryFee)}</span></p>
             <p className="flex justify-between border-t border-border pt-1 font-extrabold">
               <span>Total payable to rider</span>

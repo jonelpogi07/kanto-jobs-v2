@@ -14,15 +14,12 @@ import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
 import { StarInput } from '@/components/rating'
 import { useGoBack } from '@/hooks/use-go-back'
 import { useDocumentTitle } from '@/hooks/use-document-title'
-import { useMerchantOrder, usePabiliOrder, useRefreshAll } from '@/hooks/use-api'
+import { useMerchantOrder, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { TARGET_REPORT_REASONS, TARGET_REPORT_REASON_LABELS, type TargetReportReason } from '@/lib/legal'
-import { DELIVERY_STEPS, DELIVERY_STEPS_COD, PABILI_STEPS, PABILI_STEPS_COD, codAmountDue, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
+import { DELIVERY_STEPS, DELIVERY_STEPS_COD, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
-import type { MerchantOrderDTO, PabiliOrderDTO } from '@/types'
-
-type Kind = 'DELIVERY' | 'PABILI'
 
 const STATUS_COPY: Record<string, string> = {
   PENDING_MERCHANT: 'Waiting for the store',
@@ -31,26 +28,22 @@ const STATUS_COPY: Record<string, string> = {
   PREPARING: 'Preparing your order',
   READY_FOR_PICKUP: 'Ready for pickup',
   PICKED_UP: 'On the way',
-  BUYING: 'Your rider is buying',
-  DELIVERING: 'On the way',
   DELIVERED: 'Delivered',
   REJECTED_BY_MERCHANT: 'The store declined your order',
   CANCELLED: 'Order cancelled',
   EXPIRED: 'Order expired',
 }
 
-const IN_FLIGHT = ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP', 'BUYING', 'DELIVERING']
+const IN_FLIGHT = ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP']
 
-/** One client order page for both kinds: tracker, payment, map, chat, report, rating. */
-export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: string; backPath: string }) {
+/** Client order page: tracker, payment, map, chat, report, rating. */
+export function RiderOrderPage({ title, backPath }: { title: string; backPath: string }) {
   const { id } = useParams()
   const orderId = Number(id)
   const navigate = useNavigate()
   const goBack = useGoBack(backPath)
   const { user } = useAuth()
-  const delivery = useMerchantOrder(kind === 'DELIVERY' ? orderId : null)
-  const pabili = usePabiliOrder(kind === 'PABILI' ? orderId : null)
-  const { data, isLoading, error, mutate } = kind === 'DELIVERY' ? delivery : pabili
+  const { data: order, isLoading, error, mutate } = useMerchantOrder(orderId)
   const refreshAll = useRefreshAll()
   const [paying, setPaying] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
@@ -65,15 +58,12 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
   const [rating, setRating] = useState(false)
   const [rated, setRated] = useState(false)
 
-  const isDelivery = kind === 'DELIVERY'
-  const order = data as MerchantOrderDTO | PabiliOrderDTO | undefined
-  useDocumentTitle(order ? (isDelivery ? `Order from ${(order as MerchantOrderDTO).merchantName}` : 'Your Pabili') : title)
+  useDocumentTitle(order ? `Order from ${order.merchantName}` : title)
 
   async function cancelOrder() {
     setCancelling(true)
     try {
-      if (isDelivery) await api.merchantOrders.cancel(orderId)
-      else await api.pabiliOrders.cancel(orderId)
+      await api.merchantOrders.cancel(orderId)
       toast.success('Order cancelled')
       setConfirmCancel(false)
       await mutate()
@@ -90,8 +80,7 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
     setReporting(true)
     try {
       const request = { reason, note: note.trim() || undefined }
-      if (isDelivery) await api.merchantOrders.report(orderId, request)
-      else await api.pabiliOrders.report(orderId, request)
+      await api.merchantOrders.report(orderId, request)
       toast.success('Report sent to admin')
       setReportOpen(false)
       setReason(null)
@@ -111,8 +100,7 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
     setRating(true)
     try {
       const request = { rating: stars, comment: comment.trim() }
-      if (isDelivery) await api.merchantOrders.rate(orderId, request)
-      else await api.pabiliOrders.rate(orderId, request)
+      await api.merchantOrders.rate(orderId, request)
       toast.success('Thanks for rating your rider')
       setRated(true)
       setRatingOpen(false)
@@ -147,21 +135,15 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
 
   const isClient = user?.id === order.clientId
   const cod = order.paymentMethod === 'COD'
-  const steps = isDelivery
-    ? (cod ? DELIVERY_STEPS_COD : DELIVERY_STEPS)
-    : (cod ? PABILI_STEPS_COD : PABILI_STEPS)
+  const steps = cod ? DELIVERY_STEPS_COD : DELIVERY_STEPS
   const closed = isClosedOrder(order.status)
   const showMap = Boolean(order.rider) && IN_FLIGHT.includes(order.status)
   const canCancel = order.status === 'SEARCHING_RIDER'
     || (order.status === 'PENDING_PAYMENT' && !order.paymentSubmittedAt)
-    || (isDelivery && order.status === 'PENDING_MERCHANT')
+    || order.status === 'PENDING_MERCHANT'
   const awaitingProof = order.status === 'PENDING_PAYMENT' && !order.paymentSubmittedAt && order.notReceivedCount > 0
   const paymentLeft = secondsLeft(order.paymentDeadline, new Date())
-  const pickup = isDelivery
-    ? { lat: (order as MerchantOrderDTO).merchantLat, lng: (order as MerchantOrderDTO).merchantLng, label: (order as MerchantOrderDTO).merchantName }
-    : { lat: (order as PabiliOrderDTO).pickupLat, lng: (order as PabiliOrderDTO).pickupLng, label: (order as PabiliOrderDTO).pickupLabel }
-  const pabiliReceipt = isDelivery ? null : (order as PabiliOrderDTO)
-  const due = codAmountDue(order, !isDelivery)
+  const pickup = { lat: order.merchantLat, lng: order.merchantLng, label: order.merchantName }
 
   return (
     <div className="min-h-dvh bg-background">
@@ -169,10 +151,10 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
       <main className="mx-auto w-full max-w-2xl space-y-4 p-4 pb-10">
         <section className={cn('rounded-2xl border p-4', closed ? 'border-destructive/30 bg-destructive/5' : 'border-primary/30 bg-primary/5')} aria-live="polite">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {isDelivery ? (order as MerchantOrderDTO).merchantName : 'Pabili'}
+            {order.merchantName}
           </p>
           <p className="mt-1 text-xl font-extrabold">{STATUS_COPY[order.status] ?? order.status}</p>
-          {order.status === 'PENDING_MERCHANT' ? <Countdown deadline={(order as MerchantOrderDTO).merchantDeadline} label="The store replies within" /> : null}
+          {order.status === 'PENDING_MERCHANT' ? <Countdown deadline={order.merchantDeadline} label="The store replies within" /> : null}
           {order.status === 'SEARCHING_RIDER' ? <p className="mt-1 text-sm text-muted-foreground">Nearby riders see your order now.</p> : null}
           {order.status === 'PENDING_PAYMENT' ? (
             <p className="mt-1 text-sm text-muted-foreground">
@@ -205,37 +187,31 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
         ) : null}
 
         <section className="rounded-2xl bg-secondary p-4" aria-label="Order details">
-          {isDelivery ? (
-            <ul className="space-y-1 text-sm">
-              {(order as MerchantOrderDTO).items.map((item) => (
-                <li key={item.productId} className="flex justify-between gap-2">
-                  <span>{item.quantity} × {item.productName}</span>
-                  <span>{formatPeso(item.quantity * item.unitPrice)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <ul className="space-y-1 text-sm">
-              {(order as PabiliOrderDTO).items.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}
-            </ul>
-          )}
+          <ul className="space-y-1 text-sm">
+            {order.items.map((item) => (
+              <li key={item.productId} className="flex justify-between gap-2">
+                <span>{item.quantity} × {item.productName}</span>
+                <span>{formatPeso(item.quantity * item.unitPrice)}</span>
+              </li>
+            ))}
+          </ul>
           <div className="mt-3 space-y-1 border-t border-border pt-2 text-sm">
             <p className="flex justify-between">
-              <span>{isDelivery ? 'Item subtotal' : 'Item budget'}</span>
-              <span>{formatPeso(isDelivery ? (order as MerchantOrderDTO).itemSubtotal : (order as PabiliOrderDTO).estimatedBudget)}</span>
+              <span>Item subtotal</span>
+              <span>{formatPeso(order.itemSubtotal)}</span>
             </p>
             <p className="flex justify-between">
               <span>Delivery fee{order.distanceEstimated ? ' (estimated)' : ''}</span>
               <span>{formatPeso(order.deliveryFee)}</span>
             </p>
-            <p className="flex justify-between font-bold"><span>{cod ? 'Pay at the door' : 'Total payable to rider'}</span><span>{cod && due.upTo ? 'up to ' : ''}{formatPeso(cod ? due.amount : order.totalPayable)}</span></p>
+            <p className="flex justify-between font-bold"><span>{cod ? 'Pay at the door' : 'Total payable to rider'}</span><span>{formatPeso(order.totalPayable)}</span></p>
             <p className="flex justify-between text-xs text-muted-foreground">
               <span>{cod ? 'Cash on delivery' : 'GCash to your rider'}</span>
               {order.referenceNumber ? <span>Ref {order.referenceNumber}</span> : null}
             </p>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            {isDelivery ? 'Deliver to' : 'Bring to'} {order.dropoffLabel ?? `${order.barangay}, ${order.city}`} · {order.distanceKm.toFixed(1)} km
+            Deliver to {order.dropoffLabel ?? `${order.barangay}, ${order.city}`} · {order.distanceKm.toFixed(1)} km
           </p>
           {order.rider ? (
             <p className="mt-2 text-sm">
@@ -244,22 +220,6 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
             </p>
           ) : null}
         </section>
-
-        {pabiliReceipt?.actualItemTotal != null ? (
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Receipt">
-            <h2 className="text-sm font-bold">Receipt from your rider</h2>
-            {pabiliReceipt.receiptUrl ? (
-              <img src={pabiliReceipt.receiptUrl} alt="Store receipt" className="mt-2 w-full rounded-xl border border-border object-contain" />
-            ) : null}
-            <p className="mt-2 flex justify-between text-sm"><span>Actual items</span><span>{formatPeso(pabiliReceipt.actualItemTotal)}</span></p>
-            {!cod && pabiliReceipt.changeDue != null && pabiliReceipt.changeDue > 0 ? (
-              <p className="flex justify-between text-sm font-bold text-success-ink"><span>Change due</span><span>{formatPeso(pabiliReceipt.changeDue)}</span></p>
-            ) : null}
-            {!cod && pabiliReceipt.extraDue != null && pabiliReceipt.extraDue > 0 ? (
-              <p className="flex justify-between text-sm font-bold text-warning-ink"><span>Extra due</span><span>{formatPeso(pabiliReceipt.extraDue)}</span></p>
-            ) : null}
-          </section>
-        ) : null}
 
         {isClient ? (
           <div className="flex flex-col gap-2">
@@ -289,7 +249,7 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
         ) : null}
       </main>
 
-      {paying ? <PayRiderSheet order={order} kind={kind} onClose={() => setPaying(false)} onPaid={() => void mutate()} /> : null}
+      {paying ? <PayRiderSheet order={order} onClose={() => setPaying(false)} onPaid={() => void mutate()} /> : null}
 
       <ConfirmDialog
         open={confirmCancel}

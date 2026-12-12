@@ -36,17 +36,16 @@ export function myGigsRedirectPath(params: URLSearchParams): string {
   return `/explore?${target}${gig ? `&gig=${encodeURIComponent(gig)}` : ''}`
 }
 
-// Tricycle gigs (incl. Padeliver, which also carries targetProviderId) live under Tricycle → Book.
 export function isPlainPostedGig(job: JobPostDTO): boolean {
-  return job.tricycleMode == null && job.targetGigsterId == null && job.targetProviderId == null
+  return job.targetGigsterId == null && job.targetProviderId == null
 }
 
 export function isGigsterBookingIMade(job: JobPostDTO): boolean {
-  return job.tricycleMode == null && job.targetGigsterId != null
+  return job.targetGigsterId != null
 }
 
 export function isServiceBookingIMade(job: JobPostDTO): boolean {
-  return job.tricycleMode == null && job.targetProviderId != null && job.targetGigsterId == null
+  return job.targetProviderId != null && job.targetGigsterId == null
 }
 
 export function isGigsterBookingOfMe(app: ApplicationDTO, myUserId: number): boolean {
@@ -60,9 +59,8 @@ export function isServiceBookingOfMe(app: ApplicationDTO, myProviderId: number |
     && app.job.targetProviderId === myProviderId
 }
 
-// Tricycle applications are driver offers; they belong to Tricycle → Drive, not Gigs.
 export function isPlainApplication(app: ApplicationDTO, myUserId: number, myProviderId: number | null): boolean {
-  return app.job?.tricycleMode == null && !isGigsterBookingOfMe(app, myUserId) && !isServiceBookingOfMe(app, myProviderId)
+  return !isGigsterBookingOfMe(app, myUserId) && !isServiceBookingOfMe(app, myProviderId)
 }
 
 /** Counteroffers waiting on me as an applicant. */

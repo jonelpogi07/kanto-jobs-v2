@@ -68,9 +68,6 @@ export function AdminSettingsTab() {
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [tricycleFee, setTricycleFee] = useState('10')
-  const [dispatchMinutes, setDispatchMinutes] = useState('2')
-  const [maxRadiusKm, setMaxRadiusKm] = useState('10')
   const [riderInputs, setRiderInputs] = useState<Record<RiderNumberField, string>>(EMPTY_RIDER_INPUTS)
   const [qrFileInput, setQrFileInput] = useState<HTMLInputElement | null>(null)
   const [qrPending, setQrPending] = useState<string | null | undefined>(undefined)
@@ -96,7 +93,6 @@ export function AdminSettingsTab() {
           merchantsEnabled: value.merchantsEnabled,
           servicesEnabled: value.servicesEnabled,
           propertiesEnabled: value.propertiesEnabled,
-          tricycleEnabled: value.tricycleEnabled,
           gcashQrUrl: value.gcashQrUrl ?? undefined,
           gcashAccountName: value.gcashAccountName ?? undefined,
           gcashMobileNumber: value.gcashMobileNumber ?? undefined,
@@ -109,9 +105,6 @@ export function AdminSettingsTab() {
           minGigRate: String(value.minGigRate),
           gcashGigCoinsPerPhp: String(value.gcashGigCoinsPerPhp),
         })
-        setTricycleFee(String(value.tricycleScreeningUnlockCost))
-        setDispatchMinutes(String(value.tricycleDispatchMinutes))
-        setMaxRadiusKm(String(value.tricycleMaxRadiusKm))
         setRiderInputs(riderInputsFrom(value))
         setQrPreview(value.gcashQrUrl ?? null)
         setDisplayQrPreview(value.displayQrUrl ?? null)
@@ -124,11 +117,6 @@ export function AdminSettingsTab() {
   }, [])
 
   async function handleSave() {
-    const fee = Number(tricycleFee)
-    if (!Number.isFinite(fee) || fee < 10) {
-      toast.error('Tricycle screening fee must be at least 10 GigCoins')
-      return
-    }
     setSaving(true)
     try {
       const sanitizedForm: UpdateSystemSettingsRequest = {
@@ -138,9 +126,6 @@ export function AdminSettingsTab() {
         standardScreeningUnlockCost: sanitizeNumber(numberInputs.standardScreeningUnlockCost),
         minGigRate: sanitizeNumber(numberInputs.minGigRate),
         gcashGigCoinsPerPhp: Math.max(1, sanitizeNumber(numberInputs.gcashGigCoinsPerPhp)),
-        tricycleScreeningUnlockCost: Math.min(1000, fee),
-        tricycleDispatchMinutes: Math.min(30, Math.max(1, Number(dispatchMinutes) || 2)),
-        tricycleMaxRadiusKm: Math.min(50, Math.max(1, Number(maxRadiusKm) || 10)),
         ...Object.fromEntries(RIDER_FIELDS.map((field) => {
           const raw = Number(riderInputs[field.key])
           const safe = Number.isFinite(raw) && raw >= 0 ? raw : 0
@@ -164,7 +149,6 @@ export function AdminSettingsTab() {
         merchantsEnabled: updated.merchantsEnabled,
         servicesEnabled: updated.servicesEnabled,
         propertiesEnabled: updated.propertiesEnabled,
-        tricycleEnabled: updated.tricycleEnabled,
         gcashQrUrl: updated.gcashQrUrl ?? undefined,
         gcashAccountName: updated.gcashAccountName ?? undefined,
         gcashMobileNumber: updated.gcashMobileNumber ?? undefined,
@@ -176,9 +160,6 @@ export function AdminSettingsTab() {
         minGigRate: String(updated.minGigRate),
         gcashGigCoinsPerPhp: String(updated.gcashGigCoinsPerPhp),
       })
-      setTricycleFee(String(updated.tricycleScreeningUnlockCost))
-      setDispatchMinutes(String(updated.tricycleDispatchMinutes))
-      setMaxRadiusKm(String(updated.tricycleMaxRadiusKm))
       setRiderInputs(riderInputsFrom(updated))
       setQrPending(undefined)
       setQrPreview(updated.gcashQrUrl ?? null)
@@ -298,57 +279,6 @@ export function AdminSettingsTab() {
             onChange={(event) => setNumber('minGigRate', event.target.value)}
             onBlur={() => normalizeNumber('minGigRate')} />
           <p className="text-xs text-muted-foreground">Lowest amount a client can set when posting a gig. The rate is required on the Pay &amp; location step.</p>
-        </div>
-      </section>
-      <section className="rounded-2xl border border-border bg-card p-4 space-y-4">
-        <h3 className="text-sm font-semibold">Tricycle</h3>
-        <div className="flex items-center justify-between gap-3">
-          <span id="setting-tricycleEnabled" className="text-sm font-medium">Tricycle enabled</span>
-          <ToggleSwitch
-            aria-labelledby="setting-tricycleEnabled"
-            checked={Boolean(form.tricycleEnabled)}
-            onChange={(checked) => setForm((current) => ({ ...current, tricycleEnabled: checked }))}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="tricycle-fee">Screening fee (GigCoins)</Label>
-            <Input
-              id="tricycle-fee"
-              type="text"
-              inputMode="numeric"
-              value={tricycleFee}
-              onChange={(event) => setTricycleFee(event.target.value.replace(/\D/g, ''))}
-              aria-invalid={Number(tricycleFee) < 10}
-            />
-            {Number(tricycleFee) < 10 ? (
-              <p role="alert" className="text-xs text-destructive">Minimum 10 GigCoins.</p>
-            ) : (
-              <p className="text-xs text-muted-foreground">Charged only on screening unlock.</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="tricycle-minutes">Dispatch window (minutes)</Label>
-            <Input
-              id="tricycle-minutes"
-              type="text"
-              inputMode="numeric"
-              value={dispatchMinutes}
-              onChange={(event) => setDispatchMinutes(event.target.value.replace(/\D/g, ''))}
-            />
-            <p className="text-xs text-muted-foreground">1–30 minutes per TODA.</p>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="tricycle-radius">Max radius (km)</Label>
-            <Input
-              id="tricycle-radius"
-              type="text"
-              inputMode="decimal"
-              value={maxRadiusKm}
-              onChange={(event) => setMaxRadiusKm(event.target.value.replace(/[^\d.]/g, ''))}
-            />
-            <p className="text-xs text-muted-foreground">1–50 km around the pickup.</p>
-          </div>
         </div>
       </section>
       <section className="rounded-2xl border border-border bg-card p-4 space-y-4">

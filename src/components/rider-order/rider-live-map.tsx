@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, useMap } from 'react-leaflet'
-import { MapTiles } from '@/components/tricycle/map-tiles'
+import { MapTiles } from '@/components/location/map-tiles'
 import { parseManilaDateTime } from '@/lib/date-time'
 import { locationFreshness } from '@/lib/rider-order'
 import 'leaflet/dist/leaflet.css'

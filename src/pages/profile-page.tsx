@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
-  Bike,
   Calendar,
   Camera,
   CheckCircle2,
@@ -36,8 +35,8 @@ import { useHideTutorialButtons } from '@/components/feature-tutorial-modal'
 import { useAccent } from '@/context/AccentContext'
 import { UserAvatar } from '@/components/user-avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { useMyMerchant, useMyPartnerRider, useMyServiceProvider, useMyToda, useMyTricycleDriver, useUserReviews } from '@/hooks/use-api'
-import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
+import { useMyMerchant, useMyPartnerRider, useMyServiceProvider, useUserReviews } from '@/hooks/use-api'
+import { LocationPinPicker } from '@/components/location/location-pin-picker'
 import type { Pin } from '@/types'
 import { MyGigsterServices } from '@/components/gigster/my-gigster-services'
 import { ME_KEY, useAuth } from '@/lib/auth'
@@ -71,8 +70,6 @@ function ProfileContent() {
   const { user, signOut } = useAuth()
   const { data: merchant } = useMyMerchant()
   const { data: serviceProvider } = useMyServiceProvider()
-  const { data: toda } = useMyToda()
-  const { data: tricycleDriver } = useMyTricycleDriver()
   const { data: rider } = useMyPartnerRider()
   const { mutate } = useSWRConfig()
   const { accent, setAccent, presets } = useAccent()
@@ -232,17 +229,6 @@ function ProfileContent() {
               <span className="block truncate text-xs text-muted-foreground">Apartments, hotels and resorts guests can book.</span>
             </span>
           </Link>
-          <Link to="/tricycle-driver" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
-            <Bike className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">
-                {tricycleDriver ? 'Manage tricycle driver profile' : 'Become a Partner Tricycle'}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {tricycleDriver ? tricycleDriver.todaName : 'Drive Pasakay passenger rides.'}
-              </span>
-            </span>
-          </Link>
           <Link to="/explore?tab=orders" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
             <Truck className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
             <span className="min-w-0 flex-1">
@@ -251,15 +237,6 @@ function ProfileContent() {
               </span>
               <span className="block truncate text-xs text-muted-foreground">
                 {rider ? 'Take store delivery orders near you.' : 'Earn from store delivery orders.'}
-              </span>
-            </span>
-          </Link>
-          <Link to="/toda-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
-            <Bike className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{toda ? 'Manage my TODA' : 'Register a TODA'}</span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {toda ? toda.name : 'Register your tricycle operators and drivers association.'}
               </span>
             </span>
           </Link>
@@ -805,7 +782,7 @@ function HomeLocationSection() {
     <section aria-labelledby="home-location-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
       <h2 id="home-location-heading" className="text-sm font-bold">Home location</h2>
       <p className="text-xs text-muted-foreground">
-        Your home location for pabili, pasakay and padeliver. It fills the pickup and the venue by default. Only you can see it.
+        Your home location for deliveries. It fills the venue by default. Only you can see it.
       </p>
       <LocationPinPicker value={pin} onChange={setPin} height={180} />
       <Button type="button" variant="outline" disabled={!pin || saving || saved} onClick={() => void save()}>

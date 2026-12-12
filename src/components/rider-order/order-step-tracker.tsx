@@ -2,7 +2,7 @@ import { Check } from 'lucide-react'
 import { stepIndex, type OrderStep } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
 
-/** One shared tracker for Delivery and Pabili: dots and labels, exits show no step. */
+/** One shared tracker for Delivery orders: dots and labels, exits show no step. */
 export function OrderStepTracker({ steps, status }: { steps: readonly OrderStep[]; status: string }) {
   const current = stepIndex(steps, status)
 

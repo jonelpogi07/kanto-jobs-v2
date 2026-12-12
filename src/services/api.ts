@@ -41,7 +41,6 @@ import type {
   CreateTargetReportRequest,
   CreateGigsterBookingRequest,
   MerchantOrderDTO,
-  PabiliOrderDTO,
   PartnerRiderDTO,
   RiderJobDTO,
   CodStatusDTO,
@@ -78,17 +77,6 @@ import type {
   UpdateGigPostCostRequest,
   UpdateScreeningUnlockCostRequest,
   ScreeningUnlockResponse,
-  CreateTricycleGigRequest,
-  DriverReviewRequest,
-  RegisterTodaRequest,
-  TodaDTO,
-  TodaOption,
-  TodaSearchParams,
-  TricycleDriverDTO,
-  TricycleDriverRequest,
-  TricycleDriverSearchParams,
-  TricycleFeedParams,
-  TricycleModerationRequest,
   UpdateLocationRequest,
 } from '@/types'
 import type { KantoApi } from './contract'
@@ -235,12 +223,7 @@ const springBootApi: KantoApi = {
     createFromGigster: (req: CreateGigsterBookingRequest) =>
       data(http.post<JobPostDTO>('/jobs/from-gigster', req)),
     update: (id, req) => data(http.put<JobPostDTO>(`/jobs/${id}`, req)),
-    mine: (page = 0, size = 20, tricycle?: boolean) =>
-      data(
-        http.get<Page<JobPostDTO>>('/jobs/mine', {
-          params: { page, size, ...(tricycle === undefined ? {} : { tricycle }) },
-        }),
-      ),
+    mine: (page = 0, size = 20) => data(http.get<Page<JobPostDTO>>('/jobs/mine', { params: { page, size } })),
     complete: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/complete`)),
     screen: (id) => data(http.post<ScreeningUnlockResponse>(`/jobs/${id}/screen`)),
     cancel: (id) => data(http.post<JobPostDTO>(`/jobs/${id}/cancel`)),
@@ -254,25 +237,6 @@ const springBootApi: KantoApi = {
     myReview: (jobId) => data(http.get<ReviewDTO | ''>(`/jobs/${jobId}/reviews/mine`)).then((r) => r || null),
     searchNearbyGigsters: (req: SearchNearbyGigstersRequest) =>
       data(http.post<{ gigsters: import('@/types').NearbyGigsterDTO[]; count: number }>('/jobs/search-nearby-gigsters', req)),
-  },
-  tricycle: {
-    createGig: (req: CreateTricycleGigRequest) => data(http.post<JobPostDTO>('/tricycle/gigs', req)),
-    feed: (params: TricycleFeedParams) => data(http.get<Page<JobPostDTO>>('/tricycle/feed', { params })),
-  },
-  todas: {
-    register: (req: RegisterTodaRequest) => data(http.post<TodaDTO>('/todas', req)),
-    mine: () => data(http.get<TodaDTO>('/todas/me')),
-    update: (req: RegisterTodaRequest) => data(http.put<TodaDTO>('/todas/me', req)),
-    options: (q?: string) => data(http.get<TodaOption[]>('/todas', { params: q ? { q } : undefined })),
-    drivers: (params: { status?: TricycleDriverDTO['status']; page?: number }) =>
-      data(http.get<Page<TricycleDriverDTO>>('/todas/me/drivers', { params })),
-    reviewDriver: (id: number, req: DriverReviewRequest) =>
-      data(http.post<TricycleDriverDTO>(`/todas/me/drivers/${id}/review`, req)),
-  },
-  tricycleDrivers: {
-    apply: (req: TricycleDriverRequest) => data(http.post<TricycleDriverDTO>('/tricycle-drivers', req)),
-    mine: () => data(http.get<TricycleDriverDTO>('/tricycle-drivers/me')),
-    update: (req: TricycleDriverRequest) => data(http.put<TricycleDriverDTO>('/tricycle-drivers/me', req)),
   },
   merchants: {
     search: (params: CatalogSearchParams) =>
@@ -365,22 +329,6 @@ const springBootApi: KantoApi = {
     delivered: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/delivered`)),
     rate: (id, req) => data(http.post<ReviewDTO>(`/merchant-orders/${id}/rating`, req)),
     report: (id, req) => data(http.post<ReportDTO>(`/merchant-orders/${id}/report`, req)),
-  },
-  pabiliOrders: {
-    place: (req) => data(http.post<PabiliOrderDTO>('/pabili-orders', req)),
-    mine: (page = 0, size = 20) =>
-      data(http.get<Page<PabiliOrderDTO>>('/pabili-orders/mine', { params: { page, size } })),
-    receipt: (id, req) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/receipt`, req)),
-    get: (id) => data(http.get<PabiliOrderDTO>(`/pabili-orders/${id}`)),
-    cancel: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/cancel`)),
-    accept: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/accept`)),
-    drop: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/drop`)),
-    payment: (id, req) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/payment`, req)),
-    confirmPayment: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/confirm-payment`)),
-    notReceived: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/not-received`)),
-    delivered: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/delivered`)),
-    rate: (id, req) => data(http.post<ReviewDTO>(`/pabili-orders/${id}/rating`, req)),
-    report: (id, req) => data(http.post<ReportDTO>(`/pabili-orders/${id}/report`, req)),
   },
   riderOrders: {
     quote: (from, to) =>
@@ -504,14 +452,6 @@ const springBootApi: KantoApi = {
     moderatePartnerRider: (id, req) =>
       data(http.post<PartnerRiderDTO>(`/admin/partner-riders/${id}/moderate`, req)),
     flaggedRiderOrders: () => data(http.get<FlaggedRiderOrdersDTO>('/admin/rider-orders/flagged')),
-    todas: (params: TodaSearchParams) => data(http.get<Page<TodaDTO>>('/admin/todas', { params })),
-    toda: (id: number) => data(http.get<TodaDTO>(`/admin/todas/${id}`)),
-    moderateToda: (id: number, req: TricycleModerationRequest) =>
-      data(http.patch<TodaDTO>(`/admin/todas/${id}/moderation`, req)),
-    tricycleDrivers: (params: TricycleDriverSearchParams) =>
-      data(http.get<Page<TricycleDriverDTO>>('/admin/tricycle-drivers', { params })),
-    moderateTricycleDriver: (id: number, req: TricycleModerationRequest) =>
-      data(http.patch<TricycleDriverDTO>(`/admin/tricycle-drivers/${id}/moderation`, req)),
   },
 }
 

@@ -871,7 +871,7 @@ function StepDetails({
             value={title}
             maxLength={500}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Pabili ng kape sa Upaya Cafe"
+            placeholder="e.g. Magpa-deliver ng kape sa Upaya Cafe"
             className="h-11 bg-card pr-20"
             aria-invalid={showErrors && Boolean(errors.title)}
             disabled={isFormDisabled}

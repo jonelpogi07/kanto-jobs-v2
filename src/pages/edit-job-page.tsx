@@ -117,13 +117,11 @@ export function EditJobPage() {
 
   if (!job) return null
 
-  const isTricycle = job.tricycleMode != null
-  const locked = isTricycle && job.applicantCount > 0
   const amountNum = Number(amount)
   const minGigAmount = systemSettings?.minGigRate ?? 20
   const errors = {
-    title: !isTricycle && title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
-    category: !isTricycle && !category ? 'Pick a category.' : null,
+    title: title.trim().length < 5 ? 'Give your gig a short, clear title.' : null,
+    category: !category ? 'Pick a category.' : null,
     amount: !amountNum || amountNum < minGigAmount ? `Enter an amount of at least ₱${minGigAmount}.` : null,
     payment: paymentMethods.length === 0 ? 'Choose at least one payment method.' : null,
     schedule: timing === 'SCHEDULED' && !scheduledAt ? 'Pick a date and time.' : null,
@@ -191,21 +189,21 @@ export function EditJobPage() {
     try {
       const imageUrls = await resolveEditImageUrls()
       await api.jobs.update(jobId, {
-        title: isTricycle ? job!.title : title.trim(),
-        category: isTricycle ? job!.category : category!,
+        title: title.trim(),
+        category: category!,
         description: description.trim(),
         compensationType,
         amount: amountNum,
         paymentMethods,
-        barangay: isTricycle ? (job!.barangay ?? loc.barangay) : loc.barangay,
-        city: isTricycle ? (job!.city ?? loc.city) : loc.city,
-        landmark: isTricycle ? job!.landmark : landmark.trim(),
+        barangay: loc.barangay,
+        city: loc.city,
+        landmark: landmark.trim(),
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
         images: imageUrls,
         isNegotiable,
-        ...(isTricycle ? {} : venueEditFields(venueTouched, venue)),
+        ...venueEditFields(venueTouched, venue),
       })
       toast.success('Gig updated')
       await refreshAll()
@@ -240,26 +238,20 @@ export function EditJobPage() {
       />
       <RequireAuth title="Log in to edit this gig">
         <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-6 px-4 pt-4 pb-6">
-          {locked ? (
-            <p role="status" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm font-semibold text-warning-ink">
-              This gig already has applicants, so it can no longer be edited.
-            </p>
-          ) : null}
-          <fieldset disabled={locked} className="contents">
-          {!isTricycle ? <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="title">What do you need done?</Label>
             <Input
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Pabili ng kape sa Upaya Cafe"
+              placeholder="e.g. Magpa-deliver ng kape sa Upaya Cafe"
               className="h-11 bg-card"
               aria-invalid={showErrors && Boolean(errors.title)}
             />
             {err('title')}
-          </div> : null}
+          </div>
 
-          {!isTricycle ? <fieldset className="flex flex-col gap-2">
+          <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">Category</legend>
             <div className="grid grid-cols-2 gap-2">
               {GIG_CATEGORIES.map((c) => (
@@ -275,7 +267,7 @@ export function EditJobPage() {
               ))}
             </div>
             {err('category')}
-          </fieldset> : null}
+          </fieldset>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="description">Details</Label>
@@ -291,7 +283,7 @@ export function EditJobPage() {
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">Compensation</legend>
-            {!isTricycle ? <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {(['FIXED', 'HOURLY'] as const).map((t) => (
                 <button
                   key={t}
@@ -303,7 +295,7 @@ export function EditJobPage() {
                   {COMPENSATION_TYPE_LABELS[t]}
                 </button>
               ))}
-            </div> : null}
+            </div>
             <Label htmlFor="amount" className="sr-only">
               Amount in pesos
             </Label>
@@ -350,7 +342,7 @@ export function EditJobPage() {
             {err('payment')}
           </fieldset>
 
-          {!isTricycle ? <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="location">Barangay / City</Label>
               <LocationSelect
@@ -379,7 +371,7 @@ export function EditJobPage() {
                 onSaveAsHomeChange={() => {}}
               />
             )}
-          </div> : null}
+          </div>
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">When?</legend>
@@ -406,7 +398,6 @@ export function EditJobPage() {
                   error={showErrors ? errors.schedule : null}
                 />
             ) : null}
-            {!isTricycle ? (
               <>
                 <Label htmlFor="duration" className="mt-2">
                   Estimated duration (optional)
@@ -419,7 +410,6 @@ export function EditJobPage() {
                   className="h-11 bg-card"
                 />
               </>
-            ) : null}
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
@@ -475,13 +465,12 @@ export function EditJobPage() {
               )}
             </div>
           </fieldset>
-          </fieldset>
 
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={() => navigate(`/jobs/${jobId}`)} className="h-12 text-base font-bold flex-1">
               Cancel
             </Button>
-            <Button type="submit" className="h-12 text-base font-bold flex-1" disabled={submitting || isUploading || locked}>
+            <Button type="submit" className="h-12 text-base font-bold flex-1" disabled={submitting || isUploading}>
               {submitting || isUploading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
               Save changes
             </Button>

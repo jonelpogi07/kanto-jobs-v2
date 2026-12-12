@@ -4,9 +4,6 @@ import type { CodStatusDTO } from '@/types'
 import {
   DELIVERY_STEPS,
   DELIVERY_STEPS_COD,
-  PABILI_STEPS,
-  PABILI_STEPS_COD,
-  codAmountDue,
   codBadgeText,
   formatPeso,
   isClosedOrder,
@@ -24,8 +21,6 @@ assert.equal(codBadgeText(cod({ deliveredCount: 3, unlocked: true })), null)
 
 assert.equal(stepIndex(DELIVERY_STEPS, 'PICKED_UP'), 5)
 assert.equal(stepIndex(DELIVERY_STEPS_COD, 'PICKED_UP'), 4)
-assert.equal(stepIndex(PABILI_STEPS, 'DELIVERING'), 3)
-assert.equal(stepIndex(PABILI_STEPS_COD, 'DELIVERING'), 2)
 assert.equal(stepIndex(DELIVERY_STEPS, 'CANCELLED'), -1)
 assert.equal(stepIndex(DELIVERY_STEPS_COD, 'PENDING_PAYMENT'), -1)
 
@@ -44,9 +39,5 @@ assert.equal(isClosedOrder('SEARCHING_RIDER'), false)
 
 assert.equal(formatPeso(39), '₱39')
 assert.equal(formatPeso(1250.5), '₱1,250.50')
-
-assert.deepEqual(codAmountDue({ totalPayable: 539, deliveryFee: 39 }, false), { amount: 539, upTo: false })
-assert.deepEqual(codAmountDue({ totalPayable: 539, deliveryFee: 39, actualItemTotal: null }, true), { amount: 539, upTo: true })
-assert.deepEqual(codAmountDue({ totalPayable: 539, deliveryFee: 39, actualItemTotal: 420 }, true), { amount: 459, upTo: false })
 
 console.log('rider-order.check: ok')

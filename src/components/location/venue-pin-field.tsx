@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
+import { LocationPinPicker } from '@/components/location/location-pin-picker'
 import { VENUE_COPY, venueFor, venueReminder, type VenueKind } from '@/lib/venue'
 import type { Pin } from '@/types'
 

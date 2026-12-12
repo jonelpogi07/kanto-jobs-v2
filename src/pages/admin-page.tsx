@@ -13,7 +13,6 @@ import { AdminPartnerRidersTab } from '@/components/admin/AdminPartnerRidersTab'
 import type { AdminGigsShortcut, AdminUsersShortcut, ApplicationStatus, ReportStatus } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab'
-import { AdminTricycleTab } from '@/components/admin/AdminTricycleTab'
 import { AdminStaysTab } from '@/components/admin/AdminStaysTab'
 
 const ADMIN_TAB_TRIGGER =
@@ -117,9 +116,6 @@ export function AdminPage() {
               <TabsTrigger value="stays" className={ADMIN_TAB_TRIGGER}>
                 Stays
               </TabsTrigger>
-              <TabsTrigger value="tricycle" className={ADMIN_TAB_TRIGGER}>
-                Tricycle
-              </TabsTrigger>
               <TabsTrigger value="settings" className={ADMIN_TAB_TRIGGER}>
                 Settings
               </TabsTrigger>
@@ -132,7 +128,6 @@ export function AdminPage() {
             onSelectGigsFilter={showGigs}
             onSelectApplicationStatus={showApplications}
             onSelectReportStatus={showDisputes}
-            onSelectTricycle={() => setActiveTab('tricycle')}
           />
         </TabsContent>
         <TabsContent value="disputes">
@@ -167,9 +162,6 @@ export function AdminPage() {
         </TabsContent>
         <TabsContent value="stays">
           <AdminStaysTab />
-        </TabsContent>
-        <TabsContent value="tricycle">
-          <AdminTricycleTab />
         </TabsContent>
         <TabsContent value="settings">
           <AdminSettingsTab />

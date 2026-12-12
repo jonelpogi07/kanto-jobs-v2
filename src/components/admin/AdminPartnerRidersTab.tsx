@@ -64,7 +64,6 @@ export function AdminPartnerRidersTab() {
   const riders = data?.content ?? []
   const flaggedOrders = [
     ...(flagged?.delivery ?? []).map((order) => ({ order, path: `/orders/${order.id}` })),
-    ...(flagged?.pabili ?? []).map((order) => ({ order, path: `/pabili/${order.id}` })),
   ]
 
   async function moderate(rider: PartnerRiderDTO, action: RiderModerationRequest['action'], reason?: string) {

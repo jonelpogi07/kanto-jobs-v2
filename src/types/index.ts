@@ -46,60 +46,12 @@ export type ServiceCategory = 'PLUMBING' | 'AIRCON' | 'ELECTRICAL' | 'CLEANING' 
 
 export type ChatMessageType = 'text' | 'system' | 'marker' | 'report' | 'appeal'
 
-// ---------- Tricycle ----------
-
-export type TricycleMode = 'PASAKAY'
-export type DispatchStage = 'SEQUENTIAL' | 'BROADCAST' | 'LOCKED' | 'EXHAUSTED'
-export type TodaStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
-export type TricycleDriverStatus = 'PENDING_TODA' | 'PENDING_ADMIN' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
-export type RejectedBy = 'TODA' | 'ADMIN'
-
 export interface Pin {
   lat: number
   lng: number
   label?: string | null
   barangay?: string | null
   city?: string | null
-}
-
-export interface TodaOption {
-  id: number
-  name: string
-  barangay: string
-  city: string
-}
-
-export interface TricycleDriverDTO {
-  id: number
-  userId: number
-  userName: string
-  avatarUrl: string | null
-  todaId: number
-  todaName: string
-  todaStatus: TodaStatus
-  licenseNumber: string
-  licenseUrl: string
-  plateNumber: string
-  bodyNumber: string
-  status: TricycleDriverStatus
-  rejectedBy: RejectedBy | null
-  rejectionReason: string | null
-  createdAt: string | null
-}
-
-export interface TodaDTO {
-  id: number
-  name: string
-  barangay: string
-  city: string
-  lat: number
-  lng: number
-  ltfrbPermitNumber: string
-  ltfrbPermitUrl: string
-  status: TodaStatus
-  rejectionReason: string | null
-  presidentName: string | null
-  presidentDriver: TricycleDriverDTO | null
 }
 
 /** A report filed against the other party of a gig or chat thread. */
@@ -237,15 +189,8 @@ export interface JobPostDTO {
   screeningUnlockCost?: number | null
   screeningFeePaid?: number | null
   screeningUnlockedAt?: string | null
-  tricycleMode?: TricycleMode | null
   /** Venue pin for a service, gigster or open gig. Poster, admin, booked worker and accepted applicant only. */
   location?: Pin | null
-  pickup?: Pin | null
-  dropoff?: Pin | null
-  dispatchStage?: DispatchStage | null
-  dispatchTodaName?: string | null
-  dispatchExpiresAt?: string | null
-  /** Tricycle driver feed only: straight-line km from the TODA terminal to the pickup. */
   distanceKm?: number | null
 }
 
@@ -829,78 +774,9 @@ export interface ServicePackageRequest {
   sortOrder?: number
 }
 
-export interface RegisterTodaRequest {
-  name: string
-  barangay: string
-  city: string
-  lat: number
-  lng: number
-  ltfrbPermitNumber: string
-  ltfrbPermitUrl: string
-  licenseNumber: string
-  licenseUrl: string
-  plateNumber: string
-  bodyNumber: string
-}
-
-export interface TricycleDriverRequest {
-  todaId: number
-  licenseNumber: string
-  licenseUrl: string
-  plateNumber: string
-  bodyNumber: string
-}
-
-export interface DriverReviewRequest {
-  action: 'APPROVE' | 'REJECT' | 'SUSPEND'
-  reason?: string | null
-}
-
-export interface TricycleModerationRequest {
-  action: 'APPROVE' | 'REJECT' | 'SUSPEND' | 'REINSTATE'
-  reason?: string | null
-}
-
 export interface UpdateLocationRequest {
   lat: number
   lng: number
-}
-
-export interface CreateTricycleGigRequest {
-  mode: 'PASAKAY'
-  title?: string
-  description: string
-  pickup: Pin
-  dropoff: Pin
-  barangay?: string
-  city?: string
-  landmark?: string
-  amount: number
-  isNegotiable?: boolean
-  timing?: JobTiming
-  scheduledAt?: string | null
-  paymentMethods?: PaymentMethod[]
-  images?: string[]
-  /** Keep the home-side pin as the home pin when the account has none. The server treats a missing value as yes. */
-  saveAsHome?: boolean
-}
-
-export interface TricycleFeedParams {
-  mode?: TricycleMode
-  page?: number
-  size?: number
-}
-
-export interface TodaSearchParams {
-  status?: TodaStatus
-  q?: string
-  page?: number
-}
-
-export interface TricycleDriverSearchParams {
-  status?: TricycleDriverStatus
-  todaId?: number
-  page?: number
 }
 
 export interface CreateGigsterBookingRequest {
@@ -1066,8 +942,6 @@ export interface AdminOverviewDTO {
   activeServiceProviders: number
   verifiedServiceProviders: number
   pendingServiceProviders: number
-  pendingTodas: number
-  pendingTricycleDrivers: number
   urgentGigsToday: number
   totalApplications: number
   applicationsByStatus: Partial<Record<ApplicationStatus, number>>
@@ -1293,10 +1167,6 @@ export interface SystemSettingsDTO {
   merchantsEnabled: boolean
   servicesEnabled: boolean
   propertiesEnabled: boolean
-  tricycleEnabled: boolean
-  tricycleScreeningUnlockCost: number
-  tricycleDispatchMinutes: number
-  tricycleMaxRadiusKm: number
   /** GCash QR code image URL configured by the admin (nullable). */
   gcashQrUrl: string | null
   /** Optional GCash account name shown on the top-up screen. */
@@ -1334,10 +1204,6 @@ export interface UpdateSystemSettingsRequest {
   merchantsEnabled?: boolean
   servicesEnabled?: boolean
   propertiesEnabled?: boolean
-  tricycleEnabled?: boolean
-  tricycleScreeningUnlockCost?: number
-  tricycleDispatchMinutes?: number
-  tricycleMaxRadiusKm?: number
   gcashQrUrl?: string | null
   gcashAccountName?: string | null
   gcashMobileNumber?: string | null
@@ -1453,14 +1319,6 @@ export type MerchantOrderStatus =
   | 'REJECTED_BY_MERCHANT'
   | 'CANCELLED'
   | 'EXPIRED'
-export type PabiliOrderStatus =
-  | 'SEARCHING_RIDER'
-  | 'PENDING_PAYMENT'
-  | 'BUYING'
-  | 'DELIVERING'
-  | 'DELIVERED'
-  | 'CANCELLED'
-  | 'EXPIRED'
 export type RiderPaymentMethod = 'ONLINE_PAYMENT' | 'COD'
 export type RiderVehicleType = 'MOTORCYCLE' | 'BICYCLE' | 'E_BIKE' | 'OTHER'
 export type PartnerRiderStatus = 'PENDING_ADMIN' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
@@ -1483,7 +1341,7 @@ export interface RiderView {
   gcashQrUrl: string | null
 }
 
-/** Fields shared by Delivery and Pabili orders. */
+/** Fields shared by rider orders. */
 interface RiderOrderBase {
   id: number
   clientId: number
@@ -1538,23 +1396,9 @@ export interface MerchantOrderDTO extends RiderOrderBase {
   merchantDeadline: string | null
 }
 
-export interface PabiliOrderDTO extends RiderOrderBase {
-  items: string[]
-  estimatedBudget: number
-  pickupLat: number
-  pickupLng: number
-  pickupLabel: string | null
-  notes: string | null
-  receiptUrl: string | null
-  actualItemTotal: number | null
-  changeDue: number | null
-  extraDue: number | null
-  status: PabiliOrderStatus
-}
-
 /** One job in a rider's feed. */
 export interface RiderJobDTO {
-  kind: 'DELIVERY' | 'PABILI'
+  kind: 'DELIVERY'
   id: number
   pickupLabel: string | null
   pickupLat: number
@@ -1621,7 +1465,6 @@ export interface DeliveryQuoteDTO {
 
 export interface FlaggedRiderOrdersDTO {
   delivery: MerchantOrderDTO[]
-  pabili: PabiliOrderDTO[]
 }
 
 /** Deliver-now only; the fee is computed server-side from road distance. */
@@ -1635,24 +1478,7 @@ export interface CreateMerchantOrderRequest {
   dropoff: Pin
 }
 
-export interface CreatePabiliOrderRequest {
-  items: string[]
-  estimatedBudget: number
-  pickup: Pin
-  dropoff: Pin
-  barangay: string
-  city: string
-  landmark?: string
-  notes?: string
-  paymentMethod: RiderPaymentMethod
-}
-
 export interface SubmitPaymentRequest {
   referenceNumber: string
   proofUrl: string
-}
-
-export interface PabiliReceiptRequest {
-  receiptUrl: string
-  actualItemTotal: number
 }

@@ -15,7 +15,6 @@ import { VoiceToGigSheet, isSpeechRecognitionSupported } from '@/components/expl
 import { PostJobModalContent } from '@/pages/post-job-page'
 import { HomeLocationSheet } from '@/components/home-location-sheet'
 import { TermsGate } from '@/components/terms-gate'
-import { PabiliSheet } from '@/components/rider-order/pabili-sheet'
 
 interface NavItem {
   to: string
@@ -69,7 +68,6 @@ function AppShellInner() {
         <PostJobModal />
         <VoiceToGigModal />
         <HomeLocationSheet />
-        <PabiliSheet />
         <RiderLocationReporter />
       </div>
     </div>

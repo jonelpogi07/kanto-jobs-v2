@@ -43,10 +43,7 @@ import type {
   CreateJobPostRequest,
   CreateGigsterBookingRequest,
   CreateMerchantOrderRequest,
-  CreatePabiliOrderRequest,
   MerchantOrderDTO,
-  PabiliOrderDTO,
-  PabiliReceiptRequest,
   SubmitPaymentRequest,
   PartnerRiderDTO,
   PartnerRiderRequest,
@@ -94,17 +91,6 @@ import type {
   UpdateGigPostCostRequest,
   UpdateScreeningUnlockCostRequest,
   ScreeningUnlockResponse,
-  CreateTricycleGigRequest,
-  DriverReviewRequest,
-  RegisterTodaRequest,
-  TodaDTO,
-  TodaOption,
-  TodaSearchParams,
-  TricycleDriverDTO,
-  TricycleDriverRequest,
-  TricycleDriverSearchParams,
-  TricycleFeedParams,
-  TricycleModerationRequest,
   UpdateLocationRequest,
 } from '@/types'
 
@@ -174,7 +160,7 @@ export interface KantoApi {
     /** PUT /jobs/{id}  (poster only) */
     update(id: number, req: UpdateJobPostRequest): Promise<JobPostDTO>
     /** GET /jobs/mine */
-    mine(page?: number, size?: number, tricycle?: boolean): Promise<Page<JobPostDTO>>
+    mine(page?: number, size?: number): Promise<Page<JobPostDTO>>
     /** POST /jobs/{id}/complete */
     complete(id: number): Promise<JobPostDTO>
     /** POST /jobs/{id}/screen — charges once to unlock applicant screening. */
@@ -195,37 +181,6 @@ export interface KantoApi {
     reportNoShow(id: number): Promise<JobPostDTO>
     /** POST /jobs/search-nearby-gigsters */
     searchNearbyGigsters(req: SearchNearbyGigstersRequest): Promise<SearchNearbyGigstersResponse>
-  }
-  /** Tricycle (Pasakay / Pabili / Padeliver). */
-  tricycle: {
-    /** POST /tricycle/gigs — Pasakay or Pabili. */
-    createGig(req: CreateTricycleGigRequest): Promise<JobPostDTO>
-    /** GET /tricycle/feed — gigs offered to the driver's TODA. */
-    feed(params: TricycleFeedParams): Promise<Page<JobPostDTO>>
-  }
-  /** A TODA president's own organisation. */
-  todas: {
-    /** POST /todas */
-    register(req: RegisterTodaRequest): Promise<TodaDTO>
-    /** GET /todas/me */
-    mine(): Promise<TodaDTO>
-    /** PUT /todas/me */
-    update(req: RegisterTodaRequest): Promise<TodaDTO>
-    /** GET /todas?q= — approved TODAs only, for the driver dropdown. */
-    options(q?: string): Promise<TodaOption[]>
-    /** GET /todas/me/drivers */
-    drivers(params: { status?: TricycleDriverDTO['status']; page?: number }): Promise<Page<TricycleDriverDTO>>
-    /** POST /todas/me/drivers/{id}/review */
-    reviewDriver(id: number, req: DriverReviewRequest): Promise<TricycleDriverDTO>
-  }
-  /** A user's tricycle driver profile. */
-  tricycleDrivers: {
-    /** POST /tricycle-drivers */
-    apply(req: TricycleDriverRequest): Promise<TricycleDriverDTO>
-    /** GET /tricycle-drivers/me */
-    mine(): Promise<TricycleDriverDTO>
-    /** PUT /tricycle-drivers/me */
-    update(req: TricycleDriverRequest): Promise<TricycleDriverDTO>
   }
   merchants: {
     search(params: CatalogSearchParams): Promise<Page<MerchantDTO>>
@@ -333,23 +288,6 @@ export interface KantoApi {
     pickedUp(id: number): Promise<MerchantOrderDTO>
     /** Rider. */
     delivered(id: number): Promise<MerchantOrderDTO>
-    rate(id: number, req: CreateReviewRequest): Promise<ReviewDTO>
-    report(id: number, req: Pick<CreateTargetReportRequest, 'reason' | 'note'>): Promise<ReportDTO>
-  }
-  /** /api/v1/pabili-orders */
-  pabiliOrders: {
-    place(req: CreatePabiliOrderRequest): Promise<PabiliOrderDTO>
-    mine(page?: number, size?: number): Promise<Page<PabiliOrderDTO>>
-    get(id: number): Promise<PabiliOrderDTO>
-    cancel(id: number): Promise<PabiliOrderDTO>
-    accept(id: number): Promise<PabiliOrderDTO>
-    drop(id: number): Promise<PabiliOrderDTO>
-    payment(id: number, req: SubmitPaymentRequest): Promise<PabiliOrderDTO>
-    confirmPayment(id: number): Promise<PabiliOrderDTO>
-    notReceived(id: number): Promise<PabiliOrderDTO>
-    /** Rider: receipt photo and the actual item total. */
-    receipt(id: number, req: PabiliReceiptRequest): Promise<PabiliOrderDTO>
-    delivered(id: number): Promise<PabiliOrderDTO>
     rate(id: number, req: CreateReviewRequest): Promise<ReviewDTO>
     report(id: number, req: Pick<CreateTargetReportRequest, 'reason' | 'note'>): Promise<ReportDTO>
   }
@@ -499,15 +437,5 @@ export interface KantoApi {
     moderatePartnerRider(id: number, req: RiderModerationRequest): Promise<PartnerRiderDTO>
     /** GET /admin/rider-orders/flagged */
     flaggedRiderOrders(): Promise<FlaggedRiderOrdersDTO>
-    /** GET /admin/todas */
-    todas(params: TodaSearchParams): Promise<Page<TodaDTO>>
-    /** GET /admin/todas/{id} */
-    toda(id: number): Promise<TodaDTO>
-    /** PATCH /admin/todas/{id}/moderation */
-    moderateToda(id: number, req: TricycleModerationRequest): Promise<TodaDTO>
-    /** GET /admin/tricycle-drivers */
-    tricycleDrivers(params: TricycleDriverSearchParams): Promise<Page<TricycleDriverDTO>>
-    /** PATCH /admin/tricycle-drivers/{id}/moderation */
-    moderateTricycleDriver(id: number, req: TricycleModerationRequest): Promise<TricycleDriverDTO>
   }
 }

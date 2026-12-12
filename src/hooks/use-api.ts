@@ -8,7 +8,6 @@ import { api } from '@/services/api'
 import { AUTH_CHANGED_EVENT } from '@/services/token'
 import type {
   CatalogSearchParams,
-  JobPostDTO,
   Page,
   ChatMessageDTO,
   NotificationDTO,
@@ -16,8 +15,6 @@ import type {
   PropertySearchParams,
   StayStatus,
   SearchNearbyGigstersRequest,
-  TricycleDriverStatus,
-  TricycleFeedParams,
 } from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
@@ -112,23 +109,14 @@ export function useMerchantOrder(id: number | null | undefined) {
   })
 }
 
-export function usePabiliOrder(id: number | null | undefined) {
-  const { isAuthenticated } = useAuth()
-  const key = isAuthenticated && id != null && Number.isFinite(id) ? ['/pabili-orders/:id', id] : null
-  return useSWR(key, () => api.pabiliOrders.get(id!), {
-    refreshInterval: orderRefreshInterval,
-    onErrorRetry: retryWhenVisible,
-  })
-}
-
-/** The caller's own Delivery and Pabili orders. */
+/** The caller's own delivery orders. */
 export function useMyRiderOrders() {
   const { isAuthenticated } = useAuth()
   return useSWR(
     isAuthenticated ? '/rider-orders/mine' : null,
     async () => {
-      const [delivery, pabili] = await Promise.all([api.merchantOrders.mine(), api.pabiliOrders.mine()])
-      return { delivery: delivery.content, pabili: pabili.content }
+      const delivery = await api.merchantOrders.mine()
+      return { delivery: delivery.content }
     },
     liveOrderOptions,
   )
@@ -154,7 +142,7 @@ export function useCodStatus(total: number) {
   })
 }
 
-/** 404 (no application yet) surfaces as an error, like the tricycle driver profile. */
+/** 404 (no application yet) surfaces as an error. */
 export function useMyPartnerRider() {
   const { isAuthenticated, user } = useAuth()
   const key = isAuthenticated && user?.role !== 'ADMIN' ? '/partner-riders/me' : null
@@ -265,93 +253,15 @@ export function useNearbyGigsters(req: SearchNearbyGigstersRequest | null) {
   })
 }
 
-export function useMyToda() {
-  const { isAuthenticated, user } = useAuth()
-  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/todas/me' : null
-  return useSWR(key, () => api.todas.mine(), {
-    shouldRetryOnError: false,
-    revalidateOnFocus: true,
-  })
-}
-
-export function useMyTricycleDriver() {
-  const { isAuthenticated, user } = useAuth()
-  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/tricycle-drivers/me' : null
-  return useSWR(key, () => api.tricycleDrivers.mine(), {
-    shouldRetryOnError: false,
-    revalidateOnFocus: true,
-  })
-}
-
-export function useTodaOptions(q?: string) {
-  const { isAuthenticated, user } = useAuth()
-  const key = isAuthenticated && user?.role !== 'ADMIN' ? ['/todas', q ?? ''] : null
-  return useSWR(key, () => api.todas.options(q), { dedupingInterval: 30_000 })
-}
-
-/** Gigs offered to the driver's TODA. Polls every 15s while the tab is visible. */
-export function useTricycleFeed(params: TricycleFeedParams | null) {
-  const { isAuthenticated, user } = useAuth()
-  const key = isAuthenticated && user?.role !== 'ADMIN' && params ? ['/tricycle/feed', params] : null
-  useVisibilityRevalidate(key)
-  return useSWR(key, () => api.tricycle.feed(params!), {
-    keepPreviousData: true,
-    refreshInterval: () => (document.hidden ? 0 : 15_000),
-    revalidateOnFocus: true,
-    onErrorRetry: retryWhenVisible,
-  })
-}
-
-export function useTodaDrivers(params: { status?: TricycleDriverStatus; page?: number } | null) {
-  const { isAuthenticated, user } = useAuth()
-  const key = params && isAuthenticated && user?.role !== 'ADMIN' ? ['/todas/me/drivers', params] : null
-  return useSWR(key, () => api.todas.drivers(params!), {
-    keepPreviousData: true,
-    revalidateOnFocus: true,
-  })
-}
-
 export function useMyJobs() {
   const { isAuthenticated } = useAuth()
   const key = isAuthenticated ? '/jobs/mine' : null
   useVisibilityRevalidate(key)
-  // Tricycle gigs have their own list (useMyTricycleGigs); keeping them out stops them eating the page.
-  return useSWR(key, () => api.jobs.mine(0, 20, false), {
+  return useSWR(key, () => api.jobs.mine(0, 20), {
     refreshInterval: liveRefreshInterval,
     revalidateOnFocus: true,
     onErrorRetry: retryWhenVisible,
   })
-}
-
-const TRICYCLE_GIGS_PAGE_SIZE = 20
-const tricycleGigsKey = (page: number) => ['/jobs/mine', { tricycle: true, page }]
-// useSWRInfinite stores its state under this `$inf$` key; useRefreshAll/visibility revalidation must target it.
-const tricycleGigsInfiniteKey = () => serializeInfinite(tricycleGigsKey)
-
-export function useMyTricycleGigs() {
-  const { isAuthenticated } = useAuth()
-  const infiniteKey = isAuthenticated ? tricycleGigsInfiniteKey() : null
-  useVisibilityRevalidate(infiniteKey)
-  const { data, size, setSize, isLoading } = useSWRInfinite<Page<JobPostDTO>>(
-    (page, prev) => (!isAuthenticated || prev?.last ? null : tricycleGigsKey(page)),
-    ([, { page }]) => api.jobs.mine(page, TRICYCLE_GIGS_PAGE_SIZE, true),
-    {
-      // Posting a gig shifts every page, so refetch them all or page 2 would repeat page 1's last gig.
-      revalidateAll: true,
-      refreshInterval: liveRefreshInterval,
-      revalidateOnFocus: true,
-      onErrorRetry: retryWhenVisible,
-    },
-  )
-  const last = data?.[data.length - 1]
-  return {
-    jobs: data?.flatMap((p) => p.content) ?? [],
-    hasMore: last != null && !last.last,
-    loadMore: () => void setSize((n) => n + 1),
-    isLoading,
-    // Only a requested-but-unloaded page counts; background revalidation must not flash the button.
-    isLoadingMore: data != null && size > data.length,
-  }
 }
 
 export function useJobApplications(jobId: number, enabled: boolean) {
@@ -528,8 +438,7 @@ export function useChatMessages(threadId: number | null) {
 /** Revalidates every cached query after a write. Small app, so a broad refresh keeps things simple. */
 export function useRefreshAll() {
   const { mutate } = useSWRConfig()
-  // `() => true` skips `$inf$` keys, so the infinite Book list is revalidated explicitly.
-  return useCallback(() => Promise.all([mutate(() => true), mutate(tricycleGigsInfiniteKey())]), [mutate])
+  return useCallback(() => mutate(() => true), [mutate])
 }
 
 export function useCrossTabRevalidation(revalidate: () => void) {

@@ -36,7 +36,7 @@ export function hasIncompleteTabKeywordPhrase(query: string, intent: { index: nu
 
 export function cleanSearchLeadIns(query: string) {
   return query
-    .replace(/^(?:(?:i['’]?m\s+looking\s+for|looking\s+for|naghahanap(?:\s+ako)?\s+ng|gusto\s+ko\s+ng|pabili\s+ng|pa[-\s]?order\s+ng|search(?:\s+for)?|find|show(?:\s+me)?)(?:\s+(?:a|an|the))?\b[\s,.:;-]*)+/iu, '')
+    .replace(/^(?:(?:i['’]?m\s+looking\s+for|looking\s+for|naghahanap(?:\s+ako)?\s+ng|gusto\s+ko\s+ng|pa[-\s]?order\s+ng|search(?:\s+for)?|find|show(?:\s+me)?)(?:\s+(?:a|an|the))?\b[\s,.:;-]*)+/iu, '')
     .replace(/^[\s,.:;!?-]+|[\s,.:;!?-]+$/gu, '')
     .replace(/\s+/gu, ' ')
     .trim()

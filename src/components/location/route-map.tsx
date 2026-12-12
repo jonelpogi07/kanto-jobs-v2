@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, useMap } from 'react-leaflet'
-import { MapTiles } from '@/components/tricycle/map-tiles'
+import { MapTiles } from '@/components/location/map-tiles'
 import 'leaflet/dist/leaflet.css'
 import type { Pin } from '@/types'
 
@@ -30,7 +30,7 @@ function FitBounds({ points }: { points: [number, number][] }) {
   return null
 }
 
-/** Read-only map of a tricycle gig's pickup and drop-off pins, or one venue pin when there is no drop-off. */
+/** Read-only map of a venue pin, or a pickup and drop-off pair. */
 export function RouteMap({ pickup, dropoff, height = 180 }: { pickup: Pin; dropoff?: Pin; height?: number }) {
   const points: [number, number][] = [[pickup.lat, pickup.lng]]
   if (dropoff) points.push([dropoff.lat, dropoff.lng])

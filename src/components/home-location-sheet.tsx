@@ -3,7 +3,7 @@ import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal'
-import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
+import { LocationPinPicker } from '@/components/location/location-pin-picker'
 import { Button } from '@/components/ui/button'
 import { ME_KEY } from '@/lib/auth'
 import { useRefreshAll } from '@/hooks/use-api'
@@ -18,7 +18,7 @@ export function openHomePinSheet() {
   window.dispatchEvent(new Event(OPEN_EVENT))
 }
 
-/** Home pin for pasakay rides and Delivery/Pabili orders. Opens only when asked. */
+/** Home pin for deliveries. Opens only when asked. */
 export function HomeLocationSheet() {
   const { mutate } = useSWRConfig()
   const refreshAll = useRefreshAll()
@@ -61,7 +61,7 @@ export function HomeLocationSheet() {
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
           <p className="text-sm text-muted-foreground">
-            Set your home location. Kanto-Jobs uses it for pabili, pasakay and padeliver. Only you can see it.
+            Set your home location. Kanto-Jobs uses it for deliveries. Only you can see it.
           </p>
           <LocationPinPicker value={pin} onChange={setPin} height={200} />
         </div>

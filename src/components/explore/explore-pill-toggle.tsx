@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 import { PILL_LABELS, PILL_ORDER, type ExplorePill, type PillTab } from '@/lib/explore-pills'
 
-/** All / mine / incoming switch; same look as Tricycle's Book | Drive. */
+/** All / mine / incoming switch. */
 export function ExplorePillToggle({ tab, value, onChange, badge }: {
   tab: PillTab
   value: ExplorePill
