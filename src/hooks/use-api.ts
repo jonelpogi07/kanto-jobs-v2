@@ -95,31 +95,82 @@ export function useJob(id: number) {
   return useSWR(Number.isFinite(id) ? ['/jobs/:id', id] : null, () => api.jobs.getById(id))
 }
 
-/** One order, polled while open so status changes (merchant accepted, rider hired) appear without a reload. */
+const TERMINAL_ORDER_STATUSES = new Set(['DELIVERED', 'REJECTED_BY_MERCHANT', 'CANCELLED', 'EXPIRED'])
+const ORDER_REFRESH_MS = 15_000
+/** Poll an order every 15 s until it reaches a terminal status; never while the tab is hidden. */
+const orderRefreshInterval = (order?: { status: string }) =>
+  document.hidden || (order && TERMINAL_ORDER_STATUSES.has(order.status)) ? 0 : ORDER_REFRESH_MS
+
+const liveOrderOptions = { refreshInterval: liveRefreshInterval, onErrorRetry: retryWhenVisible }
+
 export function useMerchantOrder(id: number | null | undefined) {
   const { isAuthenticated } = useAuth()
   const key = isAuthenticated && id != null && Number.isFinite(id) ? ['/merchant-orders/:id', id] : null
   return useSWR(key, () => api.merchantOrders.get(id!), {
-    refreshInterval: liveRefreshInterval,
+    refreshInterval: orderRefreshInterval,
     onErrorRetry: retryWhenVisible,
   })
 }
 
-export function useMyMerchantOrders() {
+export function usePabiliOrder(id: number | null | undefined) {
   const { isAuthenticated } = useAuth()
-  return useSWR(isAuthenticated ? '/merchant-orders/mine' : null, () => api.merchantOrders.mine(), {
-    refreshInterval: liveRefreshInterval,
+  const key = isAuthenticated && id != null && Number.isFinite(id) ? ['/pabili-orders/:id', id] : null
+  return useSWR(key, () => api.pabiliOrders.get(id!), {
+    refreshInterval: orderRefreshInterval,
     onErrorRetry: retryWhenVisible,
   })
 }
 
-/** Orders for the caller's own store, from AWAITING_MERCHANT on. Pass false for non-merchants. */
-export function useStoreMerchantOrders(enabled = true) {
+/** The caller's own Delivery and Pabili orders. */
+export function useMyRiderOrders() {
   const { isAuthenticated } = useAuth()
-  return useSWR(isAuthenticated && enabled ? '/merchant-orders/store' : null, () => api.merchantOrders.store(), {
-    refreshInterval: liveRefreshInterval,
-    onErrorRetry: retryWhenVisible,
+  return useSWR(
+    isAuthenticated ? '/rider-orders/mine' : null,
+    async () => {
+      const [delivery, pabili] = await Promise.all([api.merchantOrders.mine(), api.pabiliOrders.mine()])
+      return { delivery, pabili }
+    },
+    liveOrderOptions,
+  )
+}
+
+/** Orders for the caller's own store. Pass false for non-merchants. */
+export function useStoreOrders(enabled = true) {
+  const { isAuthenticated } = useAuth()
+  return useSWR(isAuthenticated && enabled ? '/merchant-orders/store' : null, () => api.merchantOrders.store(), liveOrderOptions)
+}
+
+export function useDeliveryQuote(from: { lat: number; lng: number } | null, to: { lat: number; lng: number } | null) {
+  const { isAuthenticated } = useAuth()
+  const key = isAuthenticated && from && to ? ['/rider-orders/quote', from.lat, from.lng, to.lat, to.lng] : null
+  return useSWR(key, () => api.riderOrders.quote(from!, to!), { keepPreviousData: true, shouldRetryOnError: false })
+}
+
+export function useCodStatus(total: number) {
+  const { isAuthenticated } = useAuth()
+  return useSWR(isAuthenticated ? ['/rider-orders/cod-status', total] : null, () => api.riderOrders.codStatus(total), {
+    keepPreviousData: true,
+    shouldRetryOnError: false,
   })
+}
+
+/** 404 (no application yet) surfaces as an error, like the tricycle driver profile. */
+export function useMyPartnerRider() {
+  const { isAuthenticated, user } = useAuth()
+  const key = isAuthenticated && user?.role !== 'ADMIN' ? '/partner-riders/me' : null
+  return useSWR(key, () => api.partnerRiders.mine(), { shouldRetryOnError: false, revalidateOnFocus: true })
+}
+
+/** Open jobs near the rider. Pass null coordinates until the rider's position is known. */
+export function useAvailableRiderJobs(lat: number | null, lng: number | null) {
+  const { isAuthenticated } = useAuth()
+  const key = isAuthenticated && lat != null && lng != null ? ['/rider/jobs/available', lat, lng] : null
+  return useSWR(key, () => api.riderJobs.available(lat!, lng!), liveOrderOptions)
+}
+
+export function useActiveRiderJobs(enabled = true) {
+  const { isAuthenticated } = useAuth()
+  return useSWR(isAuthenticated && enabled ? '/rider/jobs/active' : null, () => api.riderJobs.active(), liveOrderOptions)
 }
 
 export function useMerchants(params: CatalogSearchParams | null, options: { keepPreviousData?: boolean } = {}) {

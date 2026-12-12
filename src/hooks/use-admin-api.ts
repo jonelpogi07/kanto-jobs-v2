@@ -5,10 +5,10 @@ import type {
   AdminApplicationSearchParams,
   AdminCatalogPartnerSearchParams,
   AdminGigSearchParams,
-  AdminMerchantOrderQueue,
   AdminReportSearchParams,
   AdminStaySearchParams,
   AdminUserSearchParams,
+  PartnerRiderStatus,
   TodaSearchParams,
   TricycleDriverSearchParams,
 } from '@/types'
@@ -169,10 +169,18 @@ export function useAdminReports(params: AdminReportSearchParams) {
     revalidateOnFocus: true,
   })
 }
-export function useAdminMerchantOrders(queue: AdminMerchantOrderQueue, page = 0) {
+export function usePartnerRiders(status?: PartnerRiderStatus, page = 0) {
   const enabled = useAdminEnabled()
-  return useSWR(enabled ? ['/admin/merchant-orders', queue, page] : null, () => api.admin.merchantOrders.list(queue, page), {
+  return useSWR(enabled ? ['/admin/partner-riders', status ?? 'ALL', page] : null, () => api.admin.partnerRiders(status, page), {
     keepPreviousData: true,
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}
+
+export function useFlaggedRiderOrders() {
+  const enabled = useAdminEnabled()
+  return useSWR(enabled ? '/admin/rider-orders/flagged' : null, () => api.admin.flaggedRiderOrders(), {
     refreshInterval: adminRefreshInterval,
     revalidateOnFocus: true,
   })

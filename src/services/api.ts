@@ -41,7 +41,12 @@ import type {
   CreateTargetReportRequest,
   CreateGigsterBookingRequest,
   MerchantOrderDTO,
-  AdminMerchantOrderQueue,
+  PabiliOrderDTO,
+  PartnerRiderDTO,
+  RiderJobDTO,
+  CodStatusDTO,
+  DeliveryQuoteDTO,
+  FlaggedRiderOrdersDTO,
   CreateServiceGigRequest,
   GigsterServiceDTO,
   GigsterServiceRequest,
@@ -344,15 +349,58 @@ const springBootApi: KantoApi = {
     place: (req) => data(http.post<MerchantOrderDTO>('/merchant-orders', req)),
     mine: (page = 0, size = 20) =>
       data(http.get<Page<MerchantOrderDTO>>('/merchant-orders/mine', { params: { page, size } })),
-    get: (id) => data(http.get<MerchantOrderDTO>(`/merchant-orders/${id}`)),
-    cancel: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/cancel`)),
-    report: (id, reason) => data(http.post<ReportDTO>(`/merchant-orders/${id}/report`, { reason })),
     store: (page = 0, size = 20) =>
       data(http.get<Page<MerchantOrderDTO>>('/merchant-orders/store', { params: { page, size } })),
-    accept: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/accept`)),
-    decline: (id, reason) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/decline`, { reason })),
-    preparing: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/preparing`)),
+    confirm: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/confirm`)),
+    reject: (id, reason) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/reject`, { reason })),
+    ready: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/ready`)),
     pickedUp: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/picked-up`)),
+    get: (id) => data(http.get<MerchantOrderDTO>(`/merchant-orders/${id}`)),
+    cancel: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/cancel`)),
+    accept: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/accept`)),
+    drop: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/drop`)),
+    payment: (id, req) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/payment`, req)),
+    confirmPayment: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/confirm-payment`)),
+    notReceived: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/not-received`)),
+    delivered: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/delivered`)),
+    rate: (id, req) => data(http.post<ReviewDTO>(`/merchant-orders/${id}/rating`, req)),
+    report: (id, reason) => data(http.post<ReportDTO>(`/merchant-orders/${id}/report`, { reason })),
+  },
+  pabiliOrders: {
+    place: (req) => data(http.post<PabiliOrderDTO>('/pabili-orders', req)),
+    mine: (page = 0, size = 20) =>
+      data(http.get<Page<PabiliOrderDTO>>('/pabili-orders/mine', { params: { page, size } })),
+    receipt: (id, req) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/receipt`, req)),
+    get: (id) => data(http.get<PabiliOrderDTO>(`/pabili-orders/${id}`)),
+    cancel: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/cancel`)),
+    accept: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/accept`)),
+    drop: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/drop`)),
+    payment: (id, req) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/payment`, req)),
+    confirmPayment: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/confirm-payment`)),
+    notReceived: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/not-received`)),
+    delivered: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/delivered`)),
+    rate: (id, req) => data(http.post<ReviewDTO>(`/pabili-orders/${id}/rating`, req)),
+    report: (id, reason) => data(http.post<ReportDTO>(`/pabili-orders/${id}/report`, { reason })),
+  },
+  riderOrders: {
+    quote: (from, to) =>
+      data(
+        http.get<DeliveryQuoteDTO>('/rider-orders/quote', {
+          params: { fromLat: from.lat, fromLng: from.lng, toLat: to.lat, toLng: to.lng },
+        }),
+      ),
+    codStatus: (total) => data(http.get<CodStatusDTO>('/rider-orders/cod-status', { params: { total } })),
+  },
+  riderJobs: {
+    available: (lat, lng) => data(http.get<RiderJobDTO[]>('/rider/jobs/available', { params: { lat, lng } })),
+    active: () => data(http.get<RiderJobDTO[]>('/rider/jobs/active')),
+  },
+  partnerRiders: {
+    apply: (req) => data(http.post<PartnerRiderDTO>('/partner-riders', req)),
+    resubmit: (req) => data(http.put<PartnerRiderDTO>('/partner-riders/me', req)),
+    mine: () => data(http.get<PartnerRiderDTO>('/partner-riders/me')),
+    setAvailable: (available) => data(http.put<PartnerRiderDTO>('/partner-riders/me/availability', { available })),
+    updateLocation: (lat, lng) => data(http.post<void>('/rider/location', { lat, lng })),
   },
   appeals: {
     submit: (reportId, req) => data(http.post<AppealDTO>(`/reports/${reportId}/appeal`, req)),
@@ -451,19 +499,11 @@ const springBootApi: KantoApi = {
       data(http.post<GigcoinTopupRequestDTO>(`/admin/topups/${id}/approve`)),
     rejectTopup: (id: number, req: ReviewGigcoinTopupRequest) =>
       data(http.post<GigcoinTopupRequestDTO>(`/admin/topups/${id}/reject`, req)),
-    merchantOrders: {
-      list: (queue: AdminMerchantOrderQueue, page = 0, size = 20) =>
-        data(http.get<Page<MerchantOrderDTO>>('/admin/merchant-orders', { params: { queue, page, size } })),
-      confirmPayment: (id: number) => data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/confirm-payment`)),
-      rejectPayment: (id: number, note?: string) =>
-        data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/reject-payment`, { note })),
-      refundOwed: (id: number) => data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/refund-owed`)),
-      refunded: (id: number, reference: string) =>
-        data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/refunded`, { reference })),
-      paidOut: (id: number, reference: string) =>
-        data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/paid-out`, { reference })),
-      payoutDue: (id: number) => data(http.post<MerchantOrderDTO>(`/admin/merchant-orders/${id}/payout-due`)),
-    },
+    partnerRiders: (status, page = 0) =>
+      data(http.get<Page<PartnerRiderDTO>>('/admin/partner-riders', { params: { status, page } })),
+    moderatePartnerRider: (id, req) =>
+      data(http.post<PartnerRiderDTO>(`/admin/partner-riders/${id}/moderate`, req)),
+    flaggedRiderOrders: () => data(http.get<FlaggedRiderOrdersDTO>('/admin/rider-orders/flagged')),
     todas: (params: TodaSearchParams) => data(http.get<Page<TodaDTO>>('/admin/todas', { params })),
     toda: (id: number) => data(http.get<TodaDTO>(`/admin/todas/${id}`)),
     moderateToda: (id: number, req: TricycleModerationRequest) =>

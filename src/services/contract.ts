@@ -43,8 +43,19 @@ import type {
   CreateJobPostRequest,
   CreateGigsterBookingRequest,
   CreateMerchantOrderRequest,
+  CreatePabiliOrderRequest,
   MerchantOrderDTO,
-  AdminMerchantOrderQueue,
+  PabiliOrderDTO,
+  PabiliReceiptRequest,
+  SubmitPaymentRequest,
+  PartnerRiderDTO,
+  PartnerRiderRequest,
+  PartnerRiderStatus,
+  RiderJobDTO,
+  RiderModerationRequest,
+  CodStatusDTO,
+  DeliveryQuoteDTO,
+  FlaggedRiderOrdersDTO,
   CreateServiceGigRequest,
   GigsterServiceDTO,
   GigsterServiceRequest,
@@ -294,20 +305,74 @@ export interface KantoApi {
     /** GET /api/v1/topups/mine — the caller's top-up requests, newest first. */
     mine(): Promise<GigcoinTopupRequestDTO[]>
   }
-  /** /api/v1/merchant-orders: paid orders that become a Padeliver gig once the store accepts. */
+  /** /api/v1/merchant-orders: Delivery orders a Partner Rider accepts directly (no gig, no admin escrow). */
   merchantOrders: {
     place(req: CreateMerchantOrderRequest): Promise<MerchantOrderDTO>
     mine(page?: number, size?: number): Promise<Page<MerchantOrderDTO>>
-    get(id: number): Promise<MerchantOrderDTO>
-    cancel(id: number): Promise<MerchantOrderDTO>
-    report(id: number, reason: string): Promise<ReportDTO>
-    /** The caller's store: every order from AWAITING_MERCHANT on. */
+    /** The caller's store: every order from PENDING_MERCHANT on. */
     store(page?: number, size?: number): Promise<Page<MerchantOrderDTO>>
+    get(id: number): Promise<MerchantOrderDTO>
+    /** Merchant: accept the order so riders can be searched. */
+    confirm(id: number): Promise<MerchantOrderDTO>
+    /** Merchant: reject the order. */
+    reject(id: number, reason: string): Promise<MerchantOrderDTO>
+    cancel(id: number): Promise<MerchantOrderDTO>
+    /** Rider: claim the order (409 "Another rider took this" if someone else did). */
     accept(id: number): Promise<MerchantOrderDTO>
-    decline(id: number, reason: string): Promise<MerchantOrderDTO>
-    preparing(id: number): Promise<MerchantOrderDTO>
-    /** Hired rider only. */
+    /** Rider: give the order back. */
+    drop(id: number): Promise<MerchantOrderDTO>
+    /** Client: attach the GCash payment proof. */
+    payment(id: number, req: SubmitPaymentRequest): Promise<MerchantOrderDTO>
+    /** Rider: payment received. */
+    confirmPayment(id: number): Promise<MerchantOrderDTO>
+    /** Rider: client says the payment was not received. */
+    notReceived(id: number): Promise<MerchantOrderDTO>
+    /** Merchant: food is ready. */
+    ready(id: number): Promise<MerchantOrderDTO>
+    /** Rider. */
     pickedUp(id: number): Promise<MerchantOrderDTO>
+    /** Rider. */
+    delivered(id: number): Promise<MerchantOrderDTO>
+    rate(id: number, req: CreateReviewRequest): Promise<ReviewDTO>
+    report(id: number, reason: string): Promise<ReportDTO>
+  }
+  /** /api/v1/pabili-orders */
+  pabiliOrders: {
+    place(req: CreatePabiliOrderRequest): Promise<PabiliOrderDTO>
+    mine(page?: number, size?: number): Promise<Page<PabiliOrderDTO>>
+    get(id: number): Promise<PabiliOrderDTO>
+    cancel(id: number): Promise<PabiliOrderDTO>
+    accept(id: number): Promise<PabiliOrderDTO>
+    drop(id: number): Promise<PabiliOrderDTO>
+    payment(id: number, req: SubmitPaymentRequest): Promise<PabiliOrderDTO>
+    confirmPayment(id: number): Promise<PabiliOrderDTO>
+    notReceived(id: number): Promise<PabiliOrderDTO>
+    /** Rider: receipt photo and the actual item total. */
+    receipt(id: number, req: PabiliReceiptRequest): Promise<PabiliOrderDTO>
+    delivered(id: number): Promise<PabiliOrderDTO>
+    rate(id: number, req: CreateReviewRequest): Promise<ReviewDTO>
+    report(id: number, reason: string): Promise<ReportDTO>
+  }
+  /** /api/v1/rider-orders: pricing helpers for the order forms. */
+  riderOrders: {
+    /** GET /rider-orders/quote */
+    quote(from: { lat: number; lng: number }, to: { lat: number; lng: number }): Promise<DeliveryQuoteDTO>
+    /** GET /rider-orders/cod-status?total= */
+    codStatus(total: number): Promise<CodStatusDTO>
+  }
+  /** /api/v1/rider/jobs */
+  riderJobs: {
+    available(lat: number, lng: number): Promise<RiderJobDTO[]>
+    active(): Promise<RiderJobDTO[]>
+  }
+  /** /api/v1/partner-riders */
+  partnerRiders: {
+    apply(req: PartnerRiderRequest): Promise<PartnerRiderDTO>
+    resubmit(req: PartnerRiderRequest): Promise<PartnerRiderDTO>
+    mine(): Promise<PartnerRiderDTO>
+    setAvailable(available: boolean): Promise<PartnerRiderDTO>
+    /** POST /rider/location */
+    updateLocation(lat: number, lng: number): Promise<void>
   }
   /** POST /reports/{reportId}/appeal */
   appeals: {
@@ -428,16 +493,12 @@ export interface KantoApi {
     approveTopup(id: number): Promise<GigcoinTopupRequestDTO>
     /** POST /admin/topups/{id}/reject */
     rejectTopup(id: number, req: ReviewGigcoinTopupRequest): Promise<GigcoinTopupRequestDTO>
-    /** /admin/merchant-orders */
-    merchantOrders: {
-      list(queue: AdminMerchantOrderQueue, page?: number, size?: number): Promise<Page<MerchantOrderDTO>>
-      confirmPayment(id: number): Promise<MerchantOrderDTO>
-      rejectPayment(id: number, note?: string): Promise<MerchantOrderDTO>
-      refundOwed(id: number): Promise<MerchantOrderDTO>
-      refunded(id: number, reference: string): Promise<MerchantOrderDTO>
-      paidOut(id: number, reference: string): Promise<MerchantOrderDTO>
-      payoutDue(id: number): Promise<MerchantOrderDTO>
-    }
+    /** GET /admin/partner-riders?status=&page= */
+    partnerRiders(status?: PartnerRiderStatus, page?: number): Promise<Page<PartnerRiderDTO>>
+    /** POST /admin/partner-riders/{id}/moderate */
+    moderatePartnerRider(id: number, req: RiderModerationRequest): Promise<PartnerRiderDTO>
+    /** GET /admin/rider-orders/flagged */
+    flaggedRiderOrders(): Promise<FlaggedRiderOrdersDTO>
     /** GET /admin/todas */
     todas(params: TodaSearchParams): Promise<Page<TodaDTO>>
     /** GET /admin/todas/{id} */

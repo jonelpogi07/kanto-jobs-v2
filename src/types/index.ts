@@ -837,22 +837,6 @@ export interface ServicePackageRequest {
   sortOrder?: number
 }
 
-export interface CreateMerchantGigRequest {
-  merchantId: number
-  items: Array<{ productId: number; quantity: number; notes?: string }>
-  amount: number
-  paymentMethods: PaymentMethod[]
-  barangay: string
-  city: string
-  landmark?: string
-  timing: JobTiming
-  scheduledAt?: string | null
-  estimatedDuration?: string | null
-  isNegotiable?: boolean
-  /** Where the tricycle should bring the order. */
-  dropoff: Pin
-}
-
 export interface RegisterTodaRequest {
   name: string
   barangay: string
@@ -1327,6 +1311,21 @@ export interface SystemSettingsDTO {
   gcashMobileNumber: string | null
   /** GigCoins credited per ₱1 paid through GCash (server-priced, defaults to 1). */
   gcashGigCoinsPerPhp: number
+  riderBaseFee: number
+  riderBaseKm: number
+  riderFeePerTenthKm: number
+  riderMaxKm: number
+  codUnlockOrders: number
+  codMaxOrderTotal: number
+  merchantResponseMinutes: number
+  paymentWindowMinutes: number
+  riderSearchMinutes: number
+  riderDispatchRadiusKm: number
+  riderDispatchExclusiveMinutes: number
+  riderMaxActiveOrders: number
+  riderConfirmMinutes: number
+  riderStaleHours: number
+  ridersEnabled: boolean
   /** Manually cropped Display QR image URL configured by the admin (nullable). */
   displayQrUrl: string | null
   updatedAt: string
@@ -1350,6 +1349,21 @@ export interface UpdateSystemSettingsRequest {
   gcashMobileNumber?: string | null
   gcashGigCoinsPerPhp?: number
   displayQrUrl?: string | null
+  riderBaseFee?: number
+  riderBaseKm?: number
+  riderFeePerTenthKm?: number
+  riderMaxKm?: number
+  codUnlockOrders?: number
+  codMaxOrderTotal?: number
+  merchantResponseMinutes?: number
+  paymentWindowMinutes?: number
+  riderSearchMinutes?: number
+  riderDispatchRadiusKm?: number
+  riderDispatchExclusiveMinutes?: number
+  riderMaxActiveOrders?: number
+  riderConfirmMinutes?: number
+  riderStaleHours?: number
+  ridersEnabled?: boolean
 }
 
 export interface UpdateCompletionDeductionRequest {
@@ -1435,64 +1449,216 @@ export interface ReviewGigcoinTopupRequest {
 }
 
 export type MerchantOrderStatus =
+  | 'PENDING_MERCHANT'
+  | 'SEARCHING_RIDER'
   | 'PENDING_PAYMENT'
-  | 'AWAITING_MERCHANT'
-  | 'FINDING_RIDER'
-  | 'RIDER_ACCEPTED'
   | 'PREPARING'
-  | 'OUT_FOR_DELIVERY'
+  | 'READY_FOR_PICKUP'
+  | 'PICKED_UP'
+  | 'DELIVERED'
+  | 'REJECTED_BY_MERCHANT'
+  | 'CANCELLED'
+  | 'EXPIRED'
+export type PabiliOrderStatus =
+  | 'SEARCHING_RIDER'
+  | 'PENDING_PAYMENT'
+  | 'BUYING'
+  | 'DELIVERING'
   | 'DELIVERED'
   | 'CANCELLED'
   | 'EXPIRED'
-export type OrderRefundStatus = 'NONE' | 'OWED' | 'REFUNDED'
-export type OrderPayoutStatus = 'NOT_DUE' | 'AWAITING_PAYOUT' | 'PAID_TO_MERCHANT'
+export type RiderPaymentMethod = 'ONLINE_PAYMENT' | 'COD'
+export type RiderVehicleType = 'MOTORCYCLE' | 'BICYCLE' | 'E_BIKE' | 'OTHER'
+export type PartnerRiderStatus = 'PENDING_ADMIN' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
 
-export interface MerchantOrderDTO {
+export interface RiderLocationDTO {
+  lat: number
+  lng: number
+  updatedAt: string
+}
+
+/** Narrow rider view for order screens. GCash only goes to the client while paying. */
+export interface RiderView {
   id: number
-  merchantId: number
-  merchantName: string
-  merchantPrepTimeMin: number | null
-  merchantPrepTimeMax: number | null
+  name: string
+  avatarUrl: string | null
+  vehicleType: RiderVehicleType
+  plateNumber: string | null
+  gcashAccountName: string | null
+  gcashNumber: string | null
+  gcashQrUrl: string | null
+}
+
+/** Fields shared by Delivery and Pabili orders. */
+interface RiderOrderBase {
+  id: number
   clientId: number
   clientName: string
-  items: OrderItemDTO[]
-  itemSubtotal: number
-  feePercent: number
-  feeGigCoins: number
-  /** The rider fee; never part of the amount paid to admin. */
-  riderFee: number
+  paymentMethod: RiderPaymentMethod
+  distanceKm: number
+  distanceEstimated: boolean
+  deliveryFee: number
+  totalPayable: number
+  rider: RiderView | null
+  dropoffLat: number
+  dropoffLng: number
   dropoffLabel: string | null
   barangay: string
   city: string
   landmark: string | null
-  referenceNumber: string
+  referenceNumber: string | null
   proofUrl: string | null
-  clientGcashNumber: string | null
-  status: MerchantOrderStatus
-  declineReason: string | null
-  adminNote: string | null
-  merchantDeadline: string | null
-  riderDeadline: string | null
-  gigId: number | null
-  preparedBeforeRiderQuit: boolean
-  refundStatus: OrderRefundStatus
-  refundReference: string | null
-  refundedAt: string | null
-  payoutStatus: OrderPayoutStatus
-  payoutReference: string | null
-  paidOutAt: string | null
-  /** Only filled for the store owner and admin. */
-  merchantGcashAccountName: string | null
-  merchantGcashMobileNumber: string | null
-  merchantGcashQrUrl: string | null
+  searchStartedAt: string | null
+  riderAcceptedAt: string | null
+  paymentDeadline: string | null
+  paymentSubmittedAt: string | null
+  paymentConfirmedAt: string | null
+  statusChangedAt: string | null
+  deliveredAt: string | null
+  flaggedAt: string | null
+  flagReason: string | null
+  notReceivedCount: number
+  /** The client has paid (or it is COD), so they can report a rider who goes quiet. */
+  canReportRider: boolean
+  /** Chat between the client and the rider; null until a rider is attached. */
+  chatThreadId: number | null
+  /** Only for the order's client and the merchant owner while a rider is attached and the order is active. */
+  riderLocation: RiderLocationDTO | null
   createdAt: string
   updatedAt: string
 }
 
-export interface CreateMerchantOrderRequest extends CreateMerchantGigRequest {
-  referenceNumber: string
-  proofUrl: string
-  clientGcashNumber: string
+export interface MerchantOrderDTO extends RiderOrderBase {
+  merchantId: number
+  merchantName: string
+  merchantPrepTimeMin: number | null
+  merchantPrepTimeMax: number | null
+  items: OrderItemDTO[]
+  itemSubtotal: number
+  feePercent: number
+  feeGigCoins: number
+  merchantLat: number
+  merchantLng: number
+  status: MerchantOrderStatus
+  declineReason: string | null
+  merchantDeadline: string | null
 }
 
-export type AdminMerchantOrderQueue = 'payments' | 'refunds' | 'payouts' | 'all'
+export interface PabiliOrderDTO extends RiderOrderBase {
+  items: string[]
+  estimatedBudget: number
+  pickupLat: number
+  pickupLng: number
+  pickupLabel: string | null
+  notes: string | null
+  receiptUrl: string | null
+  actualItemTotal: number | null
+  changeDue: number | null
+  extraDue: number | null
+  status: PabiliOrderStatus
+}
+
+/** One job in a rider's feed. */
+export interface RiderJobDTO {
+  kind: 'DELIVERY' | 'PABILI'
+  id: number
+  pickupLabel: string | null
+  pickupLat: number
+  pickupLng: number
+  dropoffLabel: string | null
+  distanceToPickupKm: number
+  tripKm: number
+  deliveryFee: number
+  orderTotal: number
+  paymentMethod: RiderPaymentMethod
+  searchStartedAt: string
+}
+
+export interface PartnerRiderDTO {
+  id: number
+  userId: number
+  userName: string
+  avatarUrl: string | null
+  status: PartnerRiderStatus
+  validIdUrl: string | null
+  vehicleType: RiderVehicleType
+  plateNumber: string | null
+  gcashAccountName: string | null
+  gcashNumber: string | null
+  gcashQrUrl: string | null
+  isAvailable: boolean
+  lastLat: number | null
+  lastLng: number | null
+  locationUpdatedAt: string | null
+  adminNote: string | null
+  createdAt: string
+}
+
+export interface PartnerRiderRequest {
+  validIdUrl?: string | null
+  vehicleType: RiderVehicleType
+  plateNumber?: string | null
+  gcashAccountName?: string | null
+  gcashNumber?: string | null
+  gcashQrUrl?: string | null
+}
+
+export interface RiderModerationRequest {
+  action: 'APPROVE' | 'REJECT' | 'SUSPEND' | 'REINSTATE'
+  /** Required for REJECT and SUSPEND. */
+  note?: string
+}
+
+export interface CodStatusDTO {
+  deliveredCount: number
+  unlockAt: number
+  unlocked: boolean
+  maxTotal: number
+  withinCap: boolean
+  /** Why COD is unavailable; null when it is allowed. */
+  message: string | null
+}
+
+export interface DeliveryQuoteDTO {
+  distanceKm: number
+  distanceEstimated: boolean
+  deliveryFee: number
+}
+
+export interface FlaggedRiderOrdersDTO {
+  delivery: MerchantOrderDTO[]
+  pabili: PabiliOrderDTO[]
+}
+
+/** Deliver-now only; the fee is computed server-side from road distance. */
+export interface CreateMerchantOrderRequest {
+  merchantId: number
+  items: Array<{ productId: number; quantity: number; notes?: string }>
+  paymentMethod: RiderPaymentMethod
+  barangay: string
+  city: string
+  landmark?: string
+  dropoff: Pin
+}
+
+export interface CreatePabiliOrderRequest {
+  items: string[]
+  estimatedBudget: number
+  pickup: Pin
+  dropoff: Pin
+  barangay: string
+  city: string
+  landmark?: string
+  notes?: string
+  paymentMethod: RiderPaymentMethod
+}
+
+export interface SubmitPaymentRequest {
+  referenceNumber: string
+  proofUrl: string
+}
+
+export interface PabiliReceiptRequest {
+  receiptUrl: string
+  actualItemTotal: number
+}
