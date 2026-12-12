@@ -73,3 +73,13 @@ export function uploadTopupProof(file: File): Promise<string> {
 export function uploadTricycleDocument(file: File): Promise<string> {
   return uploadImage(file, 'tricycle-document')
 }
+
+/** Client payment proof for a rider order, and the rider's pabili receipt. */
+export function uploadOrderProof(file: File): Promise<string> {
+  return uploadImage(file, 'order-proof')
+}
+
+/** A Partner Rider's valid ID. */
+export function uploadRiderDocument(file: File): Promise<string> {
+  return uploadImage(file, 'rider-document')
+}
