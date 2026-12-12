@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import type { ApplicationDTO, JobPostDTO } from '@/types'
 import {
   countOffersAwaitingMe,
+  hasPills,
   isGigsterBookingIMade,
   isGigsterBookingOfMe,
   isPlainApplication,
@@ -16,6 +17,8 @@ import {
 const job = (j: Partial<JobPostDTO>) => j as JobPostDTO
 const app = (a: Partial<ApplicationDTO>) => a as ApplicationDTO
 
+assert.equal(hasPills('orders'), false)
+assert.equal(hasPills('merchant'), true)
 assert.equal(parsePill('mine'), 'mine')
 assert.equal(parsePill('incoming'), 'incoming')
 assert.equal(parsePill('bogus'), 'all')

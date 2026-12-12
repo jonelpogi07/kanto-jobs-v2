@@ -3,7 +3,7 @@ import type { ExploreTab } from '@/lib/explore-search'
 import type { ApplicationDTO, JobPostDTO } from '@/types'
 
 export type ExplorePill = 'all' | 'mine' | 'incoming'
-export type PillTab = Exclude<ExploreTab, 'tricycle'>
+export type PillTab = Exclude<ExploreTab, 'orders'>
 
 export const PILL_ORDER: readonly ExplorePill[] = ['all', 'mine', 'incoming']
 
@@ -16,7 +16,7 @@ export const PILL_LABELS: Record<PillTab, Record<ExplorePill, string>> = {
 }
 
 export function hasPills(tab: ExploreTab): tab is PillTab {
-  return tab !== 'tricycle'
+  return tab !== 'orders'
 }
 
 export function parsePill(raw: string | null): ExplorePill {

@@ -1,16 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike, BedDouble, Home } from 'lucide-react'
-import { TricycleTab } from '@/components/tricycle/tricycle-tab'
-import { openPabiliSheet } from '@/components/rider-order/pabili-sheet'
-import {
-  DEFAULT_TRICYCLE_FILTERS,
-  TricycleFilterButton,
-  TricycleHeaderRow,
-  type TricycleFilters,
-  type TricycleModeFilter,
-} from '@/components/tricycle/tricycle-filters'
+import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Package, BedDouble, Home } from 'lucide-react'
+import { OrdersTab } from '@/components/rider/orders-tab'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
@@ -128,7 +120,7 @@ function normalizeVoiceSearchQuery(results: VoiceSearchResultsLike) {
     .slice(0, 500)
 }
 
-const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'gigsters', 'tricycle', 'merchant', 'services', 'properties']
+const EXPLORE_TAB_ORDER: readonly ExploreTab[] = ['gigs', 'gigsters', 'orders', 'merchant', 'services', 'properties']
 // Survive Explore unmounting (opening a detail page), so coming back restores the tab and its scroll.
 let lastExploreTab: ExploreTab = 'gigs'
 const savedTabScrollTops: Partial<Record<ExploreTab, number>> = {}
@@ -387,7 +379,8 @@ export function ExplorePage() {
   const { data: systemSettings } = useSystemSettings()
   const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab] = useState<ExploreTab>(() => {
-    const requested = searchParams.get('tab') as ExploreTab | null
+    const raw = searchParams.get('tab')
+    const requested = (raw === 'tricycle' ? 'orders' : raw) as ExploreTab | null
     return requested && EXPLORE_TAB_ORDER.includes(requested) ? requested : lastExploreTab
   })
   // The pill lives only in the URL, so same-route links (job card → ?pill=mine&gig=…) and back/forward switch it.
@@ -448,12 +441,12 @@ export function ExplorePage() {
   useEffect(() => {
     if (tab === 'merchant' && systemSettings?.merchantsEnabled === false) selectExploreTab('gigs')
     if (tab === 'services' && systemSettings?.servicesEnabled === false) selectExploreTab('gigs')
-    if (tab === 'tricycle' && systemSettings?.tricycleEnabled === false) selectExploreTab('gigs')
+    if (tab === 'orders' && systemSettings?.ridersEnabled === false) selectExploreTab('gigs')
     if (tab === 'properties' && systemSettings?.propertiesEnabled === false) selectExploreTab('gigs')
-  }, [selectExploreTab, tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled, systemSettings?.tricycleEnabled, systemSettings?.propertiesEnabled])
+  }, [selectExploreTab, tab, systemSettings?.merchantsEnabled, systemSettings?.servicesEnabled, systemSettings?.ridersEnabled, systemSettings?.propertiesEnabled])
   const [queries, setQueries] = useState<Record<ExploreTab, string>>({
     gigs: '',
-    tricycle: '',
+    orders: '',
     gigsters: '',
     merchant: '',
     services: '',
@@ -461,7 +454,7 @@ export function ExplorePage() {
   })
   const [searchInputs, setSearchInputs] = useState<Record<ExploreTab, string>>({
     gigs: '',
-    tricycle: '',
+    orders: '',
     gigsters: '',
     merchant: '',
     services: '',
@@ -492,9 +485,6 @@ export function ExplorePage() {
   }
 
   const [category, setCategory] = useState<JobCategory | undefined>()
-  const [tricycleView, setTricycleView] = useState<'book' | 'drive'>('book')
-  const [tricycleMode, setTricycleMode] = useState<TricycleModeFilter>('ALL')
-  const [tricycleFilters, setTricycleFilters] = useState<TricycleFilters>(DEFAULT_TRICYCLE_FILTERS)
 
   const [merchantCategory, setMerchantCategory] = useState<MerchantCategory[] | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
@@ -918,9 +908,9 @@ setAppsByGig(map)
 
   const merchantsEnabled = systemSettings?.merchantsEnabled
   const servicesEnabled = systemSettings?.servicesEnabled
-  const tricycleEnabled = systemSettings?.tricycleEnabled
+  const ridersEnabled = systemSettings?.ridersEnabled
   const hasMatches = (mode: string, count: number) => (mode === 'exact' || mode === 'closest' ? count : 0)
-  // Tricycle results live inside TricycleTab, so a search there that names another tab moves on.
+  // Orders results live inside OrdersTab, so a search there that names another tab moves on.
   const currentTabMatchCount =
     tab === 'gigs' ? hasMatches(jobSearchResults.mode, jobs.length) :
     tab === 'gigsters' ? hasMatches(gigsterSearchResults.mode, gigsterSearchResults.items.length) :
@@ -944,7 +934,7 @@ setAppsByGig(map)
     const enabledTabs = EXPLORE_TAB_ORDER.filter((id) =>
       (id !== 'merchant' || merchantsEnabled !== false) &&
       (id !== 'services' || servicesEnabled !== false) &&
-      (id !== 'tricycle' || tricycleEnabled !== false) &&
+      (id !== 'orders' || ridersEnabled !== false) &&
       (id !== 'properties' || systemSettings?.propertiesEnabled !== false))
     const nextTab = resolveSearchTab(tab, pendingTabIntent.intent, currentTabMatchCount, pendingTabIntent.query, enabledTabs)
     setPendingTabIntent(null)
@@ -954,7 +944,7 @@ setAppsByGig(map)
     setSearchInputs((current) => ({ ...current, [tab]: '', [nextTab]: term }))
     selectExploreTab(nextTab)
   }, [pendingTabIntent, tab, deferredQuery, queries, currentTabLoading, currentTabMatchCount, selectExploreTab,
-    merchantsEnabled, servicesEnabled, tricycleEnabled, systemSettings?.propertiesEnabled])
+    merchantsEnabled, servicesEnabled, ridersEnabled, systemSettings?.propertiesEnabled])
 
   const GLOBAL_MEAN_RATING = gigsters.length
     ? gigsters.reduce((s, g) => s + g.ratingAverage, 0) / gigsters.length
@@ -995,14 +985,14 @@ setAppsByGig(map)
   const exploreTabs: { id: ExploreTab; label: string; Icon: typeof Briefcase }[] = ([
     { id: 'gigs', label: 'Gigs', Icon: Briefcase },
     { id: 'gigsters', label: 'Gigsters', Icon: Users },
-    { id: 'tricycle', label: 'Tricycle', Icon: Bike },
+    { id: 'orders', label: 'Orders', Icon: Package },
     { id: 'merchant', label: 'Merchant', Icon: Store },
     { id: 'services', label: 'Services', Icon: Wrench },
     { id: 'properties', label: 'Properties', Icon: Home },
   ] satisfies { id: ExploreTab; label: string; Icon: typeof Briefcase }[]).filter(({ id }) =>
     (id !== 'merchant' || systemSettings?.merchantsEnabled !== false) &&
     (id !== 'services' || systemSettings?.servicesEnabled !== false) &&
-    (id !== 'tricycle' || systemSettings?.tricycleEnabled !== false) &&
+    (id !== 'orders' || systemSettings?.ridersEnabled !== false) &&
     (id !== 'properties' || systemSettings?.propertiesEnabled !== false),
   )
 
@@ -1215,7 +1205,7 @@ setAppsByGig(map)
     tab === 'gigs' ? jobsValidating && Boolean(data)
       : tab === 'gigsters' ? nearbyValidating && Boolean(nearbyData)
         : tab === 'merchant' ? merchantSearchValidating && Boolean(merchantData)
-          : tab === 'tricycle' ? false
+          : tab === 'orders' ? false
             : serviceSearchValidating && Boolean(serviceData)
 
   // Background refresh bar appears only when a fetch is slow (e.g. cold start),
@@ -1306,7 +1296,7 @@ setAppsByGig(map)
                 placeholder={
                   isVoiceSearching ? 'Listening...' :
                   tab === 'gigs' ? 'Search linis, tutor, raket...' :
-                  tab === 'tricycle' ? 'Search pasakay, sakay, hatid...' :
+                  tab === 'orders' ? 'Search orders...' :
                   tab === 'gigsters' ? 'Search gigsters...' :
                   tab === 'merchant' ? 'Search stores and products...' :
                   tab === 'properties' ? 'Search places to stay...' : 'Search service providers...'
@@ -1370,17 +1360,7 @@ setAppsByGig(map)
               <MicPermissionDialog open={micBlocked} onOpenChange={setMicBlocked} onRetry={() => void toggleVoiceSearch()} />
             </form>
           </div>
-          {tab === 'tricycle' ? (
-            <div className="shrink-0">
-              <TricycleFilterButton
-                view={tricycleView}
-                mode={tricycleMode}
-                onModeChange={setTricycleMode}
-                filters={tricycleFilters}
-                onChange={setTricycleFilters}
-              />
-            </div>
-          ) : tab === 'properties' ? (
+          {tab === 'orders' ? null : tab === 'properties' ? (
             <div className="shrink-0">
               <PropertyFilterButton filters={propertyFilters} onChange={setPropertyFilters} todayKey={todayKey} />
             </div>
@@ -1497,8 +1477,6 @@ setAppsByGig(map)
             categories={PROPERTY_TYPES}
             onChange={(value) => setPropertyFilters((f) => ({ ...f, type: Array.isArray(value) ? value[0] : value }))}
           />
-        ) : tab === 'tricycle' ? (
-          <TricycleHeaderRow mode={tricycleMode} onModeChange={setTricycleMode} />
         ) : null}
         </div>
         </div>
@@ -1690,14 +1668,8 @@ setAppsByGig(map)
             </ul>
           )}
         </section>
-      ) : tab === 'tricycle' ? (
-        <TricycleTab
-          view={tricycleView}
-          onViewChange={setTricycleView}
-          mode={tricycleMode}
-          filters={tricycleFilters}
-          onOpenPabili={openPabiliSheet}
-        />
+      ) : tab === 'orders' ? (
+        <OrdersTab />
       ) : tab === 'merchant' ? (
         <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">
           <h2 id="merchant-heading" className="text-base font-extrabold">

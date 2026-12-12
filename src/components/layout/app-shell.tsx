@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { countOffersAwaitingMe } from '@/lib/explore-pills'
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, Bell, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
@@ -79,11 +79,12 @@ function AppShellInner() {
 /** Keeps an approved rider's location live on every page while available or holding an order. */
 function RiderLocationReporter() {
   const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
   const { data: rider } = useMyPartnerRider()
   const approved = rider?.status === 'APPROVED'
   const { data: active } = useActiveRiderJobs(approved)
-  // The rider dashboard runs its own tracker for the feed; skip here to avoid double posts.
-  useRiderLocation(approved && pathname !== '/rider' && (Boolean(rider?.isAvailable) || (active?.length ?? 0) > 0))
+  // The Orders tab runs its own tracker for the feed; skip here to avoid double posts.
+  useRiderLocation(approved && !(pathname === '/explore' && searchParams.get('tab') === 'orders') && (Boolean(rider?.isAvailable) || (active?.length ?? 0) > 0))
   return null
 }
 

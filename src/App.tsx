@@ -15,7 +15,6 @@ import { EditJobPage } from '@/pages/edit-job-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { MerchantOrderPage } from '@/pages/merchant-order-page'
 import { PabiliOrderPage } from '@/pages/pabili-order-page'
-import { RiderDashboardPage } from '@/pages/rider-dashboard-page'
 import { MerchantOrdersPage } from '@/pages/merchant-orders-page'
 import { TopUpPage } from '@/pages/top-up-page'
 import { ServiceDetailPage } from '@/pages/service-detail-page'
@@ -51,7 +50,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/explore" replace /> },
       { path: '/orders/:id', element: <RequireAuth title="Log in to see your order"><MerchantOrderPage /></RequireAuth> },
       { path: '/pabili/:id', element: <RequireAuth title="Log in to see your Pabili"><PabiliOrderPage /></RequireAuth> },
-      { path: '/rider', element: <RequireAuth title="Log in to ride with Kanto"><NonAdminOnly><RiderDashboardPage /></NonAdminOnly></RequireAuth> },
+      { path: '/rider', element: <Navigate to="/explore?tab=orders" replace /> },
       { path: '/merchants/:id', element: <NonAdminOnly><MerchantDetailPage /></NonAdminOnly> },
       { path: '/services/:id', element: <NonAdminOnly><ServiceDetailPage /></NonAdminOnly> },
       { path: '/properties/:id', element: <NonAdminOnly><PropertyDetailPage /></NonAdminOnly> },

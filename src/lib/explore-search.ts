@@ -1,11 +1,11 @@
-export type ExploreTab = 'gigs' | 'tricycle' | 'gigsters' | 'merchant' | 'services' | 'properties'
+export type ExploreTab = 'gigs' | 'orders' | 'gigsters' | 'merchant' | 'services' | 'properties'
 
 export const EXPLORE_TAB_KEYWORDS: Record<ExploreTab, readonly string[]> = {
   merchant: ['merchant', 'merchants', 'store', 'stores', 'shop', 'shops', 'tindahan', 'kainan', 'cafe', 'kapehan', 'bakery', 'resto', 'restaurant', 'stall', 'seller'],
   gigsters: ['gigster', 'gigsters', 'helper', 'helpers', 'worker', 'workers', 'freelancer', 'gig worker', 'gig workers', 'maglilinis', 'magluluto'],
   services: ['service', 'services', 'serbisyo', 'repair', 'cleaning', 'tutor', 'tutoring', 'plumbing', 'aircon', 'electrical', 'pa-ayos', 'pa-linis'],
   properties: ['property', 'properties', 'hotel', 'resort', 'apartment', 'stay', 'stays', 'tuluyan', 'pahingahan'],
-  tricycle: ['tricycle', 'trike', 'pasakay', 'sakay', 'hatid'],
+  orders: ['orders', 'order', 'rider', 'deliver', 'delivery', 'padala'],
   gigs: ['gig', 'gigs', 'job', 'jobs', 'raket', 'task', 'tasks'],
 }
 
@@ -46,7 +46,7 @@ export function cleanSearchLeadIns(query: string) {
 export const TAB_NAME_KEYWORDS: readonly string[] = [
   'merchant', 'merchants', 'store', 'stores', 'shop', 'shops',
   'gigster', 'gigsters', 'service', 'services', 'serbisyo',
-  'tricycle', 'trike', 'gig', 'gigs', 'job', 'jobs',
+  'orders', 'rider', 'gig', 'gigs', 'job', 'jobs',
   'property', 'properties', 'hotel', 'resort', 'apartment', 'stay', 'stays',
 ]
 
@@ -61,7 +61,7 @@ export function searchTermForTab(query: string, intent: ExploreTabIntent): strin
 
 /**
  * The current tab wins while it has matches; only an empty result moves the search to the tab the query names.
- * A query that is nothing but a tab name ("tricycle") always opens that tab.
+ * A query that is nothing but a tab name ("orders") always opens that tab.
  */
 export function resolveSearchTab(
   current: ExploreTab,

@@ -243,14 +243,14 @@ function ProfileContent() {
               </span>
             </span>
           </Link>
-          <Link to="/rider" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+          <Link to="/explore?tab=orders" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
             <Truck className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">
                 {rider ? 'Rider dashboard' : 'Become a Partner Rider'}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {rider ? 'Take Delivery and Pabili orders near you.' : 'Earn from Delivery and Pabili orders.'}
+                {rider ? 'Take store delivery orders near you.' : 'Earn from store delivery orders.'}
               </span>
             </span>
           </Link>
