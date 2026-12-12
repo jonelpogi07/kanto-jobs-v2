@@ -20,6 +20,7 @@ import {
   Store,
   Wrench,
   BedDouble,
+  Truck,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSWRConfig } from 'swr'
@@ -35,7 +36,7 @@ import { useHideTutorialButtons } from '@/components/feature-tutorial-modal'
 import { useAccent } from '@/context/AccentContext'
 import { UserAvatar } from '@/components/user-avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { useMyMerchant, useMyServiceProvider, useMyToda, useMyTricycleDriver, useUserReviews } from '@/hooks/use-api'
+import { useMyMerchant, useMyPartnerRider, useMyServiceProvider, useMyToda, useMyTricycleDriver, useUserReviews } from '@/hooks/use-api'
 import { LocationPinPicker } from '@/components/tricycle/location-pin-picker'
 import type { Pin } from '@/types'
 import { MyGigsterServices } from '@/components/gigster/my-gigster-services'
@@ -72,6 +73,7 @@ function ProfileContent() {
   const { data: serviceProvider } = useMyServiceProvider()
   const { data: toda } = useMyToda()
   const { data: tricycleDriver } = useMyTricycleDriver()
+  const { data: rider } = useMyPartnerRider()
   const { mutate } = useSWRConfig()
   const { accent, setAccent, presets } = useAccent()
   const [editing, setEditing] = useState(false)
@@ -238,6 +240,17 @@ function ProfileContent() {
               </span>
               <span className="block truncate text-xs text-muted-foreground">
                 {tricycleDriver ? tricycleDriver.todaName : 'Drive Pasakay passenger rides.'}
+              </span>
+            </span>
+          </Link>
+          <Link to="/rider" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+            <Truck className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">
+                {rider ? 'Rider dashboard' : 'Become a Partner Rider'}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {rider ? 'Take Delivery and Pabili orders near you.' : 'Earn from Delivery and Pabili orders.'}
               </span>
             </span>
           </Link>
