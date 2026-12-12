@@ -1,20 +1,55 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { useRefreshAll, useStoreMerchantOrders } from '@/hooks/use-api'
-import { ORDER_STATUS_LABELS, countdownLabel, payoutLine } from '@/lib/merchant-order'
+import { OrderStepTracker } from '@/components/rider-order/order-step-tracker'
+import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
+import { useRefreshAll, useStoreOrders } from '@/hooks/use-api'
+import { DELIVERY_STEPS, DELIVERY_STEPS_COD, formatPeso, secondsLeft } from '@/lib/rider-order'
 import { api } from '@/services/api'
-import type { MerchantOrderDTO } from '@/types'
+import type { MerchantOrderDTO, MerchantOrderStatus } from '@/types'
+
+const STATUS_LABELS: Record<MerchantOrderStatus, string> = {
+  PENDING_MERCHANT: 'Waiting for you',
+  SEARCHING_RIDER: 'Finding a rider',
+  PENDING_PAYMENT: 'Waiting for payment',
+  PREPARING: 'Preparing',
+  READY_FOR_PICKUP: 'Ready for pickup',
+  PICKED_UP: 'Picked up',
+  DELIVERED: 'Delivered',
+  REJECTED_BY_MERCHANT: 'Declined',
+  CANCELLED: 'Cancelled',
+  EXPIRED: 'Expired',
+}
+
+/** Ticks every second so the reply countdown stays honest. */
+function Countdown({ deadline }: { deadline: string | null }) {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const left = secondsLeft(deadline, now)
+  if (!deadline) return null
+  if (left <= 0) return <p className="text-xs font-semibold text-destructive">The reply window has closed.</p>
+  return (
+    <p className="text-xs font-semibold text-warning-ink">
+      Reply within {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+    </p>
+  )
+}
 
 function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const [declineOpen, setDeclineOpen] = useState(false)
   const [reason, setReason] = useState('')
-  const payout = payoutLine(order)
+  const cod = order.paymentMethod === 'COD'
+  const steps = cod ? DELIVERY_STEPS_COD : DELIVERY_STEPS
+  const closed = order.status === 'CANCELLED' || order.status === 'EXPIRED' || order.status === 'REJECTED_BY_MERCHANT'
+  const showMap = Boolean(order.rider) && ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP'].includes(order.status)
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true)
@@ -38,51 +73,82 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
           <p className="font-semibold">{order.clientName || 'Customer'}</p>
           <p className="truncate text-xs text-muted-foreground">Deliver to {order.dropoffLabel ?? `${order.barangay}, ${order.city}`}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">{ORDER_STATUS_LABELS[order.status]}</span>
+        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">{STATUS_LABELS[order.status]}</span>
       </div>
+
       <ul className="space-y-0.5 text-sm">
         {order.items.map((item) => (
           <li key={item.productId}>{item.quantity} × {item.productName}{item.notes ? <span className="text-xs text-muted-foreground"> · {item.notes}</span> : null}</li>
         ))}
       </ul>
-      <p className="text-sm font-bold">Items ₱{order.itemSubtotal.toFixed(2)}</p>
-      {order.status === 'AWAITING_MERCHANT' ? (
+      <p className="text-sm font-bold">Items {formatPeso(order.itemSubtotal)}</p>
+      {cod ? (
+        <p className="rounded-xl bg-secondary px-3 py-2 text-xs font-semibold">COD · Rider pays you on pickup</p>
+      ) : null}
+
+      {!closed ? (
+        <div className="rounded-xl border border-border p-3">
+          <OrderStepTracker steps={steps} status={order.status} />
+        </div>
+      ) : null}
+
+      {order.status === 'PENDING_MERCHANT' ? (
         <>
-          <p className="text-xs font-semibold text-warning-ink">Reply within {countdownLabel(order.merchantDeadline)}</p>
+          <Countdown deadline={order.merchantDeadline} />
           <div className="flex gap-2">
-            <Button className="flex-1 font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.accept(order.id), 'Order accepted')}>
-              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}Accept
+            <Button className="flex-1 font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.confirm(order.id), 'Order confirmed')}>
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}Confirm
             </Button>
-            <Button className="flex-1" variant="outline" disabled={busy} onClick={() => setDeclineOpen(true)}>Decline</Button>
+            <Button className="flex-1" variant="outline" disabled={busy} onClick={() => setDeclineOpen(true)}>Reject</Button>
           </div>
         </>
       ) : null}
-      {order.status === 'FINDING_RIDER' ? <p className="text-sm text-muted-foreground">Finding a rider. Don't prepare yet.</p> : null}
-      {order.status === 'RIDER_ACCEPTED' ? (
+
+      {order.status === 'SEARCHING_RIDER' ? <p className="text-sm text-muted-foreground">Finding a rider. Do not prepare yet.</p> : null}
+      {order.status === 'PENDING_PAYMENT' ? <p className="text-sm text-muted-foreground">A rider is waiting for the client's GCash payment.</p> : null}
+
+      {order.status === 'PREPARING' ? (
         <div className="space-y-1">
-          <p className="text-sm font-semibold">Rider on the way</p>
-          <Button className="w-full font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.preparing(order.id), 'Marked as preparing')}>
-            Preparing
+          <p className="text-sm font-semibold">Rider confirmed payment — start preparing</p>
+          <Countdown deadline={order.paymentDeadline} />
+          <Button className="w-full font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.ready(order.id), 'Marked ready for pickup')}>
+            Ready for pickup
           </Button>
-          <p className="text-xs text-muted-foreground">Tap when the rider is at your store</p>
         </div>
       ) : null}
-      {order.status === 'CANCELLED' || order.status === 'EXPIRED' ? <p className="text-xs text-muted-foreground">{order.declineReason ?? order.adminNote ?? ''}</p> : null}
-      {payout ? <p className="text-xs font-semibold text-[var(--accent-ink)]">{payout}</p> : null}
+
+      {order.status === 'READY_FOR_PICKUP' ? <p className="text-sm text-muted-foreground">Waiting for the rider to pick up.</p> : null}
+      {order.status === 'PICKED_UP' ? <p className="text-sm text-muted-foreground">On the way to the client.</p> : null}
+
+      {showMap && order.rider ? (
+        <RiderLiveMap
+          pickup={{ lat: order.merchantLat, lng: order.merchantLng, label: order.merchantName }}
+          dropoff={{ lat: order.dropoffLat, lng: order.dropoffLng, label: order.dropoffLabel }}
+          rider={order.riderLocation}
+          height={160}
+        />
+      ) : null}
+
+      {order.rider ? (
+        <p className="text-xs text-muted-foreground">
+          Rider: {order.rider.name}{order.rider.plateNumber ? ` · ${order.rider.plateNumber}` : ''}
+        </p>
+      ) : null}
+      {closed && order.declineReason ? <p className="text-xs text-muted-foreground">{order.declineReason}</p> : null}
 
       <Dialog open={declineOpen} onOpenChange={setDeclineOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Decline this order?</DialogTitle>
-            <DialogDescription>The customer is refunded. Tell them why.</DialogDescription>
+            <DialogTitle>Reject this order?</DialogTitle>
+            <DialogDescription>The client has not paid anyone yet. Tell them why.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`decline-${order.id}`}>Reason</Label>
-            <Textarea id={`decline-${order.id}`} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} className="min-h-20" />
+            <Label htmlFor={`reject-${order.id}`}>Reason</Label>
+            <Textarea id={`reject-${order.id}`} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} className="min-h-20" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeclineOpen(false)}>Keep</Button>
-            <Button variant="destructive" disabled={!reason.trim() || busy} onClick={() => void run(() => api.merchantOrders.decline(order.id, reason.trim()), 'Order declined')}>Decline order</Button>
+            <Button variant="destructive" disabled={!reason.trim() || busy} onClick={() => void run(() => api.merchantOrders.reject(order.id, reason.trim()), 'Order rejected')}>Reject order</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -91,11 +157,11 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
 }
 
 export function StoreOrders() {
-  const { data, isLoading, mutate } = useStoreMerchantOrders()
+  const { data, isLoading, mutate } = useStoreOrders()
   const refreshAll = useRefreshAll()
   const orders = data?.content ?? []
   if (isLoading) return <div className="flex justify-center py-12" role="status"><Loader2 className="size-6 animate-spin" aria-hidden="true" /></div>
-  if (orders.length === 0) return <p className="py-12 text-center text-sm text-muted-foreground">No orders yet. Paid orders appear here for you to accept.</p>
+  if (orders.length === 0) return <p className="py-12 text-center text-sm text-muted-foreground">No orders yet. New orders appear here for you to confirm.</p>
   return (
     <ul className="space-y-3">
       {orders.map((order) => <OrderRow key={order.id} order={order} onChanged={async () => { await mutate(); await refreshAll() }} />)}

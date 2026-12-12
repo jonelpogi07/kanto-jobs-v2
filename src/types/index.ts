@@ -300,10 +300,6 @@ export interface MerchantDTO {
   /** Store pin; null until the owner sets it, and ordering is hidden until then. */
   lat: number | null
   lng: number | null
-  /** Where admin pays the store its item money. Needed before the store can take orders. */
-  gcashAccountName: string | null
-  gcashMobileNumber: string | null
-  gcashQrUrl: string | null
   /** Percent of the item total charged in GigCoins when an order is delivered. */
   completionFeePercent: number
   createdAt: string
