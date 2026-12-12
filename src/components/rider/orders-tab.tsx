@@ -144,6 +144,15 @@ export function OrdersTab({ query = '' }: { query?: string }) {
 
   return (
     <section className="flex flex-col gap-4 px-4 py-4 pb-10">
+      {pill === 'available' && rider.isAvailable ? (
+        <div role="group" aria-label="Filter orders" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+          <FilterChip active={payment === 'COD'} onClick={() => setPayment(payment === 'COD' ? null : 'COD')}>COD</FilterChip>
+          <FilterChip active={payment === 'ONLINE_PAYMENT'} onClick={() => setPayment(payment === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
+          <FilterChip active={sort === 'fee'} onClick={() => setSort(sort === 'fee' ? null : 'fee')}>Highest fee</FilterChip>
+          <FilterChip active={sort === 'new'} onClick={() => setSort(sort === 'new' ? null : 'new')}>Newest</FilterChip>
+        </div>
+      ) : null}
+
       <div role="tablist" aria-label="Show" className="grid grid-cols-2 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
         {PILLS.map((p) => (
           <button
@@ -203,12 +212,6 @@ export function OrdersTab({ query = '' }: { query?: string }) {
                 Available orders
                 <span className="text-xs font-semibold text-muted-foreground tabular-nums">{availableJobs.length}</span>
               </h2>
-              <div role="group" aria-label="Filter orders" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-                <FilterChip active={payment === 'COD'} onClick={() => setPayment(payment === 'COD' ? null : 'COD')}>COD</FilterChip>
-                <FilterChip active={payment === 'ONLINE_PAYMENT'} onClick={() => setPayment(payment === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
-                <FilterChip active={sort === 'fee'} onClick={() => setSort(sort === 'fee' ? null : 'fee')}>Highest fee</FilterChip>
-                <FilterChip active={sort === 'new'} onClick={() => setSort(sort === 'new' ? null : 'new')}>Newest</FilterChip>
-              </div>
               {availableJobs.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
                   {filtering && openJobs.length > 0 ? 'No orders match your search or filter.' : 'No open orders right now. New ones appear here automatically.'}
