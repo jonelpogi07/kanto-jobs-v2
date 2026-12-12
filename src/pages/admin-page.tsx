@@ -9,7 +9,7 @@ import { AdminReportsTab } from '@/components/admin/AdminReportsTab'
 import { AdminGigsTab, type AdminGigsFilterState } from '@/components/admin/AdminGigsTab'
 import { AdminUsersTab, type AdminUsersFilterState } from '@/components/admin/AdminUsersTab'
 import { AdminTopUpsTab } from '@/components/admin/AdminTopUpsTab'
-import { AdminOrdersTab } from '@/components/admin/AdminOrdersTab'
+import { AdminPartnerRidersTab } from '@/components/admin/AdminPartnerRidersTab'
 import type { AdminGigsShortcut, AdminUsersShortcut, ApplicationStatus, ReportStatus } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab'
@@ -102,8 +102,8 @@ export function AdminPage() {
               <TabsTrigger value="topups" className={ADMIN_TAB_TRIGGER}>
                 Top-Ups
               </TabsTrigger>
-              <TabsTrigger value="orders" className={ADMIN_TAB_TRIGGER}>
-                Orders
+              <TabsTrigger value="riders" className={ADMIN_TAB_TRIGGER}>
+                Riders
               </TabsTrigger>
               <TabsTrigger value="merchants" className={ADMIN_TAB_TRIGGER}>
                 Merchants
@@ -153,8 +153,8 @@ export function AdminPage() {
         <TabsContent value="topups">
           <AdminTopUpsTab />
         </TabsContent>
-        <TabsContent value="orders">
-          <AdminOrdersTab />
+        <TabsContent value="riders">
+          <AdminPartnerRidersTab />
         </TabsContent>
         <TabsContent value="merchants">
           <AdminCatalogPartnersTab kind="merchants" />

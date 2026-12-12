@@ -41,6 +41,8 @@ const TARGET_LABEL: Record<string, string> = {
   MERCHANT: 'Store',
   SERVICE: 'Service',
   PROPERTY: 'Property',
+  MERCHANT_ORDER: 'Delivery order',
+  PABILI_ORDER: 'Pabili order',
 }
 
 function targetLabel(report: AdminReportDTO): string {
@@ -71,6 +73,24 @@ export function AdminReportsTab() {
     setActive(report)
     setNote('')
     setDisableTarget(false)
+  }
+
+  async function suspendRider() {
+    if (!active?.riderId) return
+    setSaving(true)
+    try {
+      await api.admin.moderatePartnerRider(active.riderId, {
+        action: 'SUSPEND',
+        note: note.trim() || 'Suspended from a client report',
+      })
+      toast.success('Rider suspended')
+      setActive(null)
+      await mutate()
+    } catch (e) {
+      toast.error('Could not suspend the rider', { description: e instanceof Error ? e.message : undefined })
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function decide(action: 'DISMISS' | 'RESOLVE') {
@@ -193,6 +213,11 @@ export function AdminReportsTab() {
               />
               <span>Also suspend the reported user (they cannot log in until an admin restores the account)</span>
             </label>
+          ) : null}
+          {active?.riderId ? (
+            <Button type="button" variant="destructive" className="h-11" onClick={() => void suspendRider()} disabled={saving}>
+              Suspend rider
+            </Button>
           ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" className="h-11" onClick={() => decide('DISMISS')} disabled={saving}>

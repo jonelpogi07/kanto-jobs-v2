@@ -18,6 +18,44 @@ type NumericSettingField =
 const sanitizeNumber = (value: string | number | undefined) =>
   Math.max(0, Math.floor(Number(value) || 0))
 
+type RiderNumberField =
+  | 'riderBaseFee'
+  | 'riderBaseKm'
+  | 'riderFeePerTenthKm'
+  | 'riderMaxKm'
+  | 'codUnlockOrders'
+  | 'codMaxOrderTotal'
+  | 'merchantResponseMinutes'
+  | 'paymentWindowMinutes'
+  | 'riderSearchMinutes'
+  | 'riderDispatchRadiusKm'
+  | 'riderDispatchExclusiveMinutes'
+  | 'riderMaxActiveOrders'
+  | 'riderConfirmMinutes'
+  | 'riderStaleHours'
+
+const RIDER_FIELDS: { key: RiderNumberField; label: string; hint: string; decimal?: boolean }[] = [
+  { key: 'riderBaseFee', label: 'Base fee (₱)', hint: 'Charged for the first 2 km.' },
+  { key: 'riderBaseKm', label: 'Base distance (km)', hint: 'Distance the base fee covers.', decimal: true },
+  { key: 'riderFeePerTenthKm', label: 'Fee per extra 0.1 km (₱)', hint: 'Added after the base distance.' },
+  { key: 'riderMaxKm', label: 'Max delivery distance (km)', hint: 'Farther orders are refused.', decimal: true },
+  { key: 'codUnlockOrders', label: 'COD unlock after (orders)', hint: 'Delivered orders needed for COD.' },
+  { key: 'codMaxOrderTotal', label: 'COD cap (₱)', hint: 'Largest order a rider fronts.' },
+  { key: 'merchantResponseMinutes', label: 'Store reply window (min)', hint: 'Before the order expires.' },
+  { key: 'paymentWindowMinutes', label: 'Payment window (min)', hint: 'Before the rider is released.' },
+  { key: 'riderSearchMinutes', label: 'Rider search window (min)', hint: 'Before the order expires.' },
+  { key: 'riderDispatchRadiusKm', label: 'Dispatch radius (km)', hint: 'Riders this close see the order.', decimal: true },
+  { key: 'riderDispatchExclusiveMinutes', label: 'Exclusive ring (min)', hint: 'Only riders within 2 km see it first.' },
+  { key: 'riderMaxActiveOrders', label: 'Max active orders per rider', hint: 'Default 1.' },
+  { key: 'riderConfirmMinutes', label: 'Payment confirm window (min)', hint: 'Before the order is flagged.' },
+  { key: 'riderStaleHours', label: 'Stale order flag (hours)', hint: 'No status change for this long.' },
+]
+
+const riderInputsFrom = (value: SystemSettingsDTO): Record<RiderNumberField, string> =>
+  Object.fromEntries(RIDER_FIELDS.map((field) => [field.key, String(value[field.key])])) as Record<RiderNumberField, string>
+
+const EMPTY_RIDER_INPUTS = Object.fromEntries(RIDER_FIELDS.map((field) => [field.key, ''])) as Record<RiderNumberField, string>
+
 export function AdminSettingsTab() {
   const [settings, setSettings] = useState<SystemSettingsDTO | null>(null)
   const [form, setForm] = useState<UpdateSystemSettingsRequest>({})
@@ -33,6 +71,7 @@ export function AdminSettingsTab() {
   const [tricycleFee, setTricycleFee] = useState('10')
   const [dispatchMinutes, setDispatchMinutes] = useState('2')
   const [maxRadiusKm, setMaxRadiusKm] = useState('10')
+  const [riderInputs, setRiderInputs] = useState<Record<RiderNumberField, string>>(EMPTY_RIDER_INPUTS)
   const [qrFileInput, setQrFileInput] = useState<HTMLInputElement | null>(null)
   const [qrPending, setQrPending] = useState<string | null | undefined>(undefined)
   const [qrPreview, setQrPreview] = useState<string | null>(null)
@@ -73,6 +112,7 @@ export function AdminSettingsTab() {
         setTricycleFee(String(value.tricycleScreeningUnlockCost))
         setDispatchMinutes(String(value.tricycleDispatchMinutes))
         setMaxRadiusKm(String(value.tricycleMaxRadiusKm))
+        setRiderInputs(riderInputsFrom(value))
         setQrPreview(value.gcashQrUrl ?? null)
         setDisplayQrPreview(value.displayQrUrl ?? null)
       })
@@ -101,6 +141,11 @@ export function AdminSettingsTab() {
         tricycleScreeningUnlockCost: Math.min(1000, fee),
         tricycleDispatchMinutes: Math.min(30, Math.max(1, Number(dispatchMinutes) || 2)),
         tricycleMaxRadiusKm: Math.min(50, Math.max(1, Number(maxRadiusKm) || 10)),
+        ...Object.fromEntries(RIDER_FIELDS.map((field) => {
+          const raw = Number(riderInputs[field.key])
+          const safe = Number.isFinite(raw) && raw >= 0 ? raw : 0
+          return [field.key, field.decimal ? safe : Math.floor(safe)]
+        })),
       }
       if (qrPending !== undefined) {
         sanitizedForm.gcashQrUrl = qrPending
@@ -134,6 +179,7 @@ export function AdminSettingsTab() {
       setTricycleFee(String(updated.tricycleScreeningUnlockCost))
       setDispatchMinutes(String(updated.tricycleDispatchMinutes))
       setMaxRadiusKm(String(updated.tricycleMaxRadiusKm))
+      setRiderInputs(riderInputsFrom(updated))
       setQrPending(undefined)
       setQrPreview(updated.gcashQrUrl ?? null)
       setDisplayQrPending(undefined)
@@ -303,6 +349,35 @@ export function AdminSettingsTab() {
             />
             <p className="text-xs text-muted-foreground">1–50 km around the pickup.</p>
           </div>
+        </div>
+      </section>
+      <section className="rounded-2xl border border-border bg-card p-4 space-y-4">
+        <h3 className="text-sm font-semibold">Partner Riders</h3>
+        <div className="flex items-center justify-between gap-3">
+          <span id="setting-ridersEnabled" className="text-sm font-medium">Partner Riders enabled</span>
+          <ToggleSwitch
+            aria-labelledby="setting-ridersEnabled"
+            checked={Boolean(form.ridersEnabled)}
+            onChange={(checked) => setForm((current) => ({ ...current, ridersEnabled: checked }))}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {RIDER_FIELDS.map((field) => (
+            <div key={field.key} className="space-y-1.5">
+              <Label htmlFor={`rider-${field.key}`}>{field.label}</Label>
+              <Input
+                id={`rider-${field.key}`}
+                type="text"
+                inputMode={field.decimal ? 'decimal' : 'numeric'}
+                value={riderInputs[field.key]}
+                onChange={(event) => {
+                  const clean = event.target.value.replace(field.decimal ? /[^\d.]/g : /\D/g, '')
+                  setRiderInputs((current) => ({ ...current, [field.key]: clean }))
+                }}
+              />
+              <p className="text-xs text-muted-foreground">{field.hint}</p>
+            </div>
+          ))}
         </div>
       </section>
       <section className="rounded-2xl border border-border bg-card p-4 space-y-4">

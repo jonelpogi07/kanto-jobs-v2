@@ -1153,6 +1153,8 @@ export interface AdminReportDTO {
   reporterName: string | null
   targetUserId: number | null
   targetName: string | null
+  /** The reported user's Partner Rider record, when they have one (order reports). */
+  riderId: number | null
   jobId: number | null
   jobTitle: string | null
   applicationId: number | null
