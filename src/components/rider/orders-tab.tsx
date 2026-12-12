@@ -49,8 +49,25 @@ const PILLS: readonly { id: OrdersPill; label: string }[] = [
   { id: 'mine', label: 'My deliveries' },
 ]
 
+/**
+ * The payment filter, drawn in the Explore header where every other tab keeps its chips,
+ * so the Orders tab needs no top spacing of its own.
+ */
+export function OrdersPaymentChips({ value, onChange }: {
+  value: RiderPaymentMethod | null
+  onChange: (value: RiderPaymentMethod | null) => void
+}) {
+  return (
+    <div role="group" aria-label="Payment filter" className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1">
+      <FilterChip active={value === null} onClick={() => onChange(null)}>All</FilterChip>
+      <FilterChip active={value === 'COD'} onClick={() => onChange(value === 'COD' ? null : 'COD')}>COD</FilterChip>
+      <FilterChip active={value === 'ONLINE_PAYMENT'} onClick={() => onChange(value === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
+    </div>
+  )
+}
+
 /** Explore → Orders: the rider's side of merchant deliveries (apply, go available, accept, run active orders). */
-export function OrdersTab({ query = '' }: { query?: string }) {
+export function OrdersTab({ query = '', payment }: { query?: string; payment: RiderPaymentMethod | null }) {
   const { isAuthenticated, user } = useAuth()
   const { data: rider, isLoading, error, mutate } = useMyPartnerRider()
   const approved = rider?.status === 'APPROVED'
@@ -58,7 +75,6 @@ export function OrdersTab({ query = '' }: { query?: string }) {
   const { lat, lng, error: locationError } = useRiderLocation(approved && (Boolean(rider?.isAvailable) || (active?.length ?? 0) > 0))
   const { data: jobs, mutate: mutateJobs } = useAvailableRiderJobs(approved && Boolean(rider?.isAvailable), lat, lng)
   const [toggling, setToggling] = useState(false)
-  const [payment, setPayment] = useState<RiderPaymentMethod | null>(null)
   // Default: keep the order the server sends.
   const [sort, setSort] = useState<OrderSort>('server')
   const [picked, setPicked] = useState<OrdersPill | null>(null)
@@ -150,17 +166,8 @@ export function OrdersTab({ query = '' }: { query?: string }) {
   const pill = picked ?? (activeJobs.length > 0 ? 'mine' : 'available')
   const orderCount = pill === 'mine' ? activeJobs.length : availableJobs.length
 
-  // The Explore header already ends with spacing, so the filter row needs almost none of its own.
   return (
-    <section aria-labelledby="orders-heading" className="flex flex-col gap-3 px-4 pt-1 pb-10">
-      {pill === 'available' && rider.isAvailable ? (
-        <div role="group" aria-label="Payment filter" className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1">
-          <FilterChip active={payment === null} onClick={() => setPayment(null)}>All</FilterChip>
-          <FilterChip active={payment === 'COD'} onClick={() => setPayment(payment === 'COD' ? null : 'COD')}>COD</FilterChip>
-          <FilterChip active={payment === 'ONLINE_PAYMENT'} onClick={() => setPayment(payment === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
-        </div>
-      ) : null}
-
+    <section aria-labelledby="orders-heading" className="flex flex-col gap-3 px-4 pt-4 pb-10">
       <div role="tablist" aria-label="Show" className="grid grid-cols-2 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
         {PILLS.map((p) => (
           <button
