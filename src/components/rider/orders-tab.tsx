@@ -152,6 +152,14 @@ export function OrdersTab({ query = '' }: { query?: string }) {
 
   return (
     <section aria-labelledby="orders-heading" className="flex flex-col gap-3 px-4 pt-4 pb-10">
+      {pill === 'available' && rider.isAvailable ? (
+        <div role="group" aria-label="Payment filter" className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1">
+          <FilterChip active={payment === null} onClick={() => setPayment(null)}>All</FilterChip>
+          <FilterChip active={payment === 'COD'} onClick={() => setPayment(payment === 'COD' ? null : 'COD')}>COD</FilterChip>
+          <FilterChip active={payment === 'ONLINE_PAYMENT'} onClick={() => setPayment(payment === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
+        </div>
+      ) : null}
+
       <div role="tablist" aria-label="Show" className="grid grid-cols-2 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
         {PILLS.map((p) => (
           <button
@@ -170,14 +178,6 @@ export function OrdersTab({ query = '' }: { query?: string }) {
           </button>
         ))}
       </div>
-
-      {pill === 'available' && rider.isAvailable ? (
-        <div role="group" aria-label="Payment filter" className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1">
-          <FilterChip active={payment === null} onClick={() => setPayment(null)}>All</FilterChip>
-          <FilterChip active={payment === 'COD'} onClick={() => setPayment(payment === 'COD' ? null : 'COD')}>COD</FilterChip>
-          <FilterChip active={payment === 'ONLINE_PAYMENT'} onClick={() => setPayment(payment === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
-        </div>
-      ) : null}
 
       {pill === 'available' ? (
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3">
