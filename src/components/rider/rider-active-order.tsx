@@ -11,7 +11,14 @@ import { formatPeso } from '@/lib/rider-order'
 import { uploadOrderProof } from '@/lib/upload'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
-import type { RiderJobDTO } from '@/types'
+import type { MerchantOrderDTO, PabiliOrderDTO, RiderJobDTO } from '@/types'
+
+/** Delivery orders start at the store, Pabili orders at the pickup pin. */
+function pickupOf(order: MerchantOrderDTO | PabiliOrderDTO) {
+  return 'merchantLat' in order
+    ? { lat: order.merchantLat, lng: order.merchantLng, label: order.merchantName }
+    : { lat: order.pickupLat, lng: order.pickupLng, label: order.pickupLabel }
+}
 
 /** The order a rider is holding, with the step actions for its status. */
 export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChanged: () => Promise<unknown> }) {
@@ -71,9 +78,7 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
       </div>
 
       <RiderLiveMap
-        pickup={isDelivery
-          ? { lat: (order as { merchantLat: number }).merchantLat, lng: (order as { merchantLng: number }).merchantLng, label: (order as { merchantName: string }).merchantName }
-          : { lat: (order as { pickupLat: number }).pickupLat, lng: (order as { pickupLng: number }).pickupLng, label: (order as { pickupLabel: string | null }).pickupLabel }}
+        pickup={pickupOf(order)}
         dropoff={{ lat: order.dropoffLat, lng: order.dropoffLng, label: order.dropoffLabel }}
         rider={order.riderLocation}
         height={160}

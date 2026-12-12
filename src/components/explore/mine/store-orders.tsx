@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { OrderStepTracker } from '@/components/rider-order/order-step-tracker'
 import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
 import { useRefreshAll, useStoreOrders } from '@/hooks/use-api'
-import { DELIVERY_STEPS, DELIVERY_STEPS_COD, formatPeso, secondsLeft } from '@/lib/rider-order'
+import { DELIVERY_STEPS, DELIVERY_STEPS_COD, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
 import { api } from '@/services/api'
 import type { MerchantOrderDTO, MerchantOrderStatus } from '@/types'
 
@@ -48,7 +48,7 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
   const [reason, setReason] = useState('')
   const cod = order.paymentMethod === 'COD'
   const steps = cod ? DELIVERY_STEPS_COD : DELIVERY_STEPS
-  const closed = order.status === 'CANCELLED' || order.status === 'EXPIRED' || order.status === 'REJECTED_BY_MERCHANT'
+  const closed = isClosedOrder(order.status)
   const showMap = Boolean(order.rider) && ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP'].includes(order.status)
 
   async function run(action: () => Promise<unknown>, success: string) {

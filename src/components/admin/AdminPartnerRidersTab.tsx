@@ -42,6 +42,13 @@ const VEHICLE_LABEL: Record<string, string> = {
   OTHER: 'Other',
 }
 
+const ACTION_DONE: Record<RiderModerationRequest['action'], string> = {
+  APPROVE: 'Rider approved',
+  REJECT: 'Rider rejected',
+  SUSPEND: 'Rider suspended',
+  REINSTATE: 'Rider reinstated',
+}
+
 type PendingAction = { rider: PartnerRiderDTO; action: RiderModerationRequest['action'] }
 
 /** Partner Rider applications, moderation, and the flagged-order queue. */
@@ -55,13 +62,16 @@ export function AdminPartnerRidersTab() {
   const [saving, setSaving] = useState(false)
 
   const riders = data?.content ?? []
-  const flaggedOrders = [...(flagged?.delivery ?? []), ...(flagged?.pabili ?? [])]
+  const flaggedOrders = [
+    ...(flagged?.delivery ?? []).map((order) => ({ order, path: `/orders/${order.id}` })),
+    ...(flagged?.pabili ?? []).map((order) => ({ order, path: `/pabili/${order.id}` })),
+  ]
 
   async function moderate(rider: PartnerRiderDTO, action: RiderModerationRequest['action'], reason?: string) {
     setSaving(true)
     try {
       await api.admin.moderatePartnerRider(rider.id, { action, note: reason })
-      toast.success(`Rider ${action.toLowerCase()}d`)
+      toast.success(ACTION_DONE[action])
       setPending(null)
       setNote('')
       await mutate()
@@ -162,8 +172,8 @@ export function AdminPartnerRidersTab() {
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {flaggedOrders.map((order) => (
-              <li key={`${order.id}-${order.createdAt}`} className="flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-3">
+            {flaggedOrders.map(({ order, path }) => (
+              <li key={path} className="flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{order.flagReason ?? 'Flagged'}</p>
@@ -174,7 +184,7 @@ export function AdminPartnerRidersTab() {
                   <StatusPill label={order.status.replaceAll('_', ' ')} tone="red" />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link to={`/orders/${order.id}`} className="text-xs font-semibold text-[var(--accent-ink)] underline">
+                  <Link to={path} className="text-xs font-semibold text-[var(--accent-ink)] underline">
                     Open order
                   </Link>
                   {order.rider ? (

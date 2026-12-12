@@ -8,6 +8,7 @@ import {
   PABILI_STEPS_COD,
   codBadgeText,
   formatPeso,
+  isClosedOrder,
   locationFreshness,
   secondsLeft,
   stepIndex,
@@ -34,6 +35,11 @@ assert.equal(locationFreshness('2026-12-12T09:57:59', now), 'stale') // 121 s
 assert.equal(secondsLeft('2026-12-12T10:01:00', now), 60)
 assert.equal(secondsLeft('2026-12-12T09:00:00', now), 0)
 assert.equal(secondsLeft(null, now), 0)
+
+assert.equal(isClosedOrder('CANCELLED'), true)
+assert.equal(isClosedOrder('REJECTED_BY_MERCHANT'), true)
+assert.equal(isClosedOrder('DELIVERED'), false)
+assert.equal(isClosedOrder('SEARCHING_RIDER'), false)
 
 assert.equal(formatPeso(39), '₱39')
 assert.equal(formatPeso(1250.5), '₱1,250.50')

@@ -49,6 +49,13 @@ export function locationFreshness(updatedAt: string, now: Date): 'live' | 'stale
   return now.getTime() - new Date(updatedAt).getTime() > 120_000 ? 'stale' : 'live'
 }
 
+/** Orders that ended without delivery: cancelled, expired, or declined by the store. */
+const CLOSED_STATUSES = ['CANCELLED', 'EXPIRED', 'REJECTED_BY_MERCHANT']
+
+export function isClosedOrder(status: string): boolean {
+  return CLOSED_STATUSES.includes(status)
+}
+
 /** Whole seconds until deadline, never negative; 0 when there is no deadline. */
 export function secondsLeft(deadline: string | null | undefined, now: Date): number {
   if (!deadline) return 0
