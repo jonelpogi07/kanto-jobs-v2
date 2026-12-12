@@ -40,6 +40,7 @@ export function PabiliSheet() {
   const [itemLines, setItemLines] = useState<string[]>([''])
   const [budget, setBudget] = useState('')
   const [anyStore, setAnyStore] = useState(false)
+  const [storeLabel, setStoreLabel] = useState('')
   const [pickup, setPickup] = useState<Pin | null>(null)
   const [dropoff, setDropoff] = useState<Pin | null>(homePin)
   const [dropoffPlace, setDropoffPlace] = useState(`${profileLocation.barangay}|${profileLocation.city}`)
@@ -71,6 +72,10 @@ export function PabiliSheet() {
       toast.error('Drop the store pin and your drop-off pin on the map.')
       return
     }
+    if (!anyStore && !storeLabel.trim()) {
+      toast.error('Tell the rider which store to go to.')
+      return
+    }
     if (!dropoffPlace) {
       toast.error('Choose the barangay of your drop-off.')
       return
@@ -97,7 +102,7 @@ export function PabiliSheet() {
       const order = await api.pabiliOrders.place({
         items,
         estimatedBudget: budgetAmount,
-        pickup: { lat: storePin.lat, lng: storePin.lng, label: anyStore ? 'Any store near me' : 'Store' },
+        pickup: { lat: storePin.lat, lng: storePin.lng, label: anyStore ? 'Any store near me' : storeLabel.trim() },
         dropoff: { lat: dropoff.lat, lng: dropoff.lng, label: dropoffLandmark.trim() },
         barangay,
         city,
@@ -163,6 +168,13 @@ export function PabiliSheet() {
             <ToggleSwitch checked={anyStore} onChange={setAnyStore} aria-label="Any store near me" />
           </label>
 
+          {anyStore ? null : (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="pabili-store">Store name</Label>
+              <Input id="pabili-store" value={storeLabel} onChange={(event) => setStoreLabel(event.target.value)} placeholder="e.g. Mang Inasal, Poblacion" maxLength={80} required />
+            </div>
+          )}
+
           <RoutePinPicker
             pickup={pickup}
             dropoff={dropoff}
@@ -206,7 +218,7 @@ export function PabiliSheet() {
         </div>
 
         <div className="shrink-0 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Button type="submit" className="h-12 w-full font-bold" disabled={submitting || !quote}>
+          <Button type="submit" className="h-12 w-full font-bold" disabled={submitting || !quote || Boolean(quoteError)}>
             {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             Place Pabili
           </Button>

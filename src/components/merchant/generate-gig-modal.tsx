@@ -172,7 +172,7 @@ export function GenerateGigModal({
             </p>
           </div>
           <div className="shrink-0 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Button className="h-12 w-full font-bold" type="submit" disabled={placing || !quote || products.length === 0}>
+            <Button className="h-12 w-full font-bold" type="submit" disabled={placing || !quote || Boolean(quoteError) || products.length === 0}>
               {placing ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               Place order
             </Button>

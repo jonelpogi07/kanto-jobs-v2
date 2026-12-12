@@ -26,7 +26,7 @@ const STATUS_LABELS: Record<MerchantOrderStatus, string> = {
 }
 
 /** Ticks every second so the reply countdown stays honest. */
-function Countdown({ deadline }: { deadline: string | null }) {
+export function Countdown({ deadline, label = 'Reply within' }: { deadline: string | null; label?: string }) {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000)
@@ -37,7 +37,7 @@ function Countdown({ deadline }: { deadline: string | null }) {
   if (left <= 0) return <p className="text-xs font-semibold text-destructive">The reply window has closed.</p>
   return (
     <p className="text-xs font-semibold text-warning-ink">
-      Reply within {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+      {label} {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
     </p>
   )
 }
@@ -109,8 +109,7 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
 
       {order.status === 'PREPARING' ? (
         <div className="space-y-1">
-          <p className="text-sm font-semibold">Rider confirmed payment — start preparing</p>
-          <Countdown deadline={order.paymentDeadline} />
+          <p className="text-sm font-semibold">{cod ? 'Rider accepted — start preparing' : 'Rider confirmed payment — start preparing'}</p>
           <Button className="w-full font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.ready(order.id), 'Marked ready for pickup')}>
             Ready for pickup
           </Button>

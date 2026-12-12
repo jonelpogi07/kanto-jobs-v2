@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
 import { useMerchantOrder, usePabiliOrder } from '@/hooks/use-api'
-import { formatPeso } from '@/lib/rider-order'
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { codAmountDue, formatPeso } from '@/lib/rider-order'
 import { uploadOrderProof } from '@/lib/upload'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
@@ -29,6 +30,7 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
   const [receiptUrl, setReceiptUrl] = useState('')
   const [actualTotal, setActualTotal] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmDrop, setConfirmDrop] = useState(false)
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true)
@@ -63,6 +65,8 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
   const isDelivery = job.kind === 'DELIVERY'
   const status = order.status
   const cod = order.paymentMethod === 'COD'
+  const due = codAmountDue(order, !isDelivery)
+  const dueText = `${due.upTo ? 'up to ' : ''}${formatPeso(due.amount)}`
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3" aria-label="Active order">
@@ -71,7 +75,7 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
           <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{isDelivery ? 'Delivery' : 'Pabili'}</p>
           <p className="truncate font-semibold">{order.dropoffLabel ?? `${order.barangay}, ${order.city}`}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {order.rider ? `${cod ? 'COD' : 'GCash'} · ${formatPeso(order.totalPayable)}` : order.status}
+            {order.rider ? `${cod ? 'COD' : 'GCash'} · ${cod ? dueText : formatPeso(order.totalPayable)}` : order.status}
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">{status.replaceAll('_', ' ').toLowerCase()}</span>
@@ -104,16 +108,21 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
             <Button
               variant="outline"
               className="h-10"
-              disabled={busy}
+              disabled={busy || !order.paymentSubmittedAt}
               onClick={() => void run(() => isDelivery ? api.merchantOrders.notReceived(job.id) : api.pabiliOrders.notReceived(job.id), 'Marked as not received')}
             >
               Not received
             </Button>
           </div>
+          {!order.paymentSubmittedAt ? (
+            <Button variant="ghost" className="h-9 text-destructive" disabled={busy} onClick={() => setConfirmDrop(true)}>
+              Drop order
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
-      {isDelivery && (status === 'PREPARING' || status === 'READY_FOR_PICKUP') ? (
+      {isDelivery && status === 'READY_FOR_PICKUP' ? (
         <Button className="h-10 w-full font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.pickedUp(job.id), 'Marked as picked up')}>
           Picked up
         </Button>
@@ -156,7 +165,7 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
           disabled={busy}
           onClick={() => void run(() => isDelivery ? api.merchantOrders.delivered(job.id) : api.pabiliOrders.delivered(job.id), 'Order delivered')}
         >
-          {cod ? `Delivered · Collect ${formatPeso(order.totalPayable)}` : 'Delivered'}
+          {cod ? `Delivered · Collect ${formatPeso(due.amount)}` : 'Delivered'}
         </Button>
       ) : null}
 
@@ -170,6 +179,19 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
       <Link to={isDelivery ? `/orders/${job.id}` : `/pabili/${job.id}`} className="text-center text-xs font-semibold text-[var(--accent-ink)]">
         Open the order
       </Link>
+      <ConfirmDialog
+        open={confirmDrop}
+        onOpenChange={setConfirmDrop}
+        title="Drop this order?"
+        description="The client has not paid yet. The order goes back to other riders."
+        confirmLabel="Drop order"
+        intent="destructive"
+        loading={busy}
+        onConfirm={async () => {
+          setConfirmDrop(false)
+          await run(() => isDelivery ? api.merchantOrders.drop(job.id) : api.pabiliOrders.drop(job.id), 'Order dropped')
+        }}
+      />
     </section>
   )
 }

@@ -364,7 +364,7 @@ const springBootApi: KantoApi = {
     notReceived: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/not-received`)),
     delivered: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/delivered`)),
     rate: (id, req) => data(http.post<ReviewDTO>(`/merchant-orders/${id}/rating`, req)),
-    report: (id, reason) => data(http.post<ReportDTO>(`/merchant-orders/${id}/report`, { reason })),
+    report: (id, req) => data(http.post<ReportDTO>(`/merchant-orders/${id}/report`, req)),
   },
   pabiliOrders: {
     place: (req) => data(http.post<PabiliOrderDTO>('/pabili-orders', req)),
@@ -380,7 +380,7 @@ const springBootApi: KantoApi = {
     notReceived: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/not-received`)),
     delivered: (id) => data(http.post<PabiliOrderDTO>(`/pabili-orders/${id}/delivered`)),
     rate: (id, req) => data(http.post<ReviewDTO>(`/pabili-orders/${id}/rating`, req)),
-    report: (id, reason) => data(http.post<ReportDTO>(`/pabili-orders/${id}/report`, { reason })),
+    report: (id, req) => data(http.post<ReportDTO>(`/pabili-orders/${id}/report`, req)),
   },
   riderOrders: {
     quote: (from, to) =>

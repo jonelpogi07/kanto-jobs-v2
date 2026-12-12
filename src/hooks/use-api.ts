@@ -164,7 +164,7 @@ export function useMyPartnerRider() {
 /** Open jobs near the rider. Pass null coordinates until the rider's position is known. */
 export function useAvailableRiderJobs(lat: number | null, lng: number | null) {
   const { isAuthenticated } = useAuth()
-  const key = isAuthenticated && lat != null && lng != null ? ['/rider/jobs/available', lat, lng] : null
+  const key = isAuthenticated && lat != null && lng != null ? ['/rider/jobs/available', lat.toFixed(3), lng.toFixed(3)] : null
   return useSWR(key, () => api.riderJobs.available(lat!, lng!), liveOrderOptions)
 }
 

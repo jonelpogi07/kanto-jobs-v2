@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Countdown } from '@/components/explore/mine/store-orders'
 import { OrderStepTracker } from '@/components/rider-order/order-step-tracker'
 import { PayRiderSheet } from '@/components/rider-order/pay-rider-sheet'
 import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
@@ -15,7 +16,8 @@ import { useGoBack } from '@/hooks/use-go-back'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useMerchantOrder, usePabiliOrder, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
-import { DELIVERY_STEPS, DELIVERY_STEPS_COD, PABILI_STEPS, PABILI_STEPS_COD, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
+import { TARGET_REPORT_REASONS, TARGET_REPORT_REASON_LABELS, type TargetReportReason } from '@/lib/legal'
+import { DELIVERY_STEPS, DELIVERY_STEPS_COD, PABILI_STEPS, PABILI_STEPS_COD, codAmountDue, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { MerchantOrderDTO, PabiliOrderDTO } from '@/types'
@@ -54,12 +56,14 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
-  const [reason, setReason] = useState('')
+  const [reason, setReason] = useState<TargetReportReason | null>(null)
+  const [note, setNote] = useState('')
   const [reporting, setReporting] = useState(false)
   const [ratingOpen, setRatingOpen] = useState(false)
   const [stars, setStars] = useState(0)
   const [comment, setComment] = useState('')
   const [rating, setRating] = useState(false)
+  const [rated, setRated] = useState(false)
 
   const isDelivery = kind === 'DELIVERY'
   const order = data as MerchantOrderDTO | PabiliOrderDTO | undefined
@@ -82,14 +86,16 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
   }
 
   async function reportRider() {
-    if (!reason.trim()) return
+    if (!reason) return
     setReporting(true)
     try {
-      if (isDelivery) await api.merchantOrders.report(orderId, reason.trim())
-      else await api.pabiliOrders.report(orderId, reason.trim())
+      const request = { reason, note: note.trim() || undefined }
+      if (isDelivery) await api.merchantOrders.report(orderId, request)
+      else await api.pabiliOrders.report(orderId, request)
       toast.success('Report sent to admin')
       setReportOpen(false)
-      setReason('')
+      setReason(null)
+      setNote('')
     } catch (cause) {
       toast.error('Could not send report', { description: cause instanceof Error ? cause.message : 'Please try again.' })
     } finally {
@@ -108,9 +114,11 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
       if (isDelivery) await api.merchantOrders.rate(orderId, request)
       else await api.pabiliOrders.rate(orderId, request)
       toast.success('Thanks for rating your rider')
+      setRated(true)
       setRatingOpen(false)
       await refreshAll()
     } catch (cause) {
+      if (cause instanceof Error && cause.message.includes('already rated')) setRated(true)
       toast.error('Could not send your rating', { description: cause instanceof Error ? cause.message : 'Please try again.' })
     } finally {
       setRating(false)
@@ -153,6 +161,7 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
     ? { lat: (order as MerchantOrderDTO).merchantLat, lng: (order as MerchantOrderDTO).merchantLng, label: (order as MerchantOrderDTO).merchantName }
     : { lat: (order as PabiliOrderDTO).pickupLat, lng: (order as PabiliOrderDTO).pickupLng, label: (order as PabiliOrderDTO).pickupLabel }
   const pabiliReceipt = isDelivery ? null : (order as PabiliOrderDTO)
+  const due = codAmountDue(order, !isDelivery)
 
   return (
     <div className="min-h-dvh bg-background">
@@ -163,7 +172,7 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
             {isDelivery ? (order as MerchantOrderDTO).merchantName : 'Pabili'}
           </p>
           <p className="mt-1 text-xl font-extrabold">{STATUS_COPY[order.status] ?? order.status}</p>
-          {order.status === 'PENDING_MERCHANT' ? <p className="mt-1 text-sm text-muted-foreground">The store has 10 minutes to confirm.</p> : null}
+          {order.status === 'PENDING_MERCHANT' ? <Countdown deadline={(order as MerchantOrderDTO).merchantDeadline} label="The store replies within" /> : null}
           {order.status === 'SEARCHING_RIDER' ? <p className="mt-1 text-sm text-muted-foreground">Nearby riders see your order now.</p> : null}
           {order.status === 'PENDING_PAYMENT' ? (
             <p className="mt-1 text-sm text-muted-foreground">
@@ -185,9 +194,9 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
           </p>
         ) : null}
 
-        {isClient && order.status === 'PENDING_PAYMENT' && !cod ? (
+        {isClient && order.status === 'PENDING_PAYMENT' && !cod && !order.paymentSubmittedAt ? (
           <Button className="h-11 w-full font-bold" onClick={() => setPaying(true)}>
-            {order.paymentSubmittedAt ? 'Send new proof' : 'Pay your rider'}
+            Pay your rider
           </Button>
         ) : null}
 
@@ -219,7 +228,7 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
               <span>Delivery fee{order.distanceEstimated ? ' (estimated)' : ''}</span>
               <span>{formatPeso(order.deliveryFee)}</span>
             </p>
-            <p className="flex justify-between font-bold"><span>Total payable to rider</span><span>{formatPeso(order.totalPayable)}</span></p>
+            <p className="flex justify-between font-bold"><span>{cod ? 'Pay at the door' : 'Total payable to rider'}</span><span>{cod && due.upTo ? 'up to ' : ''}{formatPeso(cod ? due.amount : order.totalPayable)}</span></p>
             <p className="flex justify-between text-xs text-muted-foreground">
               <span>{cod ? 'Cash on delivery' : 'GCash to your rider'}</span>
               {order.referenceNumber ? <span>Ref {order.referenceNumber}</span> : null}
@@ -243,10 +252,10 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
               <img src={pabiliReceipt.receiptUrl} alt="Store receipt" className="mt-2 w-full rounded-xl border border-border object-contain" />
             ) : null}
             <p className="mt-2 flex justify-between text-sm"><span>Actual items</span><span>{formatPeso(pabiliReceipt.actualItemTotal)}</span></p>
-            {pabiliReceipt.changeDue != null && pabiliReceipt.changeDue > 0 ? (
+            {!cod && pabiliReceipt.changeDue != null && pabiliReceipt.changeDue > 0 ? (
               <p className="flex justify-between text-sm font-bold text-success-ink"><span>Change due</span><span>{formatPeso(pabiliReceipt.changeDue)}</span></p>
             ) : null}
-            {pabiliReceipt.extraDue != null && pabiliReceipt.extraDue > 0 ? (
+            {!cod && pabiliReceipt.extraDue != null && pabiliReceipt.extraDue > 0 ? (
               <p className="flex justify-between text-sm font-bold text-warning-ink"><span>Extra due</span><span>{formatPeso(pabiliReceipt.extraDue)}</span></p>
             ) : null}
           </section>
@@ -270,7 +279,7 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
                 Report rider
               </Button>
             ) : null}
-            {order.status === 'DELIVERED' ? (
+            {order.status === 'DELIVERED' && !rated ? (
               <Button variant="outline" className="h-11 font-semibold" onClick={() => setRatingOpen(true)}>
                 <Star aria-hidden="true" />
                 Rate your rider
@@ -299,13 +308,32 @@ export function RiderOrderPage({ kind, title, backPath }: { kind: Kind; title: s
             <DialogTitle>Report {order.rider?.name ?? 'your rider'}</DialogTitle>
             <DialogDescription>Tell admin what went wrong. They can suspend the rider.</DialogDescription>
           </DialogHeader>
+          <div role="radiogroup" aria-label="Reason" className="flex flex-col gap-2">
+            {TARGET_REPORT_REASONS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={reason === value}
+                onClick={() => setReason(value)}
+                className={cn(
+                  'rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors',
+                  reason === value
+                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                    : 'border-border bg-card hover:bg-secondary',
+                )}
+              >
+                {TARGET_REPORT_REASON_LABELS[value]}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="order-report-reason">What happened?</Label>
-            <Textarea id="order-report-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} className="min-h-24" />
+            <Label htmlFor="order-report-note">What happened? (optional)</Label>
+            <Textarea id="order-report-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} className="min-h-20" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReportOpen(false)}>Cancel</Button>
-            <Button onClick={() => void reportRider()} disabled={!reason.trim() || reporting}>
+            <Button onClick={() => void reportRider()} disabled={!reason || reporting}>
               {reporting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               Send report
             </Button>

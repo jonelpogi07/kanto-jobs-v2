@@ -1,4 +1,5 @@
 // Pure helpers for Delivery/Pabili rider orders. No React/DOM imports so node can run the check.
+import { parseManilaDateTime } from './date-time.ts'
 import type { CodStatusDTO, MerchantOrderStatus, PabiliOrderStatus } from '@/types'
 
 export interface OrderStep<S extends string = string> {
@@ -46,7 +47,7 @@ export function codBadgeText(c: CodStatusDTO): string | null {
 
 /** A rider location older than 2 minutes is stale. */
 export function locationFreshness(updatedAt: string, now: Date): 'live' | 'stale' {
-  return now.getTime() - new Date(updatedAt).getTime() > 120_000 ? 'stale' : 'live'
+  return now.getTime() - (parseManilaDateTime(updatedAt)?.getTime() ?? 0) > 120_000 ? 'stale' : 'live'
 }
 
 /** Orders that ended without delivery: cancelled, expired, or declined by the store. */
@@ -59,5 +60,17 @@ export function isClosedOrder(status: string): boolean {
 /** Whole seconds until deadline, never negative; 0 when there is no deadline. */
 export function secondsLeft(deadline: string | null | undefined, now: Date): number {
   if (!deadline) return 0
-  return Math.max(0, Math.ceil((new Date(deadline).getTime() - now.getTime()) / 1000))
+  return Math.max(0, Math.ceil(((parseManilaDateTime(deadline)?.getTime() ?? now.getTime()) - now.getTime()) / 1000))
+}
+
+/**
+ * Cash the client hands over at the door. Pabili totalPayable is budget + fee, so once the receipt
+ * is in the rider collects the actual items + fee instead; before it, the budget is only a ceiling.
+ */
+export function codAmountDue(
+  order: { totalPayable: number; deliveryFee: number; actualItemTotal?: number | null },
+  pabili: boolean,
+): { amount: number; upTo: boolean } {
+  if (order.actualItemTotal != null) return { amount: order.actualItemTotal + order.deliveryFee, upTo: false }
+  return { amount: order.totalPayable, upTo: pabili }
 }

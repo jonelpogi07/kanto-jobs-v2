@@ -1062,7 +1062,7 @@ export function VoiceToGigSheet({
                 This sounds like a Delivery or Pabili order.
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Delivery and Pabili are handled by Partner Riders — open the Delivery/Pabili sheet from Tricycle.
+                Delivery and Pabili are handled by Partner Riders.
               </p>
               <button
                 type="button"

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { uploadProfileImage, uploadRiderDocument } from '@/lib/upload'
+import { uploadRiderDocument } from '@/lib/upload'
 import { api } from '@/services/api'
 import type { PartnerRiderDTO, RiderVehicleType } from '@/types'
 
@@ -33,7 +33,7 @@ export function RiderApplyForm({ rider, onSaved }: { rider?: PartnerRiderDTO | n
     if (!file) return
     setUploading(kind)
     try {
-      const url = kind === 'id' ? await uploadRiderDocument(file) : await uploadProfileImage(file)
+      const url = await uploadRiderDocument(file)
       if (kind === 'id') setValidIdUrl(url)
       else setGcashQrUrl(url)
       toast.success(kind === 'id' ? 'Valid ID uploaded' : 'GCash QR uploaded')

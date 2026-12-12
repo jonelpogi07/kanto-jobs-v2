@@ -334,7 +334,7 @@ export interface KantoApi {
     /** Rider. */
     delivered(id: number): Promise<MerchantOrderDTO>
     rate(id: number, req: CreateReviewRequest): Promise<ReviewDTO>
-    report(id: number, reason: string): Promise<ReportDTO>
+    report(id: number, req: Pick<CreateTargetReportRequest, 'reason' | 'note'>): Promise<ReportDTO>
   }
   /** /api/v1/pabili-orders */
   pabiliOrders: {
@@ -351,7 +351,7 @@ export interface KantoApi {
     receipt(id: number, req: PabiliReceiptRequest): Promise<PabiliOrderDTO>
     delivered(id: number): Promise<PabiliOrderDTO>
     rate(id: number, req: CreateReviewRequest): Promise<ReviewDTO>
-    report(id: number, reason: string): Promise<ReportDTO>
+    report(id: number, req: Pick<CreateTargetReportRequest, 'reason' | 'note'>): Promise<ReportDTO>
   }
   /** /api/v1/rider-orders: pricing helpers for the order forms. */
   riderOrders: {

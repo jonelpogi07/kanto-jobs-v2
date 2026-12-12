@@ -151,7 +151,7 @@ export function AdminPartnerRidersTab() {
                 {rider.status === 'APPROVED' ? (
                   <Button size="sm" variant="destructive" disabled={saving} onClick={() => { setPending({ rider, action: 'SUSPEND' }); setNote('') }}>Suspend</Button>
                 ) : null}
-                {rider.status === 'SUSPENDED' || rider.status === 'REJECTED' ? (
+                {rider.status === 'SUSPENDED' ? (
                   <Button size="sm" variant="outline" disabled={saving} onClick={() => void moderate(rider, 'REINSTATE')}>Reinstate</Button>
                 ) : null}
               </div>

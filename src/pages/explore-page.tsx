@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike, BedDouble, Home } from 'lucide-react'
 import { TricycleTab } from '@/components/tricycle/tricycle-tab'
-import { openPabiliSheet, PabiliSheet } from '@/components/rider-order/pabili-sheet'
+import { openPabiliSheet } from '@/components/rider-order/pabili-sheet'
 import {
   DEFAULT_TRICYCLE_FILTERS,
   TricycleFilterButton,
@@ -1691,16 +1691,13 @@ setAppsByGig(map)
           )}
         </section>
       ) : tab === 'tricycle' ? (
-        <>
-          <TricycleTab
-            view={tricycleView}
-            onViewChange={setTricycleView}
-            mode={tricycleMode}
-            filters={tricycleFilters}
-            onOpenPabili={openPabiliSheet}
-          />
-          <PabiliSheet />
-        </>
+        <TricycleTab
+          view={tricycleView}
+          onViewChange={setTricycleView}
+          mode={tricycleMode}
+          filters={tricycleFilters}
+          onOpenPabili={openPabiliSheet}
+        />
       ) : tab === 'merchant' ? (
         <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">
           <h2 id="merchant-heading" className="text-base font-extrabold">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, useMap } from 'react-leaflet'
 import { MapTiles } from '@/components/tricycle/map-tiles'
+import { parseManilaDateTime } from '@/lib/date-time'
 import { locationFreshness } from '@/lib/rider-order'
 import 'leaflet/dist/leaflet.css'
 import type { RiderLocationDTO } from '@/types'
@@ -51,7 +52,7 @@ export function RiderLiveMap({
     const timer = setInterval(() => setNow(new Date()), 5000)
     return () => clearInterval(timer)
   }, [])
-  const ageSeconds = rider ? Math.max(0, Math.round((now.getTime() - new Date(rider.updatedAt).getTime()) / 1000)) : 0
+  const ageSeconds = rider ? Math.max(0, Math.round((now.getTime() - (parseManilaDateTime(rider.updatedAt)?.getTime() ?? now.getTime())) / 1000)) : 0
 
   return (
     <div className="flex flex-col gap-1.5">

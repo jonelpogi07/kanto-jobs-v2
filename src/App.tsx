@@ -49,8 +49,8 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Navigate to="/explore" replace /> },
-      { path: '/orders/:id', element: <RequireAuth title="Log in to see your order"><NonAdminOnly><MerchantOrderPage /></NonAdminOnly></RequireAuth> },
-      { path: '/pabili/:id', element: <RequireAuth title="Log in to see your Pabili"><NonAdminOnly><PabiliOrderPage /></NonAdminOnly></RequireAuth> },
+      { path: '/orders/:id', element: <RequireAuth title="Log in to see your order"><MerchantOrderPage /></RequireAuth> },
+      { path: '/pabili/:id', element: <RequireAuth title="Log in to see your Pabili"><PabiliOrderPage /></RequireAuth> },
       { path: '/rider', element: <RequireAuth title="Log in to ride with Kanto"><NonAdminOnly><RiderDashboardPage /></NonAdminOnly></RequireAuth> },
       { path: '/merchants/:id', element: <NonAdminOnly><MerchantDetailPage /></NonAdminOnly> },
       { path: '/services/:id', element: <NonAdminOnly><ServiceDetailPage /></NonAdminOnly> },

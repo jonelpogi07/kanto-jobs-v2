@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Banknote, Smartphone } from 'lucide-react'
 import { codBadgeText } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
@@ -15,6 +16,10 @@ export function PaymentMethodPicker({
 }) {
   const codBadge = cod ? codBadgeText(cod) : 'Checking COD…'
   const codDisabled = codBadge !== null
+  // The total can grow past the cap after COD was picked; fall back to GCash.
+  useEffect(() => {
+    if (cod && codDisabled && value === 'COD') onChange('ONLINE_PAYMENT')
+  }, [cod, codDisabled, value, onChange])
 
   return (
     <fieldset className="flex flex-col gap-2">

@@ -3,7 +3,8 @@ import { countOffersAwaitingMe } from '@/lib/explore-pills'
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, Bell, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
-import { useChatThreads, useMyApplications, usePushRefresh, useUnreadNotificationCount } from '@/hooks/use-api'
+import { useActiveRiderJobs, useChatThreads, useMyApplications, useMyPartnerRider, usePushRefresh, useUnreadNotificationCount } from '@/hooks/use-api'
+import { useRiderLocation } from '@/hooks/use-rider-location'
 import { canChat, isStayThread } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -14,6 +15,7 @@ import { VoiceToGigSheet, isSpeechRecognitionSupported } from '@/components/expl
 import { PostJobModalContent } from '@/pages/post-job-page'
 import { HomeLocationSheet } from '@/components/home-location-sheet'
 import { TermsGate } from '@/components/terms-gate'
+import { PabiliSheet } from '@/components/rider-order/pabili-sheet'
 
 interface NavItem {
   to: string
@@ -67,9 +69,22 @@ function AppShellInner() {
         <PostJobModal />
         <VoiceToGigModal />
         <HomeLocationSheet />
+        <PabiliSheet />
+        <RiderLocationReporter />
       </div>
     </div>
   )
+}
+
+/** Keeps an approved rider's location live on every page while available or holding an order. */
+function RiderLocationReporter() {
+  const { pathname } = useLocation()
+  const { data: rider } = useMyPartnerRider()
+  const approved = rider?.status === 'APPROVED'
+  const { data: active } = useActiveRiderJobs(approved)
+  // The rider dashboard runs its own tracker for the feed; skip here to avoid double posts.
+  useRiderLocation(approved && pathname !== '/rider' && (Boolean(rider?.isAvailable) || (active?.length ?? 0) > 0))
+  return null
 }
 
 function VoiceToGigModal() {

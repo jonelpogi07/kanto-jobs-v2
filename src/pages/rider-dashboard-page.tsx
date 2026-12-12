@@ -26,12 +26,12 @@ export function RiderDashboardPage() {
   useDocumentTitle('Partner Rider')
   const { data: rider, isLoading, error, mutate } = useMyPartnerRider()
   const approved = rider?.status === 'APPROVED'
-  const { lat, lng, error: locationError } = useRiderLocation(approved && Boolean(rider?.isAvailable))
+  const { data: active, mutate: mutateActive } = useActiveRiderJobs(approved)
+  const { lat, lng, error: locationError } = useRiderLocation(approved && (Boolean(rider?.isAvailable) || (active?.length ?? 0) > 0))
   const { data: jobs, mutate: mutateJobs } = useAvailableRiderJobs(
     approved && rider?.isAvailable ? lat : null,
     approved && rider?.isAvailable ? lng : null,
   )
-  const { data: active, mutate: mutateActive } = useActiveRiderJobs(approved)
   const [toggling, setToggling] = useState(false)
 
   async function setAvailable(available: boolean) {
@@ -92,7 +92,7 @@ export function RiderDashboardPage() {
             <p className="text-sm font-bold">{STATUS_COPY[rider.status]}</p>
             {rider.adminNote ? <p className="text-sm text-muted-foreground">{rider.adminNote}</p> : null}
           </section>
-          {rider.status === 'REJECTED' || rider.status === 'SUSPENDED' ? (
+          {rider.status === 'REJECTED' ? (
             <RiderApplyForm rider={rider} onSaved={async () => { await mutate() }} />
           ) : null}
         </main>
