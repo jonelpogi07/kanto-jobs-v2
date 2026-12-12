@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Loader2, MapPin, Truck } from 'lucide-react'
+import { Loader2, SearchX, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 import { buttonVariants } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { loginHref } from '@/components/require-auth'
 import { RiderApplyForm } from '@/components/rider/rider-apply-form'
@@ -12,6 +13,7 @@ import { useActiveRiderJobs, useAvailableRiderJobs, useMyPartnerRider } from '@/
 import { useRiderLocation } from '@/hooks/use-rider-location'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
+import { sortOpenOrders, type OrderSort } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
 import type { PartnerRiderStatus, RiderJobDTO, RiderPaymentMethod } from '@/types'
 
@@ -24,7 +26,12 @@ const STATUS_COPY: Record<PartnerRiderStatus, string> = {
   SUSPENDED: 'Your rider account is suspended.',
 }
 
-type FeeSort = 'fee' | 'new'
+const SORT_OPTIONS: readonly { value: OrderSort; label: string }[] = [
+  { value: 'server', label: 'Default' },
+  { value: 'new', label: 'Newest' },
+  { value: 'fee', label: 'Highest fee' },
+  { value: 'payment', label: 'Payment first' },
+]
 
 /** Same folding the Explore search uses: no accents, lowercase, words only. */
 function fold(value: string) {
@@ -52,7 +59,8 @@ export function OrdersTab({ query = '' }: { query?: string }) {
   const { data: jobs, mutate: mutateJobs } = useAvailableRiderJobs(approved && Boolean(rider?.isAvailable), lat, lng)
   const [toggling, setToggling] = useState(false)
   const [payment, setPayment] = useState<RiderPaymentMethod | null>(null)
-  const [sort, setSort] = useState<FeeSort | null>(null)
+  // Default: keep the order the server sends.
+  const [sort, setSort] = useState<OrderSort>('server')
   const [picked, setPicked] = useState<OrdersPill | null>(null)
 
   async function setAvailable(available: boolean) {
@@ -134,25 +142,16 @@ export function OrdersTab({ query = '' }: { query?: string }) {
 
   const activeJobs = (active ?? []).filter((job) => matchesQuery(job, query))
   const openJobs = jobs ?? []
-  const availableJobs = openJobs
-    .filter((job) => matchesQuery(job, query) && (payment === null || job.paymentMethod === payment))
-    .sort(sort === 'fee' ? (a, b) => b.deliveryFee - a.deliveryFee
-      : sort === 'new' ? (a, b) => b.searchStartedAt.localeCompare(a.searchStartedAt)
-        : () => 0)
+  const availableJobs = sortOpenOrders(
+    openJobs.filter((job) => matchesQuery(job, query) && (payment === null || job.paymentMethod === payment)),
+    sort,
+  )
   const filtering = Boolean(query) || payment !== null
   const pill = picked ?? (activeJobs.length > 0 ? 'mine' : 'available')
+  const orderCount = pill === 'mine' ? activeJobs.length : availableJobs.length
 
   return (
-    <section className="flex flex-col gap-4 px-4 py-4 pb-10">
-      {pill === 'available' && rider.isAvailable ? (
-        <div role="group" aria-label="Filter orders" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-          <FilterChip active={payment === 'COD'} onClick={() => setPayment(payment === 'COD' ? null : 'COD')}>COD</FilterChip>
-          <FilterChip active={payment === 'ONLINE_PAYMENT'} onClick={() => setPayment(payment === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
-          <FilterChip active={sort === 'fee'} onClick={() => setSort(sort === 'fee' ? null : 'fee')}>Highest fee</FilterChip>
-          <FilterChip active={sort === 'new'} onClick={() => setSort(sort === 'new' ? null : 'new')}>Newest</FilterChip>
-        </div>
-      ) : null}
-
+    <section aria-labelledby="orders-heading" className="flex flex-col gap-3 px-4 pt-4 pb-10">
       <div role="tablist" aria-label="Show" className="grid grid-cols-2 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
         {PILLS.map((p) => (
           <button
@@ -172,62 +171,103 @@ export function OrdersTab({ query = '' }: { query?: string }) {
         ))}
       </div>
 
+      {pill === 'available' && rider.isAvailable ? (
+        <div role="group" aria-label="Payment filter" className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1">
+          <FilterChip active={payment === null} onClick={() => setPayment(null)}>All</FilterChip>
+          <FilterChip active={payment === 'COD'} onClick={() => setPayment(payment === 'COD' ? null : 'COD')}>COD</FilterChip>
+          <FilterChip active={payment === 'ONLINE_PAYMENT'} onClick={() => setPayment(payment === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
+        </div>
+      ) : null}
+
+      {pill === 'available' ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+            <Truck className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold">Available for orders</p>
+            <p className="text-xs text-muted-foreground">
+              {rider.isAvailable ? 'Open orders show up below.' : 'Turn this on to see orders.'}
+            </p>
+          </div>
+          <ToggleSwitch checked={rider.isAvailable} onChange={(next) => void setAvailable(next)} aria-label="Available for orders" disabled={toggling} />
+        </div>
+      ) : null}
+
+      {pill === 'available' && rider.isAvailable && locationError ? (
+        <p role="status" className="rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
+          {locationError}
+        </p>
+      ) : null}
+
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <h2 id="orders-heading" className="min-w-0 flex-1 truncate text-base font-extrabold">
+          {pill === 'mine'
+            ? (orderCount === 1 ? '1 ongoing delivery' : `${orderCount} ongoing deliveries`)
+            : (orderCount === 1 ? '1 order' : `${orderCount} orders`)}
+        </h2>
+        {pill === 'available' ? (
+          <Select
+            items={SORT_OPTIONS}
+            value={sort}
+            onValueChange={(value) => setSort((value as OrderSort) ?? 'server')}
+          >
+            <SelectTrigger aria-label="Sort orders" className="h-10 max-w-[58vw] shrink-0 rounded-2xl px-3 text-xs font-medium">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {SORT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
+      </div>
+
       {pill === 'mine' ? (
         activeJobs.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-            {query ? 'No ongoing delivery matches your search.' : 'No ongoing delivery. Take one from Available.'}
-          </p>
+          <EmptyState
+            title={query ? 'No ongoing delivery matches your search' : 'No ongoing delivery'}
+            hint="Take one from Available."
+          />
         ) : (
-          <div className="flex flex-col gap-3" aria-label="Your active orders">
+          <div className="flex flex-col gap-3 pb-4" aria-label="Your active orders">
             {activeJobs.map((job) => (
               <RiderActiveOrder key={`${job.kind}-${job.id}`} job={job} onChanged={async () => { await mutateActive(); await mutateJobs() }} />
             ))}
           </div>
         )
+      ) : rider.isAvailable ? (
+        availableJobs.length === 0 ? (
+          <EmptyState
+            title={filtering && openJobs.length > 0 ? 'No orders match your filters' : 'No open orders right now'}
+            hint={filtering && openJobs.length > 0
+              ? 'Clear the payment filter or change your search.'
+              : 'New ones appear here automatically.'}
+          />
+        ) : (
+          <ul className="flex flex-col gap-3 pb-4" aria-label="Available orders">
+            {availableJobs.map((job) => (
+              <RiderJobCard key={`${job.kind}-${job.id}`} job={job} onAccept={accept} />
+            ))}
+          </ul>
+        )
       ) : (
-        <>
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-              <Truck className="size-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold">Available for orders</p>
-              <p className="text-xs text-muted-foreground">
-                {rider.isAvailable ? 'Open orders show up below.' : 'Turn this on to see orders.'}
-              </p>
-            </div>
-            <ToggleSwitch checked={rider.isAvailable} onChange={(next) => void setAvailable(next)} aria-label="Available for orders" disabled={toggling} />
-          </div>
-
-          {rider.isAvailable && locationError ? (
-            <p role="status" className="rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
-              {locationError}
-            </p>
-          ) : null}
-
-          {rider.isAvailable ? (
-            <div className="flex flex-col gap-3" aria-label="Available orders">
-              <h2 className="flex items-center gap-2 text-sm font-bold">
-                <MapPin className="size-4 text-[var(--accent-ink)]" aria-hidden="true" />
-                Available orders
-                <span className="text-xs font-semibold text-muted-foreground tabular-nums">{availableJobs.length}</span>
-              </h2>
-              {availableJobs.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                  {filtering && openJobs.length > 0 ? 'No orders match your search or filter.' : 'No open orders right now. New ones appear here automatically.'}
-                </p>
-              ) : (
-                <ul className="flex flex-col gap-3">
-                  {availableJobs.map((job) => (
-                    <RiderJobCard key={`${job.kind}-${job.id}`} job={job} onAccept={accept} />
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : null}
-        </>
+        <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+          Turn on Available for orders to see open orders.
+        </p>
       )}
     </section>
+  )
+}
+
+function EmptyState({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+      <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
+      <p className="font-semibold">{title}</p>
+      <p className="text-sm text-muted-foreground">{hint}</p>
+    </div>
   )
 }
 
@@ -238,8 +278,8 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        active ? 'border-foreground bg-foreground text-background shadow-card' : 'border-border bg-card text-muted-foreground hover:text-foreground',
+        'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        active ? 'border-foreground bg-foreground text-background shadow-card' : 'border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground',
       )}
     >
       {children}

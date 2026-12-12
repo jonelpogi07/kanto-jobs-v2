@@ -9,6 +9,7 @@ import {
   isClosedOrder,
   locationFreshness,
   secondsLeft,
+  sortOpenOrders,
   stepIndex,
 } from './rider-order.ts'
 
@@ -36,6 +37,20 @@ assert.equal(isClosedOrder('CANCELLED'), true)
 assert.equal(isClosedOrder('REJECTED_BY_MERCHANT'), true)
 assert.equal(isClosedOrder('DELIVERED'), false)
 assert.equal(isClosedOrder('SEARCHING_RIDER'), false)
+
+const order = (id: number, paymentMethod: string, deliveryFee: number, searchStartedAt: string) =>
+  ({ id, paymentMethod, deliveryFee, searchStartedAt })
+const openOrders = [
+  order(1, 'COD', 80, '2026-12-12T09:00:00'),
+  order(2, 'ONLINE_PAYMENT', 40, '2026-12-12T08:00:00'),
+  order(3, 'COD', 120, '2026-12-12T10:00:00'),
+]
+assert.deepEqual(sortOpenOrders(openOrders, 'server').map((o) => o.id), [1, 2, 3]) // default: as sent
+assert.deepEqual(sortOpenOrders(openOrders, 'new').map((o) => o.id), [3, 1, 2])
+assert.deepEqual(sortOpenOrders(openOrders, 'fee').map((o) => o.id), [3, 1, 2])
+// Paid orders first, then the highest fee.
+assert.deepEqual(sortOpenOrders(openOrders, 'payment').map((o) => o.id), [2, 3, 1])
+assert.deepEqual(openOrders.map((o) => o.id), [1, 2, 3]) // input is not changed
 
 assert.equal(formatPeso(39), '₱39')
 assert.equal(formatPeso(1250.5), '₱1,250.50')

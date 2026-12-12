@@ -37,6 +37,26 @@ export function codBadgeText(c: CodStatusDTO): string | null {
   return null
 }
 
+/** How the open-orders list is ordered. 'server' keeps the order the server sent. */
+export type OrderSort = 'server' | 'new' | 'fee' | 'payment'
+
+/**
+ * Ordered copy of the open orders. 'payment' puts orders the client already paid online above
+ * COD ones (the money is certain), then the highest fee first.
+ */
+export function sortOpenOrders<
+  T extends { paymentMethod: string; deliveryFee: number; searchStartedAt: string },
+>(jobs: readonly T[], sort: OrderSort): T[] {
+  if (sort === 'server') return [...jobs]
+  const codLast = (job: T) => (job.paymentMethod === 'COD' ? 1 : 0)
+  return [...jobs].sort((a, b) =>
+    sort === 'fee'
+      ? b.deliveryFee - a.deliveryFee
+      : sort === 'payment'
+        ? codLast(a) - codLast(b) || b.deliveryFee - a.deliveryFee
+        : b.searchStartedAt.localeCompare(a.searchStartedAt))
+}
+
 /** A rider location older than 2 minutes is stale. */
 export function locationFreshness(updatedAt: string, now: Date): 'live' | 'stale' {
   return now.getTime() - (parseManilaDateTime(updatedAt)?.getTime() ?? 0) > 120_000 ? 'stale' : 'live'
