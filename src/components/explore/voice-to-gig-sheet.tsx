@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { Mic, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,6 +10,7 @@ import type { PostJobModalDraft } from '@/context/PostJobModalContext'
 import { getManilaDateTimeParts } from '@/lib/date-time'
 import { LOCATIONS } from '@/lib/locations'
 import { cleanVoiceTranscript } from '@/lib/voice-transcript'
+import { openPabiliSheet } from '@/components/rider-order/pabili-sheet'
 import { cn } from '@/lib/utils'
 import type { JobCategory, JobTiming, PaymentMethod } from '@/types'
 
@@ -1064,13 +1064,16 @@ export function VoiceToGigSheet({
               <p className="mt-1 text-xs text-muted-foreground">
                 Delivery and Pabili are handled by Partner Riders — open the Delivery/Pabili sheet from Tricycle.
               </p>
-              <Link
-                to="/explore?tab=tricycle"
-                onClick={() => onOpenChange(false)}
+              <button
+                type="button"
+                onClick={() => {
+                  openPabiliSheet()
+                  onOpenChange(false)
+                }}
                 className="mt-2 inline-flex h-9 items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
               >
-                Open Tricycle
-              </Link>
+                Open Delivery/Pabili
+              </button>
             </div>
           ) : null}
 

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Bike, BedDouble, Home } from 'lucide-react'
 import { TricycleTab } from '@/components/tricycle/tricycle-tab'
+import { openPabiliSheet, PabiliSheet } from '@/components/rider-order/pabili-sheet'
 import {
   DEFAULT_TRICYCLE_FILTERS,
   TricycleFilterButton,
@@ -494,8 +495,7 @@ export function ExplorePage() {
   const [tricycleView, setTricycleView] = useState<'book' | 'drive'>('book')
   const [tricycleMode, setTricycleMode] = useState<TricycleModeFilter>('ALL')
   const [tricycleFilters, setTricycleFilters] = useState<TricycleFilters>(DEFAULT_TRICYCLE_FILTERS)
-  // Task 12 attaches the Pabili sheet to this event.
-  const openPabiliSheet = () => window.dispatchEvent(new Event('kanto:open-pabili'))
+
   const [merchantCategory, setMerchantCategory] = useState<MerchantCategory[] | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
   const [propertyFilters, setPropertyFilters] = useState<PropertyFilters>(DEFAULT_PROPERTY_FILTERS)
@@ -1691,13 +1691,16 @@ setAppsByGig(map)
           )}
         </section>
       ) : tab === 'tricycle' ? (
-        <TricycleTab
-          view={tricycleView}
-          onViewChange={setTricycleView}
-          mode={tricycleMode}
-          filters={tricycleFilters}
-          onOpenPabili={openPabiliSheet}
-        />
+        <>
+          <TricycleTab
+            view={tricycleView}
+            onViewChange={setTricycleView}
+            mode={tricycleMode}
+            filters={tricycleFilters}
+            onOpenPabili={openPabiliSheet}
+          />
+          <PabiliSheet />
+        </>
       ) : tab === 'merchant' ? (
         <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">
           <h2 id="merchant-heading" className="text-base font-extrabold">

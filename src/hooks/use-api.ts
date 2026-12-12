@@ -128,7 +128,7 @@ export function useMyRiderOrders() {
     isAuthenticated ? '/rider-orders/mine' : null,
     async () => {
       const [delivery, pabili] = await Promise.all([api.merchantOrders.mine(), api.pabiliOrders.mine()])
-      return { delivery, pabili }
+      return { delivery: delivery.content, pabili: pabili.content }
     },
     liveOrderOptions,
   )
