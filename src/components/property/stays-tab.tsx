@@ -1,26 +1,26 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { BedDouble, Loader2, MessageCircle } from 'lucide-react'
-import { UserAvatar } from '@/components/user-avatar'
-import { Button } from '@/components/ui/button'
+import { BedDouble, Loader2, MapPin, MessageCircle } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StarInput } from '@/components/rating'
+import { UserAvatar } from '@/components/user-avatar'
 import { useMyStays } from '@/hooks/use-api'
 import { api } from '@/services/api'
 import { manilaDateKey } from '@/lib/date-time'
-import { formatPeso, formatStayDates, STAY_STATUS_LABELS } from '@/lib/format'
+import { formatPeso, formatStayDates, STAY_STATUS_LABELS, timeAgo } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import type { StayBookingDTO, StayStatus } from '@/types'
 
-interface StayCardProps {
+/** Owner or guest ask that needs one confirmation before it happens. */
+type AskKind = 'checkin' | 'noshow' | 'withdraw'
+interface Ask {
   stay: StayBookingDTO
-  ownerView: boolean
-  busy: boolean
-  onAct: (stay: StayBookingDTO, action: () => Promise<unknown>, message: string) => Promise<boolean>
-  onOwnerCancel: (stay: StayBookingDTO) => void
-  onRate: (stay: StayBookingDTO) => void
+  kind: AskKind
 }
 
 /** Same soft badge colours the rest of Explore uses for state. */
@@ -33,7 +33,17 @@ const STATUS_STYLES: Record<StayStatus, string> = {
   NO_SHOW: 'bg-destructive/10 text-destructive',
 }
 
-function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onRate }: StayCardProps) {
+interface StayCardProps {
+  stay: StayBookingDTO
+  ownerView: boolean
+  busy: boolean
+  onAct: (stay: StayBookingDTO, action: () => Promise<unknown>, message: string) => Promise<boolean>
+  onOwnerCancel: (stay: StayBookingDTO) => void
+  onAsk: (stay: StayBookingDTO, kind: AskKind) => void
+  onRate: (stay: StayBookingDTO) => void
+}
+
+function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate }: StayCardProps) {
   // Manila date, matching the backend's stay-state checks.
   const today = manilaDateKey(new Date()) ?? ''
   // The owner may withdraw a confirmed stay; the guest may also withdraw a pending request before check-in.
@@ -45,91 +55,104 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onRate }: StayC
   // One primary step at a time; the rest stay quiet so the next action reads first.
   const primary = !ownerView ? null
     : stay.status === 'PENDING' ? { label: 'Confirm', run: () => onAct(stay, () => api.stays.confirm(stay.id), 'Stay confirmed') }
-      : stay.status === 'CONFIRMED' && today >= stay.checkIn ? { label: 'Check in', run: () => onAct(stay, () => api.stays.checkIn(stay.id), 'Guest checked in') }
+      : stay.status === 'CONFIRMED' && today >= stay.checkIn ? { label: 'Check in', run: () => onAsk(stay, 'checkin') }
         : stay.status === 'CHECKED_IN' && today >= stay.checkOut ? { label: 'Complete', run: () => onAct(stay, () => api.stays.complete(stay.id), 'Stay completed') }
           : null
 
-  return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3">
-      <div className="flex gap-3">
-        <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-secondary">
-          {stay.property.thumbnailImage ? (
-            <img src={stay.property.thumbnailImage} alt="" className="size-full object-cover" loading="lazy" />
-          ) : (
-            <span className="flex size-full items-center justify-center text-muted-foreground">
-              <BedDouble className="size-5" aria-hidden="true" />
-            </span>
-          )}
-        </div>
+  const quiet: { label: string; onClick: () => void; destructive?: boolean }[] = []
+  if (ownerView && stay.status === 'PENDING') quiet.push({ label: 'Decline', onClick: () => onOwnerCancel(stay), destructive: true })
+  if (canCancel) quiet.push({
+    label: 'Cancel',
+    onClick: () => ownerView ? onOwnerCancel(stay) : onAsk(stay, 'withdraw'),
+    destructive: ownerView,
+  })
+  if (ownerView && stay.status === 'CONFIRMED' && today >= stay.checkIn) {
+    quiet.push({ label: 'No-show', onClick: () => onAsk(stay, 'noshow'), destructive: true })
+  }
+  if (stay.status === 'COMPLETED') quiet.push({ label: 'Rate', onClick: () => onRate(stay) })
 
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-start justify-between gap-2">
-            <Link to={`/properties/${stay.property.id}`} className="min-w-0 truncate font-bold leading-snug hover:text-[var(--accent-ink)]">
-              {stay.property.name}
-            </Link>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_STYLES[stay.status]}`}>
-              {STAY_STATUS_LABELS[stay.status]}
-            </span>
-          </div>
-          <p className="truncate text-xs text-muted-foreground">
-            {stay.roomType.name} · {stay.quantity} room{stay.quantity === 1 ? '' : 's'}
-          </p>
-          <p className="truncate text-xs font-semibold">
-            {formatStayDates(stay.checkIn, stay.checkOut)} · {nights}
-          </p>
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="flex flex-col gap-2 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_STYLES[stay.status]}`}>
+            {STAY_STATUS_LABELS[stay.status]}
+          </span>
+          <span className="text-xs text-muted-foreground">{timeAgo(stay.createdAt)}</span>
+        </div>
+        <Link to={`/properties/${stay.property.id}`} className="font-bold leading-snug hover:text-[var(--accent-ink)]">
+          {stay.property.name}
+        </Link>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span className="font-bold text-success-ink">{formatPeso(stay.totalPrice)}</span>
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="size-3 shrink-0" aria-hidden="true" />
+            {stay.property.barangay}
+          </span>
+          <span>{formatStayDates(stay.checkIn, stay.checkOut)}</span>
         </div>
       </div>
 
-      {ownerView ? (
-        <div className="flex items-center gap-2.5 rounded-xl bg-secondary/60 px-2.5 py-2">
-          <UserAvatar user={stay.guest} className="size-7" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold">{stay.guest.fullName}</p>
-            <p className="text-[11px] text-muted-foreground">{stay.guests} guest{stay.guests === 1 ? '' : 's'}</p>
+      <div className="border-t border-border bg-secondary/50 px-4 py-2.5 text-sm font-semibold">
+        {ownerView ? 'Guest' : 'Room'}
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-border p-4">
+        {ownerView ? (
+          <div className="flex items-start gap-3 rounded-xl border border-border p-3">
+            <UserAvatar user={stay.guest} className="size-10" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="truncate text-sm font-bold">{stay.guest.fullName}</p>
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <BedDouble className="size-3 shrink-0" aria-hidden="true" />
+                {stay.roomType.name} · {stay.quantity} room{stay.quantity === 1 ? '' : 's'}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {stay.guests} guest{stay.guests === 1 ? '' : 's'} · {nights} · pay at the property
+              </span>
+            </div>
           </div>
-          <p className="shrink-0 text-xs font-bold tabular-nums">{formatPeso(stay.totalPrice)}</p>
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">Pay at the property: {formatPeso(stay.totalPrice)}</p>
-      )}
+        ) : (
+          <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
+            <BedDouble className="size-4 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />
+            <span>
+              {stay.roomType.name} · {stay.quantity} room{stay.quantity === 1 ? '' : 's'} · {stay.guests} guest{stay.guests === 1 ? '' : 's'} · {nights}
+            </span>
+          </div>
+        )}
 
-      {stay.cancelReason ? <p className="text-xs text-muted-foreground italic">Reason: {stay.cancelReason}</p> : null}
-      {!ownerView && stay.status === 'PENDING' ? (
-        <p className="text-xs font-semibold text-muted-foreground">Waiting for the host to confirm</p>
-      ) : null}
+        {stay.cancelReason ? <p className="text-xs text-muted-foreground italic">Reason: {stay.cancelReason}</p> : null}
+        {!ownerView && stay.status === 'PENDING' ? (
+          <p className="rounded-xl bg-warning-soft px-3 py-2 text-xs font-semibold text-warning-ink">
+            Waiting for the host to confirm
+          </p>
+        ) : null}
 
-      <div className="flex items-center gap-1.5">
+        {quiet.length ? (
+          <div className={cn('grid gap-2', quiet.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+            {quiet.map((action) => (
+              <Button
+                key={action.label}
+                variant={action.destructive ? 'destructive' : 'outline'}
+                className="h-10 w-full px-3 text-xs font-bold"
+                disabled={busy}
+                onClick={() => action.onClick()}
+              >
+                {action.label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+
         {stay.threadId != null ? (
-          <Link
-            to={`/messages/${stay.threadId}`}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold transition-colors hover:text-foreground"
-          >
-            <MessageCircle className="size-3.5" aria-hidden="true" /> Chat
+          <Link to={`/messages/${stay.threadId}`} className={cn(buttonVariants({ variant: 'outline' }), 'h-10 w-full font-bold')}>
+            <MessageCircle aria-hidden="true" />
+            Message
           </Link>
         ) : null}
-        {ownerView && stay.status === 'PENDING' ? (
-          <Button variant="outline" size="sm" className="h-9 px-3 text-xs" disabled={busy} onClick={() => onOwnerCancel(stay)}>
-            Decline
-          </Button>
-        ) : null}
-        {canCancel ? (
-          <Button variant="outline" size="sm" className="h-9 px-3 text-xs" disabled={busy}
-            onClick={() => ownerView
-              ? onOwnerCancel(stay)
-              : void onAct(stay, () => api.stays.cancel(stay.id), stay.status === 'PENDING' ? 'Request withdrawn' : 'Stay cancelled')}>
-            Cancel
-          </Button>
-        ) : null}
-        {ownerView && stay.status === 'CONFIRMED' && today >= stay.checkIn ? (
-          <Button variant="outline" size="sm" className="h-9 px-3 text-xs" disabled={busy} onClick={() => void onAct(stay, () => api.stays.noShow(stay.id), 'Marked as no-show')}>
-            No-show
-          </Button>
-        ) : null}
-        {stay.status === 'COMPLETED' ? (
-          <Button variant="outline" size="sm" className="h-9 px-3 text-xs" onClick={() => onRate(stay)}>Rate</Button>
-        ) : null}
+
         {primary ? (
-          <Button size="sm" className="ml-auto h-9 shrink-0 px-4 text-xs font-bold" disabled={busy} onClick={() => void primary.run()}>
+          <Button className="h-11 w-full text-sm font-bold" disabled={busy} onClick={() => void primary.run()}>
             {primary.label}
           </Button>
         ) : null}
@@ -144,6 +167,7 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
   const [busyId, setBusyId] = useState<number | null>(null)
   const [cancelTarget, setCancelTarget] = useState<StayBookingDTO | null>(null)
   const [cancelReason, setCancelReason] = useState('')
+  const [ask, setAsk] = useState<Ask | null>(null)
   const [rateTarget, setRateTarget] = useState<StayBookingDTO | null>(null)
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
@@ -195,6 +219,17 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
     }
   }
 
+  async function submitAsk() {
+    if (!ask) return
+    const { stay, kind } = ask
+    const ok = kind === 'checkin'
+      ? await act(stay, () => api.stays.checkIn(stay.id), 'Guest checked in')
+      : kind === 'noshow'
+        ? await act(stay, () => api.stays.noShow(stay.id), 'Marked as no-show')
+        : await act(stay, () => api.stays.cancel(stay.id), stay.status === 'PENDING' ? 'Request withdrawn' : 'Stay cancelled')
+    if (ok) setAsk(null)
+  }
+
   async function submitRating() {
     if (!rateTarget || rating === 0) return
     setBusyId(rateTarget.id)
@@ -223,6 +258,28 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
     )
   }
 
+  const askFirst = ask ? ask.stay.guest.fullName.split(' ')[0] : ''
+  const askCopy = !ask ? null
+    : ask.kind === 'checkin' ? {
+        title: `Check in ${askFirst}?`,
+        description: `${ask.stay.roomType.name} at ${ask.stay.property.name}, ${formatStayDates(ask.stay.checkIn, ask.stay.checkOut)}. The guest is told they are checked in.`,
+        confirmLabel: 'Check in',
+        cancelLabel: 'Not yet',
+        intent: 'success' as const,
+      } : ask.kind === 'noshow' ? {
+        title: `Mark ${askFirst} as a no-show?`,
+        description: `This ends the booking for ${ask.stay.property.name}. The guest is told, and this cannot be undone.`,
+        confirmLabel: 'Mark no-show',
+        cancelLabel: 'Keep booking',
+        intent: 'destructive' as const,
+      } : {
+        title: ask.stay.status === 'PENDING' ? 'Withdraw this request?' : 'Cancel this stay?',
+        description: `${ask.stay.property.name} will be told the rooms are free again. This cannot be undone.`,
+        confirmLabel: ask.stay.status === 'PENDING' ? 'Withdraw request' : 'Cancel stay',
+        cancelLabel: 'Keep it',
+        intent: 'destructive' as const,
+      }
+
   return (
     <div className="flex flex-col gap-4 px-4 pt-4 pb-6">
       {side === 'guest' ? (
@@ -235,23 +292,49 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
             </div>
           ) : (
             <ul className="flex flex-col gap-3">
-              {stays.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView={false} busy={busyId === stay.id} onAct={act} onOwnerCancel={startOwnerCancel} onRate={startRate} /></li>)}
+              {stays.map((stay) => (
+                <li key={stay.id}>
+                  <StayCard stay={stay} ownerView={false} busy={busyId === stay.id} onAct={act}
+                    onOwnerCancel={startOwnerCancel} onAsk={(stay, kind) => setAsk({ stay, kind })} onRate={startRate} />
+                </li>
+              ))}
             </ul>
           )}
         </section>
       ) : (
         <section aria-label="Incoming stays" className="flex flex-col gap-3">
           {stays.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
-              No bookings at your properties yet.
-            </p>
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+              <BedDouble className="size-8 text-muted-foreground" aria-hidden="true" />
+              <p className="font-semibold">No bookings at your properties yet</p>
+              <p className="text-sm text-muted-foreground">Guest requests appear here.</p>
+            </div>
           ) : (
             <ul className="flex flex-col gap-3">
-              {stays.map((stay) => <li key={stay.id}><StayCard stay={stay} ownerView busy={busyId === stay.id} onAct={act} onOwnerCancel={startOwnerCancel} onRate={startRate} /></li>)}
+              {stays.map((stay) => (
+                <li key={stay.id}>
+                  <StayCard stay={stay} ownerView busy={busyId === stay.id} onAct={act}
+                    onOwnerCancel={startOwnerCancel} onAsk={(stay, kind) => setAsk({ stay, kind })} onRate={startRate} />
+                </li>
+              ))}
             </ul>
           )}
         </section>
       )}
+
+      {askCopy ? (
+        <ConfirmDialog
+          open={ask != null}
+          onOpenChange={(open) => { if (!open) setAsk(null) }}
+          title={askCopy.title}
+          description={askCopy.description}
+          confirmLabel={askCopy.confirmLabel}
+          cancelLabel={askCopy.cancelLabel}
+          intent={askCopy.intent}
+          loading={busyId != null && busyId === ask?.stay.id}
+          onConfirm={submitAsk}
+        />
+      ) : null}
 
       <Dialog open={cancelTarget != null} onOpenChange={(open) => { if (!open) setCancelTarget(null) }}>
         <DialogContent className="sm:max-w-sm">
