@@ -247,10 +247,6 @@ export interface JobPostDTO {
   dispatchExpiresAt?: string | null
   /** Tricycle driver feed only: straight-line km from the TODA terminal to the pickup. */
   distanceKm?: number | null
-  /** Set when this Padeliver gig was created from a paid merchant order. */
-  merchantOrderId?: number | null
-  merchantPrepTimeMin?: number | null
-  merchantPrepTimeMax?: number | null
 }
 
 export interface ScreeningUnlockResponse {

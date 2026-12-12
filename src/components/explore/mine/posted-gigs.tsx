@@ -194,8 +194,7 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
     .sort((a, b) => applicantRank(a) - applicantRank(b) || b.createdAt.localeCompare(a.createdAt))
   const panelId = `applicants-${job.id}`
   const refreshAll = useRefreshAll()
-  // Order-linked gigs are cancelled from the order page (the server refuses a direct cancel).
-  const canCancel = (job.status === 'OPEN' || job.status === 'IN_PROGRESS') && !job.merchantOrderId
+  const canCancel = job.status === 'OPEN' || job.status === 'IN_PROGRESS'
   const applicationsList = applications
   const applicantCount = isExpanded && applicationsPage
     ? applicationsList.filter((a) => a.status !== 'REJECTED').length
