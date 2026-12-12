@@ -300,7 +300,8 @@ export interface KantoApi {
   }
   /** /api/v1/rider/jobs */
   riderJobs: {
-    available(lat: number, lng: number): Promise<RiderJobDTO[]>
+    /** Every open delivery; the pin only sorts nearest first and updates the rider's last location. */
+    available(lat?: number, lng?: number): Promise<RiderJobDTO[]>
     active(): Promise<RiderJobDTO[]>
   }
   /** /api/v1/partner-riders */

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { formatPeso } from '@/lib/rider-order'
 import type { RiderJobDTO } from '@/types'
 
-/** One order a nearby rider can take. First to accept wins. */
+/** One open order a rider can take. First to accept wins. */
 export function RiderJobCard({ job, onAccept }: { job: RiderJobDTO; onAccept: (job: RiderJobDTO) => Promise<void> }) {
   const [busy, setBusy] = useState(false)
 
@@ -23,7 +23,7 @@ export function RiderJobCard({ job, onAccept }: { job: RiderJobDTO; onAccept: (j
         <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold">
           Delivery
         </span>
-        <span className="text-[11px] text-muted-foreground">{job.distanceToPickupKm.toFixed(1)} km to pickup</span>
+        {job.distanceToPickupKm > 0 ? <span className="text-[11px] text-muted-foreground">{job.distanceToPickupKm.toFixed(1)} km to pickup</span> : null}
       </div>
       <div className="flex items-start gap-2 text-sm">
         <MapPin className="mt-0.5 size-4 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />

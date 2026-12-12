@@ -1271,7 +1271,6 @@ setAppsByGig(map)
         </div>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            {tab === 'orders' ? null : (
             <form
               className="relative min-w-0"
               onSubmit={(event) => {
@@ -1299,7 +1298,8 @@ setAppsByGig(map)
                   tab === 'gigs' ? 'Search linis, tutor, raket...' :
                   tab === 'gigsters' ? 'Search gigsters...' :
                   tab === 'merchant' ? 'Search stores and products...' :
-                  tab === 'properties' ? 'Search places to stay...' : 'Search service providers...'
+                  tab === 'properties' ? 'Search places to stay...' :
+                  tab === 'orders' ? 'Search stores or addresses...' : 'Search service providers...'
                 }
                 className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-card pl-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
@@ -1359,7 +1359,6 @@ setAppsByGig(map)
               </span>
               <MicPermissionDialog open={micBlocked} onOpenChange={setMicBlocked} onRetry={() => void toggleVoiceSearch()} />
             </form>
-            )}
           </div>
           {tab === 'orders' ? null : tab === 'properties' ? (
             <div className="shrink-0">
@@ -1670,7 +1669,7 @@ setAppsByGig(map)
           )}
         </section>
       ) : tab === 'orders' ? (
-        <OrdersTab />
+        <OrdersTab query={searchQuery} />
       ) : tab === 'merchant' ? (
         <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">
           <h2 id="merchant-heading" className="text-base font-extrabold">

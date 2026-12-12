@@ -13,7 +13,7 @@ import { useRiderLocation } from '@/hooks/use-rider-location'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
-import type { PartnerRiderStatus, RiderJobDTO } from '@/types'
+import type { PartnerRiderStatus, RiderJobDTO, RiderPaymentMethod } from '@/types'
 
 type OrdersPill = 'available' | 'mine'
 
@@ -24,23 +24,35 @@ const STATUS_COPY: Record<PartnerRiderStatus, string> = {
   SUSPENDED: 'Your rider account is suspended.',
 }
 
+type FeeSort = 'fee' | 'new'
+
+/** Same folding the Explore search uses: no accents, lowercase, words only. */
+function fold(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+}
+
+function matchesQuery(job: RiderJobDTO, query: string) {
+  if (!query) return true
+  const haystack = fold(`${job.pickupLabel ?? ''} ${job.dropoffLabel ?? ''}`)
+  return query.split(' ').every((word) => haystack.includes(word))
+}
+
 const PILLS: readonly { id: OrdersPill; label: string }[] = [
   { id: 'available', label: 'Available' },
   { id: 'mine', label: 'My deliveries' },
 ]
 
 /** Explore → Orders: the rider's side of merchant deliveries (apply, go available, accept, run active orders). */
-export function OrdersTab() {
+export function OrdersTab({ query = '' }: { query?: string }) {
   const { isAuthenticated, user } = useAuth()
   const { data: rider, isLoading, error, mutate } = useMyPartnerRider()
   const approved = rider?.status === 'APPROVED'
   const { data: active, error: activeError, mutate: mutateActive } = useActiveRiderJobs(approved)
   const { lat, lng, error: locationError } = useRiderLocation(approved && (Boolean(rider?.isAvailable) || (active?.length ?? 0) > 0))
-  const { data: jobs, mutate: mutateJobs } = useAvailableRiderJobs(
-    approved && rider?.isAvailable ? lat : null,
-    approved && rider?.isAvailable ? lng : null,
-  )
+  const { data: jobs, mutate: mutateJobs } = useAvailableRiderJobs(approved && Boolean(rider?.isAvailable), lat, lng)
   const [toggling, setToggling] = useState(false)
+  const [payment, setPayment] = useState<RiderPaymentMethod | null>(null)
+  const [sort, setSort] = useState<FeeSort | null>(null)
   const [picked, setPicked] = useState<OrdersPill | null>(null)
 
   async function setAvailable(available: boolean) {
@@ -94,7 +106,7 @@ export function OrdersTab() {
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-5 text-center">
           <Truck className="size-9 text-[var(--accent-ink)]" aria-hidden="true" />
           <p className="font-bold">Earn by delivering store orders</p>
-          <p className="text-sm text-muted-foreground">Apply with your ID, vehicle and GCash. Admin approves you, then orders near you appear here.</p>
+          <p className="text-sm text-muted-foreground">Apply with your ID, vehicle and GCash. Admin approves you, then open orders appear here.</p>
         </div>
         <RiderApplyForm onSaved={async () => { await mutate() }} />
       </section>
@@ -120,8 +132,14 @@ export function OrdersTab() {
     return <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin" aria-hidden="true" /></div>
   }
 
-  const activeJobs = active ?? []
-  const availableJobs = jobs ?? []
+  const activeJobs = (active ?? []).filter((job) => matchesQuery(job, query))
+  const openJobs = jobs ?? []
+  const availableJobs = openJobs
+    .filter((job) => matchesQuery(job, query) && (payment === null || job.paymentMethod === payment))
+    .sort(sort === 'fee' ? (a, b) => b.deliveryFee - a.deliveryFee
+      : sort === 'new' ? (a, b) => b.searchStartedAt.localeCompare(a.searchStartedAt)
+        : () => 0)
+  const filtering = Boolean(query) || payment !== null
   const pill = picked ?? (activeJobs.length > 0 ? 'mine' : 'available')
 
   return (
@@ -148,7 +166,7 @@ export function OrdersTab() {
       {pill === 'mine' ? (
         activeJobs.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-            No ongoing delivery. Take one from Available.
+            {query ? 'No ongoing delivery matches your search.' : 'No ongoing delivery. Take one from Available.'}
           </p>
         ) : (
           <div className="flex flex-col gap-3" aria-label="Your active orders">
@@ -166,7 +184,7 @@ export function OrdersTab() {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold">Available for orders</p>
               <p className="text-xs text-muted-foreground">
-                {rider.isAvailable ? 'Orders near you show up below.' : 'Turn this on to see orders.'}
+                {rider.isAvailable ? 'Open orders show up below.' : 'Turn this on to see orders.'}
               </p>
             </div>
             <ToggleSwitch checked={rider.isAvailable} onChange={(next) => void setAvailable(next)} aria-label="Available for orders" disabled={toggling} />
@@ -185,9 +203,15 @@ export function OrdersTab() {
                 Available orders
                 <span className="text-xs font-semibold text-muted-foreground tabular-nums">{availableJobs.length}</span>
               </h2>
+              <div role="group" aria-label="Filter orders" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+                <FilterChip active={payment === 'COD'} onClick={() => setPayment(payment === 'COD' ? null : 'COD')}>COD</FilterChip>
+                <FilterChip active={payment === 'ONLINE_PAYMENT'} onClick={() => setPayment(payment === 'ONLINE_PAYMENT' ? null : 'ONLINE_PAYMENT')}>Online</FilterChip>
+                <FilterChip active={sort === 'fee'} onClick={() => setSort(sort === 'fee' ? null : 'fee')}>Highest fee</FilterChip>
+                <FilterChip active={sort === 'new'} onClick={() => setSort(sort === 'new' ? null : 'new')}>Newest</FilterChip>
+              </div>
               {availableJobs.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                  No orders near you right now. New ones appear here automatically.
+                  {filtering && openJobs.length > 0 ? 'No orders match your search or filter.' : 'No open orders right now. New ones appear here automatically.'}
                 </p>
               ) : (
                 <ul className="flex flex-col gap-3">
@@ -201,5 +225,21 @@ export function OrdersTab() {
         </>
       )}
     </section>
+  )
+}
+
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        active ? 'border-foreground bg-foreground text-background shadow-card' : 'border-border bg-card text-muted-foreground hover:text-foreground',
+      )}
+    >
+      {children}
+    </button>
   )
 }

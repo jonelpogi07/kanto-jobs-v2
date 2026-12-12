@@ -149,11 +149,11 @@ export function useMyPartnerRider() {
   return useSWR(key, () => api.partnerRiders.mine(), { shouldRetryOnError: false, revalidateOnFocus: true })
 }
 
-/** Open jobs near the rider. Pass null coordinates until the rider's position is known. */
-export function useAvailableRiderJobs(lat: number | null, lng: number | null) {
+/** Every open delivery (no distance limit). Coordinates only sort it nearest first, so null until known is fine. */
+export function useAvailableRiderJobs(enabled: boolean, lat: number | null, lng: number | null) {
   const { isAuthenticated } = useAuth()
-  const key = isAuthenticated && lat != null && lng != null ? ['/rider/jobs/available', lat.toFixed(3), lng.toFixed(3)] : null
-  return useSWR(key, () => api.riderJobs.available(lat!, lng!), liveOrderOptions)
+  const key = isAuthenticated && enabled ? ['/rider/jobs/available', lat?.toFixed(3) ?? null, lng?.toFixed(3) ?? null] : null
+  return useSWR(key, () => api.riderJobs.available(lat ?? undefined, lng ?? undefined), liveOrderOptions)
 }
 
 export function useActiveRiderJobs(enabled = true) {
