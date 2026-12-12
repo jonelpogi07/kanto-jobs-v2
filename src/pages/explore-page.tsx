@@ -1271,6 +1271,7 @@ setAppsByGig(map)
         </div>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
+            {tab === 'orders' ? null : (
             <form
               className="relative min-w-0"
               onSubmit={(event) => {
@@ -1296,7 +1297,6 @@ setAppsByGig(map)
                 placeholder={
                   isVoiceSearching ? 'Listening...' :
                   tab === 'gigs' ? 'Search linis, tutor, raket...' :
-                  tab === 'orders' ? 'Search orders...' :
                   tab === 'gigsters' ? 'Search gigsters...' :
                   tab === 'merchant' ? 'Search stores and products...' :
                   tab === 'properties' ? 'Search places to stay...' : 'Search service providers...'
@@ -1359,6 +1359,7 @@ setAppsByGig(map)
               </span>
               <MicPermissionDialog open={micBlocked} onOpenChange={setMicBlocked} onRetry={() => void toggleVoiceSearch()} />
             </form>
+            )}
           </div>
           {tab === 'orders' ? null : tab === 'properties' ? (
             <div className="shrink-0">

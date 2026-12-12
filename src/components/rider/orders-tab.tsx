@@ -31,10 +31,10 @@ const PILLS: readonly { id: OrdersPill; label: string }[] = [
 
 /** Explore → Orders: the rider's side of merchant deliveries (apply, go available, accept, run active orders). */
 export function OrdersTab() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const { data: rider, isLoading, error, mutate } = useMyPartnerRider()
   const approved = rider?.status === 'APPROVED'
-  const { data: active, mutate: mutateActive } = useActiveRiderJobs(approved)
+  const { data: active, error: activeError, mutate: mutateActive } = useActiveRiderJobs(approved)
   const { lat, lng, error: locationError } = useRiderLocation(approved && (Boolean(rider?.isAvailable) || (active?.length ?? 0) > 0))
   const { data: jobs, mutate: mutateJobs } = useAvailableRiderJobs(
     approved && rider?.isAvailable ? lat : null,
@@ -80,6 +80,10 @@ export function OrdersTab() {
     )
   }
 
+  if (user?.role === 'ADMIN') {
+    return <p className="px-4 py-10 text-center text-sm text-muted-foreground">Admin accounts can't deliver orders.</p>
+  }
+
   if (isLoading && !error) {
     return <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin" aria-hidden="true" /></div>
   }
@@ -109,6 +113,11 @@ export function OrdersTab() {
         ) : null}
       </section>
     )
+  }
+
+  // Wait for active deliveries so the default pill doesn't flip after first paint.
+  if (active === undefined && !activeError) {
+    return <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin" aria-hidden="true" /></div>
   }
 
   const activeJobs = active ?? []
