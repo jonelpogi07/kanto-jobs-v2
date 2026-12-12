@@ -24,6 +24,7 @@ import { ContactBar } from '@/components/contact-bar'
 import { APPLY_TO_GIG_TUTORIAL_STEPS, FeatureTutorialModal, hasSeenTutorial } from '@/components/feature-tutorial-modal'
 import { PitchSheet } from '@/components/pitch-sheet'
 import { ReportListingButton } from '@/components/listing-report-button'
+import { OwnerApplicants } from '@/components/owner-applicants'
 import { RatingInline } from '@/components/rating'
 import { loginHref } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
@@ -404,6 +405,7 @@ export function JobDetailsPage() {
             ) : null}
           </section>
         ) : null}
+        {isOwner && job.tricycleMode && (job.applicantCount ?? 0) > 0 ? <OwnerApplicants job={job} /> : null}
         <div className="flex flex-col gap-2 pt-1">
           <GigAction
             isAdmin={isAdmin}
