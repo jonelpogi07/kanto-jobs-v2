@@ -314,7 +314,7 @@ export interface ServiceProviderDTO {
 }
 
 export type PropertyType = 'APARTMENT' | 'HOTEL' | 'RESORT'
-export type StayStatus = 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW'
+export type StayStatus = 'PENDING' | 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW'
 
 export interface PropertySearchParams {
   q?: string

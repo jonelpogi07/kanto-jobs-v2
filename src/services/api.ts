@@ -299,6 +299,8 @@ const springBootApi: KantoApi = {
       data(http.get<StayBookingDTO[]>('/stays/mine', { params })),
     getById: (id: number) => data(http.get<StayBookingDTO>(`/stays/${id}`)),
     cancel: (id: number, req?: CancelStayRequest) => data(http.post<StayBookingDTO>(`/stays/${id}/cancel`, req ?? {})),
+    confirm: (id: number) => data(http.post<StayBookingDTO>(`/stays/${id}/confirm`)),
+    decline: (id: number, req: CancelStayRequest) => data(http.post<StayBookingDTO>(`/stays/${id}/decline`, req)),
     checkIn: (id: number) => data(http.post<StayBookingDTO>(`/stays/${id}/check-in`)),
     complete: (id: number) => data(http.post<StayBookingDTO>(`/stays/${id}/complete`)),
     noShow: (id: number) => data(http.post<StayBookingDTO>(`/stays/${id}/no-show`)),

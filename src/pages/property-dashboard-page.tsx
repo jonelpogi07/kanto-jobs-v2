@@ -106,11 +106,11 @@ export function PropertyDashboardPage() {
   )
 }
 
-/** Compact read-only list of the owner's confirmed / checked-in stays; actions live in Explore > Properties > Guests. */
+/** Compact read-only list of the owner's pending / confirmed / checked-in stays; actions live in Explore > Properties > Guests. */
 function UpcomingBookings() {
   const { data } = useMyStays({ role: 'owner' })
   const stays = (data ?? [])
-    .filter((s) => s.status === 'CONFIRMED' || s.status === 'CHECKED_IN')
+    .filter((s) => s.status === 'PENDING' || s.status === 'CONFIRMED' || s.status === 'CHECKED_IN')
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn))
   return (
     <section aria-label="Upcoming bookings" className="space-y-2">

@@ -102,6 +102,7 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
 export const PROPERTY_TYPES = Object.keys(PROPERTY_TYPE_LABELS) as PropertyType[]
 
 export const STAY_STATUS_LABELS: Record<StayStatus, string> = {
+  PENDING: 'Pending',
   CONFIRMED: 'Confirmed',
   CHECKED_IN: 'Checked in',
   COMPLETED: 'Completed',

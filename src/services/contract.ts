@@ -244,6 +244,10 @@ export interface KantoApi {
     getById(id: number): Promise<StayBookingDTO>
     /** POST /stays/{id}/cancel */
     cancel(id: number, req?: CancelStayRequest): Promise<StayBookingDTO>
+    /** POST /stays/{id}/confirm */
+    confirm(id: number): Promise<StayBookingDTO>
+    /** POST /stays/{id}/decline */
+    decline(id: number, req: CancelStayRequest): Promise<StayBookingDTO>
     /** POST /stays/{id}/check-in */
     checkIn(id: number): Promise<StayBookingDTO>
     /** POST /stays/{id}/complete */

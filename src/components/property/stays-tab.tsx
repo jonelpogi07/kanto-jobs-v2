@@ -25,7 +25,10 @@ interface StayCardProps {
 function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onRate }: StayCardProps) {
   // Manila date, matching the backend's stay-state checks.
   const today = manilaDateKey(new Date()) ?? ''
-  const canCancel = stay.status === 'CONFIRMED' && (ownerView || today < stay.checkIn)
+  // The owner may withdraw a confirmed stay; the guest may also withdraw a pending request before check-in.
+  const canCancel = ownerView
+    ? stay.status === 'CONFIRMED'
+    : (stay.status === 'CONFIRMED' || stay.status === 'PENDING') && today < stay.checkIn
   return (
     <article className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
@@ -44,15 +47,30 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onRate }: StayC
         {ownerView ? `Guest: ${stay.guest.fullName}` : `Pay at the property: ${formatPeso(stay.totalPrice)}`}
       </p>
       {stay.cancelReason ? <p className="text-xs text-muted-foreground italic">Reason: {stay.cancelReason}</p> : null}
+      {!ownerView && stay.status === 'PENDING' ? (
+        <p className="text-xs font-semibold text-muted-foreground">Waiting for the host to confirm</p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {stay.threadId != null ? (
           <Link to={`/messages/${stay.threadId}`} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-xs font-semibold">
             <MessageCircle className="size-3.5" aria-hidden="true" /> Chat
           </Link>
         ) : null}
+        {ownerView && stay.status === 'PENDING' ? (
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => onOwnerCancel(stay)}>
+            Decline
+          </Button>
+        ) : null}
+        {ownerView && stay.status === 'PENDING' ? (
+          <Button size="sm" disabled={busy} onClick={() => void onAct(stay, () => api.stays.confirm(stay.id), 'Stay confirmed')}>
+            Confirm
+          </Button>
+        ) : null}
         {canCancel ? (
           <Button variant="outline" size="sm" disabled={busy}
-            onClick={() => ownerView ? onOwnerCancel(stay) : void onAct(stay, () => api.stays.cancel(stay.id), 'Stay cancelled')}>
+            onClick={() => ownerView
+              ? onOwnerCancel(stay)
+              : void onAct(stay, () => api.stays.cancel(stay.id), stay.status === 'PENDING' ? 'Request withdrawn' : 'Stay cancelled')}>
             Cancel
           </Button>
         ) : null}
@@ -125,7 +143,11 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
       toast.error('A reason is required')
       return
     }
-    const ok = await act(cancelTarget, () => api.stays.cancel(cancelTarget.id, { reason: cancelReason.trim() }), 'Stay cancelled')
+    const pending = cancelTarget.status === 'PENDING'
+    const ok = await act(cancelTarget, () => pending
+      ? api.stays.decline(cancelTarget.id, { reason: cancelReason.trim() })
+      : api.stays.cancel(cancelTarget.id, { reason: cancelReason.trim() }),
+      pending ? 'Request declined' : 'Stay cancelled')
     if (ok) {
       setCancelTarget(null)
       setCancelReason('')
@@ -193,7 +215,7 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
       <Dialog open={cancelTarget != null} onOpenChange={(open) => { if (!open) setCancelTarget(null) }}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Cancel this stay</DialogTitle>
+            <DialogTitle>{cancelTarget?.status === 'PENDING' ? 'Decline request' : 'Cancel this stay'}</DialogTitle>
             <DialogDescription>The guest will be told why in your chat.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
@@ -202,7 +224,9 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
               placeholder="The room is under repair..." />
           </div>
           <DialogFooter>
-            <Button className="w-full" disabled={!cancelReason.trim()} onClick={() => void submitCancel()}>Cancel the stay</Button>
+            <Button className="w-full" disabled={!cancelReason.trim()} onClick={() => void submitCancel()}>
+              {cancelTarget?.status === 'PENDING' ? 'Decline request' : 'Cancel the stay'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
