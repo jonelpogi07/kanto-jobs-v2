@@ -41,11 +41,14 @@ export const CATEGORIES = Object.keys(CATEGORY_LABELS) as JobCategory[]
 /** Categories a regular gig, gigster service or filter may use. Errands & Delivery is tricycle-only now. */
 export const GIG_CATEGORIES = CATEGORIES.filter((category) => category !== 'ERRANDS_DELIVERY')
 
-export const TRICYCLE_MODE_LABELS: Record<'PASAKAY' | 'PADELIVER' | 'PABILI', string> = {
+export const TRICYCLE_MODE_LABELS: Record<'PASAKAY', string> = {
   PASAKAY: 'Pasakay',
-  PADELIVER: 'Padeliver',
-  PABILI: 'Pabili',
 }
+
+/** Every Pasakay is a private, ride-now trip. */
+export const PASAKAY_LABEL = 'Special trip (private ride)'
+export const PASAKAY_PAYMENT_LINE = 'Pay the driver at drop-off (cash or GCash QR)'
+export const TRICYCLE_RIDES_ONLY_COPY = 'Passenger rides only. For food, parcels, or pabili, use Delivery/Pabili.'
 
 export const MERCHANT_CATEGORY_LABELS: Record<MerchantCategory, string> = {
   FOOD: 'Food',

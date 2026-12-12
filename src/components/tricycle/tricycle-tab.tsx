@@ -8,6 +8,7 @@ import { TricycleGigCard } from '@/components/tricycle/tricycle-gig-card'
 import { useMyTricycleDriver, useMyTricycleGigs, useRefreshAll, useTricycleFeed } from '@/hooks/use-api'
 import { loginHref } from '@/components/require-auth'
 import { useAuth } from '@/lib/auth'
+import { TRICYCLE_RIDES_ONLY_COPY } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { JobPostDTO, TricycleDriverDTO } from '@/types'
 import {
@@ -34,14 +35,17 @@ export function TricycleTab({
   onViewChange,
   mode,
   filters,
+  onOpenPabili,
 }: {
   view: 'book' | 'drive'
   onViewChange: (view: 'book' | 'drive') => void
   mode: TricycleModeFilter
   filters: TricycleFilters
+  /** Opens the Delivery/Pabili sheet (Task 12 owns the sheet). */
+  onOpenPabili: () => void
 }) {
   const { user } = useAuth()
-  const [bookingMode, setBookingMode] = useState<'PASAKAY' | 'PABILI' | null>(null)
+  const [booking, setBooking] = useState(false)
   const refreshAll = useRefreshAll()
 
   if (!user) {
@@ -60,14 +64,18 @@ export function TricycleTab({
     <section aria-label="Tricycle" className="flex flex-col gap-4 px-4 pt-4">
       <TricycleViewToggle view={view} onViewChange={onViewChange} />
       {view === 'book' ? (
-        <BookPanel mode={mode} filters={filters} onBook={(next) => setBookingMode(next)} onRefresh={refreshAll} />
+        <BookPanel
+          mode={mode}
+          filters={filters}
+          onBook={() => setBooking(true)}
+          onOpenPabili={onOpenPabili}
+          onRefresh={refreshAll}
+        />
       ) : (
         <DrivePanel mode={mode} filters={filters} onRefresh={refreshAll} />
       )}
 
-      {bookingMode ? (
-        <PostTricycleGigSheet mode={bookingMode} onClose={() => setBookingMode(null)} />
-      ) : null}
+      {booking ? <PostTricycleGigSheet onClose={() => setBooking(false)} /> : null}
     </section>
   )
 }
@@ -101,35 +109,17 @@ function GigGroup({ title, jobs }: { title: string; jobs: JobPostDTO[] }) {
   )
 }
 
-const BOOK_ACTIONS: {
-  mode: 'PASAKAY' | 'PABILI'
-  title: string
-  hint: string
-  Icon: LucideIcon
-}[] = [
-  {
-    mode: 'PASAKAY',
-    title: 'Pasakay',
-    hint: 'Ride to your drop-off',
-    Icon: CarFront,
-  },
-  {
-    mode: 'PABILI',
-    title: 'Pabili',
-    hint: 'Buy & bring anything',
-    Icon: ShoppingBag,
-  },
-]
-
 function BookPanel({
   mode,
   filters,
   onBook,
+  onOpenPabili,
   onRefresh,
 }: {
   mode: TricycleModeFilter
   filters: TricycleFilters
-  onBook: (mode: 'PASAKAY' | 'PABILI') => void
+  onBook: () => void
+  onOpenPabili: () => void
   onRefresh: () => Promise<unknown>
 }) {
   const { jobs: myTricycleGigs, hasMore, loadMore, isLoading, isLoadingMore } = useMyTricycleGigs()
@@ -139,27 +129,32 @@ function BookPanel({
 
   return (
     <PullToRefresh onRefresh={onRefresh} className="flex flex-col gap-5 pb-4">
-      <div className="grid grid-cols-2 gap-3">
-        {BOOK_ACTIONS.map(({ mode: bookMode, title, hint, Icon }) => (
-          <button
-            key={bookMode}
-            type="button"
-            onClick={() => onBook(bookMode)}
-            className="group relative flex min-h-32 flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-4 text-left shadow-card transition-colors outline-none hover:border-[var(--accent-border)] focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-              <Icon className="size-5" aria-hidden="true" />
-            </span>
-            <span className="flex flex-col gap-0.5">
-              <span className="text-base font-extrabold">{title}</span>
-              <span className="text-xs text-muted-foreground">{hint}</span>
-            </span>
-            <ArrowUpRight
-              className="absolute top-3.5 right-3.5 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-              aria-hidden="true"
-            />
-          </button>
-        ))}
+      <button
+        type="button"
+        onClick={onBook}
+        className="group relative flex min-h-32 flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-4 text-left shadow-card transition-colors outline-none hover:border-[var(--accent-border)] focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+          <CarFront className="size-5" aria-hidden="true" />
+        </span>
+        <span className="flex flex-col gap-0.5">
+          <span className="text-base font-extrabold">Pasakay</span>
+          <span className="text-xs text-muted-foreground">Ride to your drop-off</span>
+        </span>
+        <ArrowUpRight
+          className="absolute top-3.5 right-3.5 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+          aria-hidden="true"
+        />
+      </button>
+
+      <div className="flex flex-col gap-2 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
+        <p className="flex items-start gap-2 text-sm font-semibold text-[var(--accent-ink)]">
+          <ShoppingBag className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {TRICYCLE_RIDES_ONLY_COPY}
+        </p>
+        <Button variant="outline" className="h-10 w-full font-bold" onClick={onOpenPabili}>
+          Delivery/Pabili
+        </Button>
       </div>
 
       {isLoading ? (
@@ -170,7 +165,7 @@ function BookPanel({
         <EmptyNote
           icon={Bike}
           title={myTricycleGigs.length === 0 ? 'No tricycle gigs yet' : 'No gigs match your filters'}
-          hint={myTricycleGigs.length === 0 ? 'Book a Pasakay or post a Pabili above.' : 'Try another category or status.'}
+          hint={myTricycleGigs.length === 0 ? 'Book a Pasakay above.' : 'Try another category or status.'}
         />
       ) : (
         <>

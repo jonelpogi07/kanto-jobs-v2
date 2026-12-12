@@ -1,18 +1,12 @@
 import { Link } from 'react-router'
-import { CarFront, CircleAlert, Package, Radio, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
+import { CarFront, CircleAlert, Radio, Users } from 'lucide-react'
 import { DispatchCountdown } from '@/components/tricycle/dispatch-countdown'
 import { TRICYCLE_MODE_LABELS, formatPeso, timeAgo } from '@/lib/format'
 import { cleanTricycleTitle, pinHeadline, pinSubline, tripDistanceLabel } from '@/lib/tricycle-place'
 import { cn } from '@/lib/utils'
-import type { JobPostDTO, TricycleMode } from '@/types'
+import type { JobPostDTO } from '@/types'
 
 export const DISPATCH_EXHAUSTED_COPY = 'No tricycle driver available — cancelled. Nothing was charged.'
-
-const MODE_ICONS: Record<TricycleMode, LucideIcon> = {
-  PASAKAY: CarFront,
-  PABILI: ShoppingBag,
-  PADELIVER: Package,
-}
 
 /** The state line at the foot of the card: a tinted strip, so a dead or live gig reads before its text does. */
 function StatusStrip({ job }: { job: JobPostDTO }) {
@@ -55,7 +49,6 @@ function StatusStrip({ job }: { job: JobPostDTO }) {
 /** One tricycle gig, as the client or as a driver sees it. */
 export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'client' | 'driver' }) {
   const modeLabel = job.tricycleMode ? TRICYCLE_MODE_LABELS[job.tricycleMode] : 'Tricycle'
-  const ModeIcon = job.tricycleMode ? MODE_ICONS[job.tricycleMode] : CarFront
 
   return (
     <Link
@@ -64,7 +57,7 @@ export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'cli
     >
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary py-1 pr-2.5 pl-2 text-[11px] font-bold">
-          <ModeIcon className="size-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
+          <CarFront className="size-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
           {modeLabel}
         </span>
         <span className="text-[11px] font-medium text-muted-foreground">
@@ -112,9 +105,6 @@ export function TricycleGigCard({ job, viewer }: { job: JobPostDTO; viewer: 'cli
         </ol>
       ) : null}
 
-      {viewer === 'driver' && job.merchantPrepTimeMin != null && job.merchantPrepTimeMax != null ? (
-        <p className="px-1 text-xs text-muted-foreground">Prep {job.merchantPrepTimeMin}–{job.merchantPrepTimeMax} min</p>
-      ) : null}
       <StatusStrip job={job} />
     </Link>
   )

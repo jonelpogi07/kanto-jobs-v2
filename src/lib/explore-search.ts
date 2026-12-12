@@ -5,7 +5,7 @@ export const EXPLORE_TAB_KEYWORDS: Record<ExploreTab, readonly string[]> = {
   gigsters: ['gigster', 'gigsters', 'helper', 'helpers', 'worker', 'workers', 'freelancer', 'gig worker', 'gig workers', 'maglilinis', 'magluluto'],
   services: ['service', 'services', 'serbisyo', 'repair', 'cleaning', 'tutor', 'tutoring', 'plumbing', 'aircon', 'electrical', 'pa-ayos', 'pa-linis'],
   properties: ['property', 'properties', 'hotel', 'resort', 'apartment', 'stay', 'stays', 'tuluyan', 'pahingahan'],
-  tricycle: ['tricycle', 'trike', 'pasakay', 'sakay', 'hatid', 'padeliver', 'pabili', 'padala', 'delivery', 'errand', 'errands'],
+  tricycle: ['tricycle', 'trike', 'pasakay', 'sakay', 'hatid'],
   gigs: ['gig', 'gigs', 'job', 'jobs', 'raket', 'task', 'tasks'],
 }
 

@@ -48,7 +48,7 @@ export type ChatMessageType = 'text' | 'system' | 'marker' | 'report' | 'appeal'
 
 // ---------- Tricycle ----------
 
-export type TricycleMode = 'PASAKAY' | 'PADELIVER' | 'PABILI'
+export type TricycleMode = 'PASAKAY'
 export type DispatchStage = 'SEQUENTIAL' | 'BROADCAST' | 'LOCKED' | 'EXHAUSTED'
 export type TodaStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
 export type TricycleDriverStatus = 'PENDING_TODA' | 'PENDING_ADMIN' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
@@ -875,7 +875,7 @@ export interface UpdateLocationRequest {
 }
 
 export interface CreateTricycleGigRequest {
-  mode: 'PASAKAY' | 'PABILI'
+  mode: 'PASAKAY'
   title?: string
   description: string
   pickup: Pin

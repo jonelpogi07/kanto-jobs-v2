@@ -1059,10 +1059,10 @@ export function VoiceToGigSheet({
           {pabiliPrompt ? (
             <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3">
               <p className="text-sm font-semibold text-[var(--accent-ink)]">
-                This sounds like a Pabili — post it in Tricycle?
+                This sounds like a Delivery or Pabili order.
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Errands and delivery are handled by Partner Tricycle drivers.
+                Delivery and Pabili are handled by Partner Riders — open the Delivery/Pabili sheet from Tricycle.
               </p>
               <Link
                 to="/explore?tab=tricycle"

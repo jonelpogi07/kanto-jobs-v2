@@ -494,6 +494,8 @@ export function ExplorePage() {
   const [tricycleView, setTricycleView] = useState<'book' | 'drive'>('book')
   const [tricycleMode, setTricycleMode] = useState<TricycleModeFilter>('ALL')
   const [tricycleFilters, setTricycleFilters] = useState<TricycleFilters>(DEFAULT_TRICYCLE_FILTERS)
+  // Task 12 attaches the Pabili sheet to this event.
+  const openPabiliSheet = () => window.dispatchEvent(new Event('kanto:open-pabili'))
   const [merchantCategory, setMerchantCategory] = useState<MerchantCategory[] | undefined>()
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | undefined>()
   const [propertyFilters, setPropertyFilters] = useState<PropertyFilters>(DEFAULT_PROPERTY_FILTERS)
@@ -1304,7 +1306,7 @@ setAppsByGig(map)
                 placeholder={
                   isVoiceSearching ? 'Listening...' :
                   tab === 'gigs' ? 'Search linis, tutor, raket...' :
-                  tab === 'tricycle' ? 'Search pasakay, pabili, padeliver...' :
+                  tab === 'tricycle' ? 'Search pasakay, sakay, hatid...' :
                   tab === 'gigsters' ? 'Search gigsters...' :
                   tab === 'merchant' ? 'Search stores and products...' :
                   tab === 'properties' ? 'Search places to stay...' : 'Search service providers...'
@@ -1694,6 +1696,7 @@ setAppsByGig(map)
           onViewChange={setTricycleView}
           mode={tricycleMode}
           filters={tricycleFilters}
+          onOpenPabili={openPabiliSheet}
         />
       ) : tab === 'merchant' ? (
         <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">

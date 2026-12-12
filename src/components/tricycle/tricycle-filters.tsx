@@ -16,7 +16,6 @@ export type TricycleView = 'book' | 'drive'
 export interface TricycleFilters {
   maxKm: number | null
   minFare: number | null
-  timing: 'ASAP' | 'SCHEDULED' | null
   payments: PaymentMethod[]
   sort: TricycleSort
   /** Book view only: narrows "My tricycle gigs". */
@@ -26,7 +25,6 @@ export interface TricycleFilters {
 export const DEFAULT_TRICYCLE_FILTERS: TricycleFilters = {
   maxKm: null,
   minFare: null,
-  timing: null,
   payments: [],
   sort: 'ENDING',
   status: 'ALL',
@@ -38,8 +36,6 @@ const FARE_MAX = 500
 const MODE_PILLS: { value: TricycleModeFilter; label: string; hint?: string }[] = [
   { value: 'ALL', label: 'All' },
   { value: 'PASAKAY', label: 'Pasakay', hint: 'Passenger rides' },
-  { value: 'PABILI', label: 'Pabili', hint: 'Buy & bring' },
-  { value: 'PADELIVER', label: 'Padeliver', hint: 'Merchant orders' },
 ]
 
 const STATUS_OPTIONS: { value: TricycleStatusFilter; label: string }[] = [
@@ -75,7 +71,6 @@ export function applyTricycleFilters(jobs: JobPostDTO[], mode: TricycleModeFilte
       (mode === 'ALL' || job.tricycleMode === mode) &&
       (f.maxKm == null || (job.distanceKm ?? Infinity) <= f.maxKm) &&
       (f.minFare == null || job.amount >= f.minFare) &&
-      (f.timing == null || (f.timing === 'SCHEDULED') === (job.timing === 'SCHEDULED')) &&
       (f.payments.length === 0 || job.paymentMethods.some((p) => f.payments.includes(p))),
   )
   const by: Record<TricycleSort, (a: JobPostDTO, b: JobPostDTO) => number> = {
@@ -91,7 +86,7 @@ export function countActiveTricycleFilters(f: TricycleFilters, view: TricycleVie
   const own =
     view === 'book'
       ? Number(f.status !== 'ALL')
-      : Number(f.maxKm != null) + Number(f.minFare != null) + Number(f.timing != null) + Number(f.payments.length > 0) + Number(f.sort !== 'ENDING')
+      : Number(f.maxKm != null) + Number(f.minFare != null) + Number(f.payments.length > 0) + Number(f.sort !== 'ENDING')
   return own + Number(mode !== 'ALL')
 }
 
@@ -310,15 +305,6 @@ export function TricycleFilterButton({
                       set({ minFare: fare > 0 ? fare : null })
                     }}
                   />
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  <span id="tri-timing-label" className="text-sm font-semibold">Timing</span>
-                  <div className="flex flex-wrap gap-2" role="group" aria-labelledby="tri-timing-label">
-                    <Chip active={draft.timing == null} onClick={() => set({ timing: null })}>Any time</Chip>
-                    <Chip active={draft.timing === 'ASAP'} onClick={() => set({ timing: 'ASAP' })}>ASAP</Chip>
-                    <Chip active={draft.timing === 'SCHEDULED'} onClick={() => set({ timing: 'SCHEDULED' })}>Scheduled</Chip>
-                  </div>
                 </div>
 
                 <div className="flex flex-col gap-3">

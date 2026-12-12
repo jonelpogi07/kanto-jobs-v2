@@ -18,7 +18,7 @@ export function openHomePinSheet() {
   window.dispatchEvent(new Event(OPEN_EVENT))
 }
 
-/** Home pin for pabili, pasakay and padeliver. Opens only when asked. */
+/** Home pin for pasakay rides and Delivery/Pabili orders. Opens only when asked. */
 export function HomeLocationSheet() {
   const { mutate } = useSWRConfig()
   const refreshAll = useRefreshAll()

@@ -237,7 +237,7 @@ function ProfileContent() {
                 {tricycleDriver ? 'Manage tricycle driver profile' : 'Become a Partner Tricycle'}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {tricycleDriver ? tricycleDriver.todaName : 'Drive Pasakay, Pabili and Padeliver gigs.'}
+                {tricycleDriver ? tricycleDriver.todaName : 'Drive Pasakay passenger rides.'}
               </span>
             </span>
           </Link>
