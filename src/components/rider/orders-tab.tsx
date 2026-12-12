@@ -150,8 +150,9 @@ export function OrdersTab({ query = '' }: { query?: string }) {
   const pill = picked ?? (activeJobs.length > 0 ? 'mine' : 'available')
   const orderCount = pill === 'mine' ? activeJobs.length : availableJobs.length
 
+  // The Explore header already ends with spacing, so the filter row needs almost none of its own.
   return (
-    <section aria-labelledby="orders-heading" className="flex flex-col gap-3 px-4 pt-4 pb-10">
+    <section aria-labelledby="orders-heading" className="flex flex-col gap-3 px-4 pt-1 pb-10">
       {pill === 'available' && rider.isAvailable ? (
         <div role="group" aria-label="Payment filter" className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1">
           <FilterChip active={payment === null} onClick={() => setPayment(null)}>All</FilterChip>
