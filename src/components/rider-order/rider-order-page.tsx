@@ -14,10 +14,10 @@ import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
 import { StarInput } from '@/components/rating'
 import { useGoBack } from '@/hooks/use-go-back'
 import { useDocumentTitle } from '@/hooks/use-document-title'
-import { useMerchantOrder, useMyPartnerRider, useRefreshAll } from '@/hooks/use-api'
+import { useMerchantOrder, useMyPartnerRider, useOrderRoute, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { TARGET_REPORT_REASONS, TARGET_REPORT_REASON_LABELS, type TargetReportReason } from '@/lib/legal'
-import { DELIVERY_STEPS, DELIVERY_STEPS_COD, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
+import { DELIVERY_STEPS, DELIVERY_STEPS_COD, etaLabel, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 
@@ -50,6 +50,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
   const goBack = useGoBack(backPath)
   const { user } = useAuth()
   const { data: order, isLoading, error, mutate } = useMerchantOrder(orderId)
+  const { data: route } = useOrderRoute(orderId, Boolean(order?.rider) && IN_FLIGHT.includes(order?.status ?? ''))
   const { data: myRider } = useMyPartnerRider()
   // The app shell keeps the previous page's scroll; open each order at its top.
   useLayoutEffect(() => {
@@ -152,6 +153,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
   const steps = cod ? DELIVERY_STEPS_COD : DELIVERY_STEPS
   const closed = isClosedOrder(order.status)
   const showMap = Boolean(order.rider) && IN_FLIGHT.includes(order.status)
+  const eta = etaLabel(isClient ? 'client' : 'store', order.status, route?.etaMinutes)
   const canCancel = order.status === 'SEARCHING_RIDER'
     || (order.status === 'PENDING_PAYMENT' && !order.paymentSubmittedAt)
     || order.status === 'PENDING_MERCHANT'
@@ -197,7 +199,11 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
         ) : null}
 
         {showMap && order.rider ? (
-          <RiderLiveMap pickup={pickup} dropoff={{ lat: order.dropoffLat, lng: order.dropoffLng, label: order.dropoffLabel }} rider={order.riderLocation} />
+          <RiderLiveMap pickup={pickup} dropoff={{ lat: order.dropoffLat, lng: order.dropoffLng, label: order.dropoffLabel }} rider={order.riderLocation} route={route} />
+        ) : null}
+
+        {showMap && eta ? (
+          <p className="text-sm font-semibold" role="status">{eta}</p>
         ) : null}
 
         <section className="rounded-2xl bg-secondary p-4" aria-label="Order details">

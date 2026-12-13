@@ -111,6 +111,16 @@ export function useMerchantOrder(id: number | null | undefined) {
   })
 }
 
+/** Road line + ETA for an order with a rider; a failed request just leaves the map as it was. */
+export function useOrderRoute(id: number | null | undefined, enabled: boolean) {
+  const { isAuthenticated } = useAuth()
+  const key = enabled && isAuthenticated && id != null && Number.isFinite(id) ? ['/merchant-orders/:id/route', id] : null
+  return useSWR(key, () => api.merchantOrders.route(id!), {
+    refreshInterval: () => orderRefreshInterval(),
+    onErrorRetry: retryWhenVisible,
+  })
+}
+
 /** The caller's own delivery orders. */
 export function useMyRiderOrders() {
   const { isAuthenticated } = useAuth()

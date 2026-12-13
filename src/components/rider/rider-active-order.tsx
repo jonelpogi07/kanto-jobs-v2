@@ -4,9 +4,9 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
-import { useMerchantOrder } from '@/hooks/use-api'
+import { useMerchantOrder, useOrderRoute } from '@/hooks/use-api'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { formatPeso } from '@/lib/rider-order'
+import { IN_FLIGHT_ORDER_STATUSES, formatPeso } from '@/lib/rider-order'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
 import type { MerchantOrderDTO, RiderJobDTO } from '@/types'
@@ -14,6 +14,7 @@ import type { MerchantOrderDTO, RiderJobDTO } from '@/types'
 /** The order a rider is holding, with the step actions for its status. */
 export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChanged: () => Promise<unknown> }) {
   const { data: order, mutate: mutateOrder } = useMerchantOrder(job.id)
+  const { data: route } = useOrderRoute(job.id, Boolean(order?.rider) && IN_FLIGHT_ORDER_STATUSES.includes(order?.status ?? ''))
   const [busy, setBusy] = useState(false)
   const [confirmDrop, setConfirmDrop] = useState(false)
 
@@ -55,6 +56,7 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
         pickup={{ lat: order.merchantLat, lng: order.merchantLng, label: order.merchantName }}
         dropoff={{ lat: order.dropoffLat, lng: order.dropoffLng, label: order.dropoffLabel }}
         rider={order.riderLocation}
+        route={route}
         height={160}
       />
 

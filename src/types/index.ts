@@ -1331,6 +1331,14 @@ export type RiderPaymentMethod = 'ONLINE_PAYMENT' | 'COD'
 export type RiderVehicleType = 'MOTORCYCLE' | 'BICYCLE' | 'E_BIKE' | 'OTHER'
 export type PartnerRiderStatus = 'PENDING_ADMIN' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
 
+/** GET /merchant-orders/{id}/route: road lines as [lat, lng] points. */
+export interface OrderRouteDTO {
+  toStore: [number, number][] | null
+  toDropoff: [number, number][] | null
+  estimated: boolean
+  etaMinutes: number | null
+}
+
 export interface RiderLocationDTO {
   lat: number
   lng: number

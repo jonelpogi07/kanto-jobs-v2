@@ -394,6 +394,13 @@
   color: var(--accent-ink);
 }
 .kanto-pin svg,
+.kanto-route-line {
+  stroke: var(--primary);
+  opacity: 0.9;
+}
+.kanto-route-line-later {
+  opacity: 0.4;
+}
 .kanto-route-pin svg {
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
 }

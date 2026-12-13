@@ -44,6 +44,7 @@ import type {
   CreateGigsterBookingRequest,
   CreateMerchantOrderRequest,
   MerchantOrderDTO,
+  OrderRouteDTO,
   SubmitPaymentRequest,
   PartnerRiderDTO,
   PartnerRiderRequest,
@@ -278,6 +279,8 @@ export interface KantoApi {
     /** The caller's store: every order from PENDING_MERCHANT on. */
     store(page?: number, size?: number): Promise<Page<MerchantOrderDTO>>
     get(id: number): Promise<MerchantOrderDTO>
+    /** Road line and ETA for the order's rider legs. */
+    route(id: number): Promise<OrderRouteDTO>
     /** Merchant: accept the order so riders can be searched. */
     confirm(id: number): Promise<MerchantOrderDTO>
     /** Merchant: reject the order. */

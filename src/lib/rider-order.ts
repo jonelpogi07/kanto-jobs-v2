@@ -63,6 +63,17 @@ export function locationFreshness(updatedAt: string, now: Date): 'live' | 'stale
 }
 
 /** Orders that ended without delivery: cancelled, expired, or declined by the store. */
+/** Statuses where a rider may be attached and the order is still moving. */
+export const IN_FLIGHT_ORDER_STATUSES = ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP']
+
+/** Short ETA line for the client or store; null when there is no estimate. Before pickup the estimate covers the whole trip. */
+export function etaLabel(viewer: 'client' | 'store', status: string, minutes: number | null | undefined): string | null {
+  if (minutes == null) return null
+  const n = `${Math.max(1, Math.round(minutes))} min`
+  if (status === 'PICKED_UP') return viewer === 'client' ? `About ${n} away` : `About ${n} to the client`
+  return viewer === 'client' ? `Rider is about ${n} from your door` : `Delivery in about ${n}`
+}
+
 const CLOSED_STATUSES = ['CANCELLED', 'EXPIRED', 'REJECTED_BY_MERCHANT']
 
 export function isClosedOrder(status: string): boolean {

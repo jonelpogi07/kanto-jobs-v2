@@ -7,8 +7,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { OrderStepTracker } from '@/components/rider-order/order-step-tracker'
 import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
-import { useRefreshAll, useStoreOrders } from '@/hooks/use-api'
-import { DELIVERY_STEPS, DELIVERY_STEPS_COD, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
+import { useOrderRoute, useRefreshAll, useStoreOrders } from '@/hooks/use-api'
+import { DELIVERY_STEPS, DELIVERY_STEPS_COD, IN_FLIGHT_ORDER_STATUSES, etaLabel, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
 import { api } from '@/services/api'
 import type { MerchantOrderDTO, MerchantOrderStatus } from '@/types'
 
@@ -49,7 +49,9 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
   const cod = order.paymentMethod === 'COD'
   const steps = cod ? DELIVERY_STEPS_COD : DELIVERY_STEPS
   const closed = isClosedOrder(order.status)
-  const showMap = Boolean(order.rider) && ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP'].includes(order.status)
+  const showMap = Boolean(order.rider) && IN_FLIGHT_ORDER_STATUSES.includes(order.status)
+  const { data: route } = useOrderRoute(order.id, showMap)
+  const eta = etaLabel('store', order.status, route?.etaMinutes)
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true)
@@ -124,9 +126,11 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
           pickup={{ lat: order.merchantLat, lng: order.merchantLng, label: order.merchantName }}
           dropoff={{ lat: order.dropoffLat, lng: order.dropoffLng, label: order.dropoffLabel }}
           rider={order.riderLocation}
+          route={route}
           height={160}
         />
       ) : null}
+      {showMap && eta ? <p className="text-sm font-semibold" role="status">{eta}</p> : null}
 
       {order.rider ? (
         <p className="text-xs text-muted-foreground">
