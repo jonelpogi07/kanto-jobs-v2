@@ -9,18 +9,19 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { formatPeso } from '@/lib/rider-order'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
-import type { RiderJobDTO } from '@/types'
+import type { MerchantOrderDTO, RiderJobDTO } from '@/types'
 
 /** The order a rider is holding, with the step actions for its status. */
 export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChanged: () => Promise<unknown> }) {
-  const { data: order } = useMerchantOrder(job.id)
+  const { data: order, mutate: mutateOrder } = useMerchantOrder(job.id)
   const [busy, setBusy] = useState(false)
   const [confirmDrop, setConfirmDrop] = useState(false)
 
-  async function run(action: () => Promise<unknown>, success: string) {
+  async function run(action: () => Promise<MerchantOrderDTO>, success: string) {
     setBusy(true)
     try {
-      await action()
+      // Show the new status at once; waiting for the next poll left the old button tappable.
+      await mutateOrder(await action(), { revalidate: false })
       toast.success(success)
       await onChanged()
     } catch (cause) {
