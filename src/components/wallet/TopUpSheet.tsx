@@ -154,7 +154,7 @@ export function TopUpSheet() {
   function scrollToRequests() { requestsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="bg-background">
       <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={goBack} aria-label="Back">

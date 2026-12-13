@@ -135,10 +135,10 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
     </header>
   )
 
-  if (isLoading) return <div className="min-h-dvh">{header}<div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin" aria-hidden="true" /></div></div>
+  if (isLoading) return <div>{header}<div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin" aria-hidden="true" /></div></div>
   if (error || !order) {
     return (
-      <div className="min-h-dvh">
+      <div>
         {header}
         <div className="p-6 text-center">
           <p className="font-semibold">Order not found</p>
@@ -162,7 +162,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
   const pickup = { lat: order.merchantLat, lng: order.merchantLng, label: order.merchantName }
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="bg-background">
       {header}
       <main className="mx-auto w-full max-w-2xl space-y-4 p-4 pb-10">
         <section className={cn('rounded-2xl border p-4', closed ? 'border-destructive/30 bg-destructive/5' : 'border-primary/30 bg-primary/5')} aria-live="polite">
