@@ -20,7 +20,7 @@ export function OrderStepTracker({ steps, status }: { steps: readonly OrderStep[
               className={cn(
                 'flex size-6 items-center justify-center rounded-full border-2 text-[10px] font-bold',
                 done && 'border-primary bg-primary text-primary-foreground',
-                active && 'border-primary bg-card text-primary',
+                active && !done && 'border-primary bg-card text-primary',
                 !done && !active && 'border-border bg-card text-muted-foreground',
               )}
             >
