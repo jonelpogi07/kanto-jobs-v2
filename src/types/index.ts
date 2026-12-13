@@ -571,6 +571,8 @@ export interface ChatThreadDTO {
   hasReportNotice?: boolean
   /** False until a human message or price marker exists; the Inbox hides such threads. Undefined counts as true. */
   hasConversation?: boolean
+  /** Set once the conversation auto-closed (6 h after it ended); the thread is then read-only. */
+  closedAt?: string | null
 }
 
 export interface ChatMessageDTO {

@@ -12,16 +12,18 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { RequireAuth } from '@/components/require-auth'
 import { UserAvatar } from '@/components/user-avatar'
 import { AppealModal } from '@/components/appeal-modal'
-import { CHAT_THREADS_KEY, useChatMessages, useChatThreads, useCrossTabRevalidation, useRefreshAll } from '@/hooks/use-api'
+import { CHAT_THREADS_KEY, useChatMessages, useChatThread, useChatThreads, useCrossTabRevalidation, useRefreshAll } from '@/hooks/use-api'
 import { canChat, isStayThread as isStayThreadId } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { parseManilaDateTime } from '@/lib/date-time'
 import { formatClock, formatDayLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
+import { ApiError } from '@/services/token'
 import type { AppealStatus, ChatMessageDTO, ChatThreadDTO } from '@/types'
 
 const LOOKUP_TIMEOUT_MS = 10_000
+const CLOSED_NOTE = 'This conversation closed 6 hours after it ended.'
 
 export function ChatPage() {
   return (
@@ -37,7 +39,10 @@ function ChatConversation() {
   const { user } = useAuth()
   const parsedId = Number(raw)
   const { data: threads, isLoading: threadsLoading, mutate: mutateThreads } = useChatThreads()
-  const thread = threads?.find((t) => t.id === parsedId) ?? null
+  const { data: single, isLoading: singleLoading, mutate: mutateSingle } = useChatThread(Number.isFinite(parsedId) ? parsedId : null)
+  // Inbox entry first (live unread count); the single-thread fetch covers closed threads the list omits.
+  const thread = threads?.find((t) => t.id === parsedId) ?? single ?? null
+  const [closedByServer, setClosedByServer] = useState(false)
   const { data: messages, mutate, isLoading: messagesLoading } = useChatMessages(thread?.id ?? null)
   const [checking, setChecking] = useState(false)
   const [threadExists, setThreadExists] = useState<boolean | null>(null)
@@ -77,7 +82,7 @@ function ChatConversation() {
       return
     }
     if (thread) return
-    if (threadsLoading) return
+    if (threadsLoading || singleLoading) return
 
     let cancelled = false
     let settled = false
@@ -117,7 +122,7 @@ function ChatConversation() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [thread, threadsLoading, mutateThreads, parsedId, retryKey])
+  }, [thread, threadsLoading, singleLoading, mutateThreads, parsedId, retryKey])
 
   useEffect(() => {
     if (threadExists === true && !thread) void mutateThreads()
@@ -140,15 +145,15 @@ function ChatConversation() {
     void api.chat
       .markAsRead(thread.id, lastReadId)
       .then(() => {
-        if (!cancelled) void mutateThreads()
+        if (!cancelled) { void mutateThreads(); void mutateSingle() }
       })
       .catch(() => {
-        if (!cancelled) void mutateThreads()
+        if (!cancelled) { void mutateThreads(); void mutateSingle() }
       })
     return () => {
       cancelled = true
     }
-  }, [thread, messages, mutateThreads])
+  }, [thread, messages, mutateThreads, mutateSingle])
 
   const retry = () => {
     setLookupError(null)
@@ -157,7 +162,7 @@ function ChatConversation() {
     setRetryKey((k) => k + 1)
   }
 
-  if (threadsLoading && !threads) {
+  if ((threadsLoading && !threads) || (!thread && singleLoading)) {
     return (
       <div className="flex flex-1 items-center justify-center" role="status">
         <Loader2 className="size-6 animate-spin text-[var(--accent-ink)]" aria-hidden="true" />
@@ -201,6 +206,7 @@ function ChatConversation() {
     )
   }
 
+  const isClosed = !!thread.closedAt || closedByServer
   const firstName = (thread.otherUser.fullName ?? '').split(' ')[0]
 
   async function submit(e: React.FormEvent) {
@@ -213,6 +219,11 @@ function ChatConversation() {
       setDraft('')
       void globalMutate(CHAT_THREADS_KEY)
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setClosedByServer(true)
+        toast.error(err.message || CLOSED_NOTE)
+        return
+      }
       toast.error('Could not send message', {
         description: err instanceof Error ? err.message : 'Check your connection and try again.',
       })
@@ -426,6 +437,10 @@ function ChatConversation() {
        {isSystemThread ? (
          <div className="shrink-0 border-t border-border bg-card px-4 py-3 text-center text-xs text-muted-foreground">
            System notifications are automated. Use the Appeal button above if you need to dispute a report.
+         </div>
+       ) : isClosed ? (
+         <div className="shrink-0 border-t border-border bg-card px-4 py-3 text-center text-xs text-muted-foreground">
+           {CLOSED_NOTE}
          </div>
        ) : (
        <form

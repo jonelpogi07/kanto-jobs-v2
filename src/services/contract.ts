@@ -364,6 +364,8 @@ export interface KantoApi {
   chat: {
     /** GET /chat/threads — conversations the caller is part of. */
     threads(): Promise<ChatThreadDTO[]>
+    /** GET /chat/threads/{id} — one thread, including closed ones the Inbox no longer lists. */
+    thread(threadId: number): Promise<ChatThreadDTO>
     /** GET /chat/threads/{id}/messages?afterId= — newest 200 without afterId; does not mark the thread read. */
     messages(threadId: number, afterId?: number): Promise<ChatMessageDTO[]>
     /** POST /chat/threads/{id}/messages */

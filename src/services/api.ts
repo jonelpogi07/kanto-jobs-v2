@@ -381,6 +381,7 @@ const springBootApi: KantoApi = {
   },
   chat: {
     threads: () => data(http.get<ChatThreadDTO[]>('/chat/threads')),
+    thread: (threadId) => data(http.get<ChatThreadDTO>(`/chat/threads/${threadId}`)),
     messages: (threadId, afterId) =>
       data(http.get<ChatMessageDTO[]>(`/chat/threads/${threadId}/messages`, { params: { afterId } })),
     send: (threadId, req) => data(http.post<ChatMessageDTO>(`/chat/threads/${threadId}/messages`, req)),

@@ -366,6 +366,11 @@ export function useChatThreads(options?: { refreshInterval?: number }) {
   })
 }
 
+/** One thread by id; unlike the Inbox list it also returns closed threads. */
+export function useChatThread(threadId: number | null) {
+  return useSWR(threadId ? ['/chat/threads/:id', threadId] : null, () => api.chat.thread(threadId!))
+}
+
 /**
  * The service worker posts `kanto:push` to open tabs when a web push arrives. Refetch now rather than
  * waiting for the next poll; polling stays as the safety net when pushes are dropped.
