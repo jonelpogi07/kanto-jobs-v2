@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Loader2, MessageCircle, Star } from 'lucide-react'
 import { toast } from 'sonner'
@@ -14,7 +14,7 @@ import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
 import { StarInput } from '@/components/rating'
 import { useGoBack } from '@/hooks/use-go-back'
 import { useDocumentTitle } from '@/hooks/use-document-title'
-import { useMerchantOrder, useRefreshAll } from '@/hooks/use-api'
+import { useMerchantOrder, useMyPartnerRider, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { TARGET_REPORT_REASONS, TARGET_REPORT_REASON_LABELS, type TargetReportReason } from '@/lib/legal'
 import { DELIVERY_STEPS, DELIVERY_STEPS_COD, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
@@ -34,6 +34,13 @@ const STATUS_COPY: Record<string, string> = {
   EXPIRED: 'Order expired',
 }
 
+/** The same states seen by the rider holding the order. */
+const RIDER_STATUS_COPY: Record<string, string> = {
+  PENDING_PAYMENT: 'Waiting for the client to pay',
+  PREPARING: 'The store is preparing the order',
+  REJECTED_BY_MERCHANT: 'The store declined the order',
+}
+
 const IN_FLIGHT = ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP']
 
 /** Client order page: tracker, payment, map, chat, report, rating. */
@@ -44,6 +51,12 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
   const goBack = useGoBack(backPath)
   const { user } = useAuth()
   const { data: order, isLoading, error, mutate } = useMerchantOrder(orderId)
+  const { data: myRider } = useMyPartnerRider()
+  // The app shell keeps the previous page's scroll; open each order at its top.
+  useLayoutEffect(() => {
+    document.querySelector('main')?.scrollTo({ top: 0 })
+    window.scrollTo({ top: 0 })
+  }, [orderId])
   const refreshAll = useRefreshAll()
   const [paying, setPaying] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
@@ -113,10 +126,12 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
     }
   }
 
+  const isRiderView = Boolean(order?.rider && myRider && order.rider.id === myRider.id && user?.id !== order.clientId)
+
   const header = (
     <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 pt-[env(safe-area-inset-top)] border-b border-border bg-background/95 px-4 backdrop-blur">
       <Button variant="ghost" size="sm" onClick={goBack} aria-label="Back"><ArrowLeft className="size-4" /></Button>
-      <h1 className="truncate text-lg font-extrabold">{title}</h1>
+      <h1 className="truncate text-lg font-extrabold">{isRiderView ? 'Delivery' : title}</h1>
     </header>
   )
 
@@ -153,7 +168,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {order.merchantName}
           </p>
-          <p className="mt-1 text-xl font-extrabold">{STATUS_COPY[order.status] ?? order.status}</p>
+          <p className="mt-1 text-xl font-extrabold">{(isRiderView ? RIDER_STATUS_COPY[order.status] : undefined) ?? STATUS_COPY[order.status] ?? order.status}</p>
           {order.status === 'PENDING_MERCHANT' ? <Countdown deadline={order.merchantDeadline} label="The store replies within" /> : null}
           {order.status === 'SEARCHING_RIDER' ? <p className="mt-1 text-sm text-muted-foreground">Nearby riders see your order now.</p> : null}
           {order.status === 'PENDING_PAYMENT' ? (
@@ -204,19 +219,21 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
               <span>Delivery fee{order.distanceEstimated ? ' (estimated)' : ''}</span>
               <span>{formatPeso(order.deliveryFee)}</span>
             </p>
-            <p className="flex justify-between font-bold"><span>{cod ? 'Pay at the door' : 'Total payable to rider'}</span><span>{formatPeso(order.totalPayable)}</span></p>
+            <p className="flex justify-between font-bold"><span>{isRiderView ? (cod ? 'Collect from the client' : 'Client pays you') : cod ? 'Pay at the door' : 'Total payable to rider'}</span><span>{formatPeso(order.totalPayable)}</span></p>
             <p className="flex justify-between text-xs text-muted-foreground">
-              <span>{cod ? 'Cash on delivery' : 'GCash to your rider'}</span>
-              {order.referenceNumber ? <span>Ref {order.referenceNumber}</span> : null}
+              <span>{cod ? 'Cash on delivery' : isRiderView ? 'Paid to you by GCash' : 'GCash to your rider'}</span>
+              {order.referenceNumber ? <span>GCash ref no. {order.referenceNumber}</span> : null}
             </p>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
             Deliver to {order.dropoffLabel ?? `${order.barangay}, ${order.city}`} · {order.distanceKm.toFixed(1)} km
           </p>
-          {order.rider ? (
+          {isRiderView ? (
+            <p className="mt-2 text-sm">Client: <strong>{order.clientName}</strong></p>
+          ) : order.rider ? (
             <p className="mt-2 text-sm">
               Rider: <strong>{order.rider.name}</strong>
-              {order.rider.plateNumber ? <span className="text-muted-foreground"> · {order.rider.plateNumber}</span> : null}
+              {order.rider.plateNumber ? <span className="text-muted-foreground"> · Plate {order.rider.plateNumber}</span> : null}
             </p>
           ) : null}
         </section>
