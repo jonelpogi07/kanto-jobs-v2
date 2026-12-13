@@ -48,7 +48,8 @@ import { ExplorePillToggle } from '@/components/explore/explore-pill-toggle'
 import { ExploreMineView } from '@/components/explore/mine/explore-mine-view'
 import { canCollapseHeader } from '@/lib/header-collapse'
 import { countOffersAwaitingMe, hasPills, parsePill, PILL_ORDER, type ExplorePill } from '@/lib/explore-pills'
-import { useMyApplications } from '@/hooks/use-api'
+import { useMyApplications, useMyStays } from '@/hooks/use-api'
+import { stayAwaitingMe } from '@/lib/stay-negotiation'
 import {
   DEFAULT_PROPERTY_FILTERS,
   PropertyActiveFilters,
@@ -408,6 +409,10 @@ export function ExplorePage() {
   const pillTab = hasPills(tab) && user?.role !== 'ADMIN' ? tab : null
   const { data: myApplications } = useMyApplications()
   const offersAwaitingMe = countOffersAwaitingMe(myApplications?.content ?? [])
+  const { data: ownerStays } = useMyStays({ role: 'owner' })
+  const { data: guestStays } = useMyStays({ role: 'guest' })
+  const staysAwaitingOwner = (ownerStays ?? []).filter((s) => stayAwaitingMe(s, 'owner')).length
+  const staysAwaitingGuest = (guestStays ?? []).filter((s) => stayAwaitingMe(s, 'guest')).length
   // The tab lives in the URL so history back (and links like /explore?tab=merchant) land on it; switching tab drops the pill.
   useEffect(() => {
     lastExploreTab = tab
@@ -1537,7 +1542,7 @@ setAppsByGig(map)
             tab={pillTab}
             value={pill}
             onChange={setPill}
-            badge={pillTab === 'gigs' ? { incoming: offersAwaitingMe } : undefined}
+            badge={pillTab === 'gigs' ? { incoming: offersAwaitingMe } : pillTab === 'properties' ? { incoming: staysAwaitingOwner, mine: staysAwaitingGuest } : undefined}
           />
         </div>
       ) : null}

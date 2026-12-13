@@ -248,6 +248,10 @@ export interface KantoApi {
     confirm(id: number): Promise<StayBookingDTO>
     /** POST /stays/{id}/decline */
     decline(id: number, req: CancelStayRequest): Promise<StayBookingDTO>
+    /** POST /stays/{id}/counter — owner or guest proposes a new total; the stay stays PENDING. */
+    counter(id: number, req: { totalPrice: number; note?: string; counterRound?: number }): Promise<StayBookingDTO>
+    /** POST /stays/{id}/accept-counter — the receiver accepts; the stay becomes CONFIRMED at counterTotal. */
+    acceptCounter(id: number, counterRound?: number): Promise<StayBookingDTO>
     /** POST /stays/{id}/check-in */
     checkIn(id: number): Promise<StayBookingDTO>
     /** POST /stays/{id}/complete */
@@ -334,7 +338,8 @@ export interface KantoApi {
      */
     acceptOffer(id: number, offerId: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/counter-offer — answers the price on the table with a new one. */
-    counterOffer(id: number, offerId: number, amount: number, note?: string): Promise<ApplicationDTO>
+    /** offerId is null for a gigster's first counter on a booking; the server seeds the booker's price as entry 0. */
+    counterOffer(id: number, offerId: number | null, amount: number, note?: string): Promise<ApplicationDTO>
     /** POST /applications/{id}/withdraw-offer — takes back your pending counteroffer. */
     withdrawOffer(id: number, offerId: number): Promise<ApplicationDTO>
     /** POST /applications/{id}/decline */

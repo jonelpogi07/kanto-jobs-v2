@@ -31,6 +31,8 @@ export function ApplicantRow({ app, job, locked = false }: { app: ApplicationDTO
   const [confirmScreen, setConfirmScreen] = useState(false)
   const isInvited = app.status === 'INVITED'
   const isOffered = app.status === 'OFFERED'
+  // A direct gigster booking: the gigster may counter the booker's price while the application is INVITED.
+  const isGigsterBooking = isInvited && job.targetGigsterId != null
   const isScreening = app.status === 'SCREENING'
   const isAccepted = app.status === 'ACCEPTED'
   const contactUnlocked = isAccepted
@@ -144,13 +146,14 @@ export function ApplicantRow({ app, job, locked = false }: { app: ApplicationDTO
         </div>
         {app.status !== 'PENDING' ? <ApplicationStatusBadge status={app.status} /> : null}
       </div>
-      {(app.status === 'PENDING' || app.status === 'SCREENING') && job.status === 'OPEN' ? (
+      {(app.status === 'PENDING' || app.status === 'SCREENING' || isGigsterBooking) && job.status === 'OPEN' ? (
         <OfferNegotiationPanel
           app={app}
           viewer="POSTER"
           budget={job.amount}
           compensationType={job.compensationType}
-          readOnly={locked}
+          booking={isGigsterBooking}
+          readOnly={locked && !isGigsterBooking}
           onChanged={refreshAll}
         />
       ) : null}

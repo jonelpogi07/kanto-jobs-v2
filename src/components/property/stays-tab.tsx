@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { BedDouble, Loader2, MapPin, MessageCircle } from 'lucide-react'
@@ -7,12 +7,14 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CounterOfferSheet } from '@/components/offer-negotiation'
 import { StarInput } from '@/components/rating'
 import { UserAvatar } from '@/components/user-avatar'
 import { useMyStays } from '@/hooks/use-api'
 import { api } from '@/services/api'
 import { manilaDateKey } from '@/lib/date-time'
 import { formatPeso, formatStayDates, STAY_STATUS_LABELS, timeAgo } from '@/lib/format'
+import { STAY_MAX_ROUNDS, stayAwaitingMe } from '@/lib/stay-negotiation'
 import { cn } from '@/lib/utils'
 import type { StayBookingDTO, StayStatus } from '@/types'
 
@@ -41,9 +43,10 @@ interface StayCardProps {
   onOwnerCancel: (stay: StayBookingDTO) => void
   onAsk: (stay: StayBookingDTO, kind: AskKind) => void
   onRate: (stay: StayBookingDTO) => void
+  onCounter: (stay: StayBookingDTO) => void
 }
 
-function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate }: StayCardProps) {
+function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate, onCounter }: StayCardProps) {
   // Manila date, matching the backend's stay-state checks.
   const today = manilaDateKey(new Date()) ?? ''
   // The owner may withdraw a confirmed stay; the guest may also withdraw a pending request before check-in.
@@ -53,13 +56,21 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate }
   const nights = `${stay.nights} night${stay.nights === 1 ? '' : 's'}`
 
   // One primary step at a time; the rest stay quiet so the next action reads first.
-  const primary = !ownerView ? null
-    : stay.status === 'PENDING' ? { label: 'Confirm', run: () => onAct(stay, () => api.stays.confirm(stay.id), 'Stay confirmed') }
+  const awaitingMe = stayAwaitingMe(stay, ownerView ? 'owner' : 'guest')
+  const counterTotal = stay.status === 'PENDING' ? stay.counterTotal : null
+  const roundsLeft = STAY_MAX_ROUNDS - stay.counterRound
+  const acceptCounter = { label: `Accept ${formatPeso(counterTotal ?? 0)}`, run: () => onAct(stay, () => api.stays.acceptCounter(stay.id, stay.counterRound), 'Stay confirmed') }
+  const primary = stay.status === 'PENDING' ? (
+    !awaitingMe ? null
+      : counterTotal != null ? acceptCounter
+        : { label: 'Confirm', run: () => onAct(stay, () => api.stays.confirm(stay.id), 'Stay confirmed') })
+    : !ownerView ? null
       : stay.status === 'CONFIRMED' && today >= stay.checkIn ? { label: 'Check in', run: () => onAsk(stay, 'checkin') }
         : stay.status === 'CHECKED_IN' && today >= stay.checkOut ? { label: 'Complete', run: () => onAct(stay, () => api.stays.complete(stay.id), 'Stay completed') }
           : null
 
-  const quiet: { label: string; onClick: () => void; destructive?: boolean }[] = []
+  const quiet: { label: string; onClick: () => void; destructive?: boolean; disabled?: boolean }[] = []
+  if (awaitingMe) quiet.push({ label: roundsLeft > 0 ? 'Counter' : 'No counters left', onClick: () => onCounter(stay), disabled: roundsLeft <= 0 })
   if (ownerView && stay.status === 'PENDING') quiet.push({ label: 'Decline', onClick: () => onOwnerCancel(stay), destructive: true })
   if (canCancel) quiet.push({
     label: 'Cancel',
@@ -84,7 +95,14 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate }
           {stay.property.name}
         </Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="font-bold text-success-ink">{formatPeso(stay.totalPrice)}</span>
+          {counterTotal != null ? (
+            <>
+              <span className="font-bold text-success-ink">{formatPeso(counterTotal)}</span>
+              <span className="line-through">{formatPeso(stay.originalTotal)}</span>
+            </>
+          ) : (
+            <span className="font-bold text-success-ink">{formatPeso(stay.totalPrice)}</span>
+          )}
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3 shrink-0" aria-hidden="true" />
             {stay.property.barangay}
@@ -105,10 +123,10 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate }
               <p className="truncate text-sm font-bold">{stay.guest.fullName}</p>
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <BedDouble className="size-3 shrink-0" aria-hidden="true" />
-                {stay.roomType.name} · {stay.quantity} room{stay.quantity === 1 ? '' : 's'}
+                {stay.roomType.name} Â· {stay.quantity} room{stay.quantity === 1 ? '' : 's'}
               </span>
               <span className="text-xs text-muted-foreground">
-                {stay.guests} guest{stay.guests === 1 ? '' : 's'} · {nights} · pay at the property
+                {stay.guests} guest{stay.guests === 1 ? '' : 's'} Â· {nights} Â· pay at the property
               </span>
             </div>
           </div>
@@ -116,15 +134,23 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate }
           <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
             <BedDouble className="size-4 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />
             <span>
-              {stay.roomType.name} · {stay.quantity} room{stay.quantity === 1 ? '' : 's'} · {stay.guests} guest{stay.guests === 1 ? '' : 's'} · {nights}
+              {stay.roomType.name} Â· {stay.quantity} room{stay.quantity === 1 ? '' : 's'} Â· {stay.guests} guest{stay.guests === 1 ? '' : 's'} Â· {nights}
             </span>
           </div>
         )}
 
         {stay.cancelReason ? <p className="text-xs text-muted-foreground italic">Reason: {stay.cancelReason}</p> : null}
-        {!ownerView && stay.status === 'PENDING' ? (
+        {stay.status === 'PENDING' ? (
           <p className="rounded-xl bg-warning-soft px-3 py-2 text-xs font-semibold text-warning-ink">
-            Waiting for the host to confirm
+            {awaitingMe
+              ? counterTotal != null
+                ? `${ownerView ? 'The guest countered' : 'The host countered'} at ${formatPeso(counterTotal)} (was ${formatPeso(stay.originalTotal)}). ${roundsLeft > 0 ? `${roundsLeft} counter${roundsLeft === 1 ? '' : 's'} left.` : 'No counters left.'}`
+                : 'New request. Confirm, counter or decline it.'
+              : ownerView
+                ? `Waiting for the guest. You countered ${formatPeso(counterTotal ?? 0)} (was ${formatPeso(stay.originalTotal)}).`
+                : counterTotal != null
+                  ? `Waiting for the host. You countered ${formatPeso(counterTotal)} (was ${formatPeso(stay.originalTotal)}).`
+                  : 'Waiting for the host to confirm'}
           </p>
         ) : null}
 
@@ -135,7 +161,7 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate }
                 key={action.label}
                 variant={action.destructive ? 'destructive' : 'outline'}
                 className="h-10 w-full px-3 text-xs font-bold"
-                disabled={busy}
+                disabled={busy || action.disabled}
                 onClick={() => action.onClick()}
               >
                 {action.label}
@@ -167,6 +193,7 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
   const [busyId, setBusyId] = useState<number | null>(null)
   const [cancelTarget, setCancelTarget] = useState<StayBookingDTO | null>(null)
   const [cancelReason, setCancelReason] = useState('')
+  const [counterTarget, setCounterTarget] = useState<StayBookingDTO | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
   const [rateTarget, setRateTarget] = useState<StayBookingDTO | null>(null)
   const [rating, setRating] = useState(0)
@@ -295,7 +322,8 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
               {stays.map((stay) => (
                 <li key={stay.id}>
                   <StayCard stay={stay} ownerView={false} busy={busyId === stay.id} onAct={act}
-                    onOwnerCancel={startOwnerCancel} onAsk={(stay, kind) => setAsk({ stay, kind })} onRate={startRate} />
+                    onOwnerCancel={startOwnerCancel} onAsk={(stay, kind) => setAsk({ stay, kind })} onRate={startRate}
+                    onCounter={setCounterTarget} />
                 </li>
               ))}
             </ul>
@@ -314,7 +342,8 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
               {stays.map((stay) => (
                 <li key={stay.id}>
                   <StayCard stay={stay} ownerView busy={busyId === stay.id} onAct={act}
-                    onOwnerCancel={startOwnerCancel} onAsk={(stay, kind) => setAsk({ stay, kind })} onRate={startRate} />
+                    onOwnerCancel={startOwnerCancel} onAsk={(stay, kind) => setAsk({ stay, kind })} onRate={startRate}
+                    onCounter={setCounterTarget} />
                 </li>
               ))}
             </ul>
@@ -333,6 +362,21 @@ export function StaysTab({ side }: { side: 'guest' | 'owner' }) {
           intent={askCopy.intent}
           loading={busyId != null && busyId === ask?.stay.id}
           onConfirm={submitAsk}
+        />
+      ) : null}
+
+      {counterTarget ? (
+        <CounterOfferSheet
+          open
+          onClose={() => setCounterTarget(null)}
+          applicationId={counterTarget.id}
+          offerId={null}
+          budget={counterTarget.originalTotal}
+          current={counterTarget.counterTotal ?? counterTarget.totalPrice}
+          compensationType="FIXED"
+          baseLabel="Original total"
+          submit={(totalPrice, note) => api.stays.counter(counterTarget.id, { totalPrice, note, counterRound: counterTarget.counterRound })}
+          onSent={refresh}
         />
       ) : null}
 

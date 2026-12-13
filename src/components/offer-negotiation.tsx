@@ -32,11 +32,13 @@ interface OfferNegotiationPanelProps {
   compensationType: CompensationType
   /** Before screening is unlocked the poster may look but not act. */
   readOnly?: boolean
+  /** Direct gigster booking: the booker accepting hires at once, so the copy says so. */
+  booking?: boolean
   onChanged: () => Promise<unknown> | void
 }
 
 /** Turn pill, price trail, the price on the table and the accept / counter / withdraw actions. */
-export function OfferNegotiationPanel({ app, viewer, budget, compensationType, readOnly, onChanged }: OfferNegotiationPanelProps) {
+export function OfferNegotiationPanel({ app, viewer, budget, compensationType, readOnly, booking, onChanged }: OfferNegotiationPanelProps) {
   const [busy, setBusy] = useState<'accept' | 'withdraw' | null>(null)
   const [counterOpen, setCounterOpen] = useState(false)
   if (!isNegotiating(app) || app.quoteAmount == null || app.activeOfferId == null) return null
@@ -61,8 +63,10 @@ export function OfferNegotiationPanel({ app, viewer, budget, compensationType, r
     try {
       if (kind === 'accept') {
         await api.applications.acceptOffer(app.id, offerId)
-        toast.success(viewer === 'POSTER' ? 'Price accepted' : "You're hired!", {
-          description: viewer === 'POSTER'
+        toast.success(viewer === 'POSTER' ? (booking ? 'Booking confirmed' : 'Price accepted') : "You're hired!", {
+          description: viewer === 'POSTER' && booking
+            ? `Hired at ${formatPay(amount, compensationType)}. The gig is now in progress.`
+            : viewer === 'POSTER'
             ? `Offer sent at ${formatPay(amount, compensationType)}. Your budget updates once they accept.`
             : `You accepted ${formatPay(amount, compensationType)}. The gig is now in progress.`,
         })
@@ -105,7 +109,9 @@ export function OfferNegotiationPanel({ app, viewer, budget, compensationType, r
       {readOnly ? null : myTurn ? (
         <>
           <p className="text-[11px] text-muted-foreground">
-            {viewer === 'POSTER'
+            {viewer === 'POSTER' && booking
+              ? 'Accepting hires them at this price and starts the gig.'
+              : viewer === 'POSTER'
               ? 'Accepting sends them an offer at this price. Your gig budget only changes once they accept it.'
               : 'Accepting hires you at this price and starts the gig.'}
           </p>
@@ -165,14 +171,18 @@ interface CounterOfferSheetProps {
   open: boolean
   onClose: () => void
   applicationId: number
-  offerId: number
+  /** Null for a gigster's first counter on a booking. */
+  offerId: number | null
   budget: number
   current: number
   compensationType: CompensationType
+  /** Replaces the gig counter call (stays reuse this sheet). */
+  submit?: (amount: number, note?: string) => Promise<unknown>
+  baseLabel?: string
   onSent: () => Promise<unknown> | void
 }
 
-function CounterOfferSheet({ open, onClose, applicationId, offerId, budget, current, compensationType, onSent }: CounterOfferSheetProps) {
+export function CounterOfferSheet({ open, onClose, applicationId, offerId, budget, current, compensationType, submit, baseLabel = 'Gig base budget', onSent }: CounterOfferSheetProps) {
   const [value, setValue] = useState('')
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
@@ -192,7 +202,7 @@ function CounterOfferSheet({ open, onClose, applicationId, offerId, budget, curr
     if (!valid) return
     setSending(true)
     try {
-      await api.applications.counterOffer(applicationId, offerId, amount, note.trim() || undefined)
+      await (submit ? submit(amount, note.trim() || undefined) : api.applications.counterOffer(applicationId, offerId, amount, note.trim() || undefined))
       toast.success('Counteroffer sent', { description: `${formatPay(amount, compensationType)} is now waiting for their reply.` })
       setValue('')
       setNote('')
@@ -223,7 +233,7 @@ function CounterOfferSheet({ open, onClose, applicationId, offerId, budget, curr
       >
         <dl className="grid grid-cols-2 gap-2">
           <div className="rounded-lg bg-secondary px-3 py-2">
-            <dt className="text-[11px] text-muted-foreground">Gig base budget</dt>
+            <dt className="text-[11px] text-muted-foreground">{baseLabel}</dt>
             <dd className="text-sm font-bold">{formatPay(budget, compensationType)}</dd>
           </div>
           <div className="rounded-lg bg-primary-soft px-3 py-2">

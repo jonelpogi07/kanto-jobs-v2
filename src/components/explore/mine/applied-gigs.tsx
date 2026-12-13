@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { Loader2, MessageCircle, Star, UserCheck, X } from 'lucide-react'
+import { ArrowRightLeft, Loader2, MessageCircle, Star, UserCheck, X } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApplicationStatusBadge } from '@/components/badges'
@@ -15,8 +15,11 @@ import { APPLICATION_STATUS_LABELS, formatPay, timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import type { ApplicationDTO, ApplicationStatus } from '@/types'
-import { OfferNegotiationPanel, isMyTurn, isNegotiating } from '@/components/offer-negotiation'
+import { CounterOfferSheet, OfferNegotiationPanel, isMyTurn, isNegotiating } from '@/components/offer-negotiation'
 import { Loading, Empty } from '@/components/explore/mine/shared'
+
+/** A direct gigster booking still awaiting the gigster's answer; the price may be countered. */
+const isBooking = (app: ApplicationDTO) => app.status === 'INVITED' && app.job?.targetGigsterId != null
 
 export function AppliedGigs({ include, emptyTitle, emptyBody }: {
   include: (app: ApplicationDTO) => boolean
@@ -31,6 +34,7 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
   const [reporting, setReporting] = useState(false)
   const [cancellingId, setCancellingId] = useState<number | null>(null)
   const [responding, setResponding] = useState<{ id: number; accept: boolean } | null>(null)
+  const [counterTarget, setCounterTarget] = useState<ApplicationDTO | null>(null)
   const [filter, setFilter] = useState<'ALL' | ApplicationStatus>('ALL')
   const apps = (data?.content ?? []).filter(include)
   const filteredApps =
@@ -146,10 +150,11 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
               {app.pitch && app.pitch !== 'Invited by client to apply for this gig.' ? (
                 <p className="rounded-lg bg-secondary px-3 py-2 text-sm text-muted-foreground italic">{`"${app.pitch}"`}</p>
               ) : null}
-              {app.job && isNegotiating(app) && (app.status === 'PENDING' || app.status === 'SCREENING') && app.job.status === 'OPEN' ? (
+              {app.job && isNegotiating(app) && (app.status === 'PENDING' || app.status === 'SCREENING' || isBooking(app)) && app.job.status === 'OPEN' ? (
                 <OfferNegotiationPanel
                   app={app}
                   viewer="APPLICANT"
+                  booking={isBooking(app)}
                   budget={app.job.amount}
                   compensationType={app.job.compensationType}
                   onChanged={refreshAll}
@@ -186,7 +191,7 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
                ) : null}
                <div className="flex flex-col gap-2">
                  {app.status === 'INVITED' || app.status === 'OFFERED' ? (
-                   <div className="grid w-full grid-cols-2 gap-2">
+                   <div className={cn('grid w-full gap-2', isBooking(app) && isNegotiating(app) ? 'grid-cols-1' : 'grid-cols-2')}>
                      <Button
                        variant="destructive"
                        className="h-10 font-bold"
@@ -200,6 +205,7 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
                        )}
                        Decline
                      </Button>
+                     {isBooking(app) && isNegotiating(app) ? null : (
                      <Button
                        className="h-10 font-bold"
                        onClick={() => respond(app, true)}
@@ -212,7 +218,14 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
                        )}
                        {app.status === 'OFFERED' ? 'Accept Offer' : 'Accept Invitation'}
                      </Button>
+                     )}
                    </div>
+                 ) : null}
+                 {isBooking(app) && !isNegotiating(app) && app.job?.status === 'OPEN' ? (
+                   <Button variant="outline" className="h-10 w-full font-bold" onClick={() => setCounterTarget(app)} disabled={responding?.id === app.id}>
+                     <ArrowRightLeft className="size-4" aria-hidden="true" />
+                     Counter Offer
+                   </Button>
                  ) : null}
 {canChat(app.status) ? (
                     <>
@@ -257,6 +270,20 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
           </li>
         ))}
       </ul>
+
+      {counterTarget?.job ? (
+        <CounterOfferSheet
+          open
+          onClose={() => setCounterTarget(null)}
+          applicationId={counterTarget.id}
+          offerId={null}
+          budget={counterTarget.job.amount}
+          current={counterTarget.job.amount}
+          compensationType={counterTarget.job.compensationType}
+          baseLabel="Booker's price"
+          onSent={refreshAll}
+        />
+      ) : null}
 
       <ReportNoShowModal
         open={reportTarget != null}

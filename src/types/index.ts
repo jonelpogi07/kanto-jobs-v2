@@ -439,6 +439,14 @@ export interface StayBookingDTO {
   checkOut: string
   nights: number
   totalPrice: number
+  /** Pending counter price (booking stays PENDING while countered); null when none. */
+  counterTotal: number | null
+  /** Who sent the pending counter. */
+  counterParty: 'OWNER' | 'GUEST' | null
+  /** Counters made so far; 0 = none. Send back with counter/accept (stale -> 409). */
+  counterRound: number
+  /** Price the guest first requested. */
+  originalTotal: number
   paymentMethod: PaymentMethod
   cancelReason: string | null
   cancelledByOwner: boolean
