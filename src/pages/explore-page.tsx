@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Search, SearchX, X, Briefcase, Users, Store, Wrench, Mic, HelpCircle, Package, BedDouble, Home } from 'lucide-react'
 import { OrdersPaymentChips, OrdersTab } from '@/components/rider/orders-tab'
+import { DEFAULT_HISTORY_FILTERS, RiderHistoryFilterButton, type HistoryFilters } from '@/components/rider/rider-history'
 import { CategoryPills, FilterButton, type FeedFilters } from '@/components/explore/explore-controls'
 import { BrandLogo } from '@/components/brand-logo'
 import { JobCard, JobCardSkeleton } from '@/components/job-card'
@@ -503,6 +504,7 @@ export function ExplorePage() {
   const [gigsterSort, setGigsterSort] = useState<'recommended' | 'rating' | 'completed'>('recommended')
   // Orders keeps its payment filter in the header row, like every other tab's chips.
   const [orderPayment, setOrderPayment] = useState<RiderPaymentMethod | null>(null)
+  const [historyFilters, setHistoryFilters] = useState<HistoryFilters>(DEFAULT_HISTORY_FILTERS)
   const [inviteTargetGigster, setInviteTargetGigster] = useState<NearbyGigsterDTO | null>(null)
   const [detailGigster, setDetailGigster] = useState<NearbyGigsterDTO | null>(null)
   const [invitingGigId, setInvitingGigId] = useState<number | null>(null)
@@ -1367,7 +1369,11 @@ setAppsByGig(map)
               <MicPermissionDialog open={micBlocked} onOpenChange={setMicBlocked} onRetry={() => void toggleVoiceSearch()} />
             </form>
           </div>
-          {tab === 'orders' ? null : tab === 'properties' ? (
+          {tab === 'orders' ? (
+            <div className="shrink-0">
+              <RiderHistoryFilterButton filters={historyFilters} onChange={setHistoryFilters} />
+            </div>
+          ) : tab === 'properties' ? (
             <div className="shrink-0">
               <PropertyFilterButton filters={propertyFilters} onChange={setPropertyFilters} todayKey={todayKey} />
             </div>
@@ -1678,7 +1684,7 @@ setAppsByGig(map)
           )}
         </section>
       ) : tab === 'orders' ? (
-        <OrdersTab query={searchQuery} payment={orderPayment} />
+        <OrdersTab query={searchQuery} payment={orderPayment} history={historyFilters} />
       ) : tab === 'merchant' ? (
         <section aria-labelledby="merchant-heading" className="flex flex-col gap-3 px-4 pt-4">
           <h2 id="merchant-heading" className="text-base font-extrabold">

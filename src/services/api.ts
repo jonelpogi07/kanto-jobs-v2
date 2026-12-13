@@ -43,6 +43,8 @@ import type {
   MerchantOrderDTO,
   PartnerRiderDTO,
   RiderJobDTO,
+  RiderHistoryItem,
+  RiderSummaryDTO,
   CodStatusDTO,
   DeliveryQuoteDTO,
   FlaggedRiderOrdersDTO,
@@ -348,6 +350,8 @@ const springBootApi: KantoApi = {
   riderJobs: {
     available: (lat, lng) => data(http.get<RiderJobDTO[]>('/rider/jobs/available', { params: { lat, lng } })),
     active: () => data(http.get<RiderJobDTO[]>('/rider/jobs/active')),
+    history: (params) => data(http.get<Page<RiderHistoryItem>>('/rider/jobs/history', { params })),
+    summary: (params) => data(http.get<RiderSummaryDTO>('/rider/jobs/summary', { params })),
   },
   partnerRiders: {
     apply: (req) => data(http.post<PartnerRiderDTO>('/partner-riders', req)),

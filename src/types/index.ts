@@ -1420,6 +1420,40 @@ export interface RiderJobDTO {
   searchStartedAt: string
 }
 
+export type RiderHistoryStatus = 'DELIVERED' | 'CANCELLED' | 'EXPIRED' | 'REJECTED_BY_MERCHANT'
+
+/** One closed delivery in a rider's history. */
+export interface RiderHistoryItem {
+  id: number
+  merchantName: string
+  pickupLabel: string
+  dropoffLabel: string | null
+  /** Manila local time, no offset. */
+  closedAt: string
+  deliveryFee: number
+  distanceKm: number | null
+  paymentMethod: RiderPaymentMethod
+  status: RiderHistoryStatus
+}
+
+export interface RiderSummaryDTO {
+  earnings: number
+  delivered: number
+  km: number
+  cancelled: number
+}
+
+export interface RiderHistoryParams {
+  from?: string
+  to?: string
+  status?: RiderHistoryStatus
+  payment?: RiderPaymentMethod
+  q?: string
+  sort?: 'newest' | 'fee'
+  page?: number
+  size?: number
+}
+
 export interface PartnerRiderDTO {
   id: number
   userId: number

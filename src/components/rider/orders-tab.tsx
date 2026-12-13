@@ -9,6 +9,7 @@ import { loginHref } from '@/components/require-auth'
 import { RiderApplyForm } from '@/components/rider/rider-apply-form'
 import { RiderActiveOrder } from '@/components/rider/rider-active-order'
 import { RiderJobCard } from '@/components/rider/rider-job-card'
+import { RiderHistoryList, RiderSummaryCard, type HistoryFilters } from '@/components/rider/rider-history'
 import { useActiveRiderJobs, useAvailableRiderJobs, useMyPartnerRider } from '@/hooks/use-api'
 import { useRiderLocation } from '@/hooks/use-rider-location'
 import { useAuth } from '@/lib/auth'
@@ -67,7 +68,7 @@ export function OrdersPaymentChips({ value, onChange }: {
 }
 
 /** Explore → Orders: the rider's side of merchant deliveries (apply, go available, accept, run active orders). */
-export function OrdersTab({ query = '', payment }: { query?: string; payment: RiderPaymentMethod | null }) {
+export function OrdersTab({ query = '', payment, history }: { query?: string; payment: RiderPaymentMethod | null; history: HistoryFilters }) {
   const { isAuthenticated, user } = useAuth()
   const { data: rider, isLoading, error, mutate } = useMyPartnerRider()
   const approved = rider?.status === 'APPROVED'
@@ -208,6 +209,8 @@ export function OrdersTab({ query = '', payment }: { query?: string; payment: Ri
         </p>
       ) : null}
 
+      {pill === 'mine' ? <RiderSummaryCard filters={history} payment={payment} /> : null}
+
       <div className="flex min-w-0 items-center justify-between gap-3">
         <h2 id="orders-heading" className="min-w-0 flex-1 truncate text-base font-extrabold">
           {pill === 'mine'
@@ -265,6 +268,8 @@ export function OrdersTab({ query = '', payment }: { query?: string; payment: Ri
           Turn on Available for orders to see open orders.
         </p>
       )}
+
+      {pill === 'mine' ? <RiderHistoryList filters={history} payment={payment} query={query} /> : null}
     </section>
   )
 }

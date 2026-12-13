@@ -49,6 +49,9 @@ import type {
   PartnerRiderRequest,
   PartnerRiderStatus,
   RiderJobDTO,
+  RiderHistoryItem,
+  RiderHistoryParams,
+  RiderSummaryDTO,
   RiderModerationRequest,
   CodStatusDTO,
   DeliveryQuoteDTO,
@@ -311,6 +314,10 @@ export interface KantoApi {
     /** Every open delivery; the pin only sorts nearest first and updates the rider's last location. */
     available(lat?: number, lng?: number): Promise<RiderJobDTO[]>
     active(): Promise<RiderJobDTO[]>
+    /** GET /rider/jobs/history — the rider's closed deliveries, newest first. */
+    history(params: RiderHistoryParams): Promise<Page<RiderHistoryItem>>
+    /** GET /rider/jobs/summary — earnings, delivered, km and cancelled for a period (ignores q and status). */
+    summary(params: Pick<RiderHistoryParams, 'from' | 'to' | 'payment'>): Promise<RiderSummaryDTO>
   }
   /** /api/v1/partner-riders */
   partnerRiders: {

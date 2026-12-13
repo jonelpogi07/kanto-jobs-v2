@@ -4,16 +4,9 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MANILA_UTC_OFFSET_MS } from '@/lib/date-time'
 import { cn } from '@/lib/utils'
+import { DATE_PRESET_LABELS, type DatePreset } from '@/lib/date-range-presets'
 
-export type AdminDatePreset =
-  | 'ALL_TIME'
-  | 'TODAY'
-  | 'YESTERDAY'
-  | 'THIS_WEEK'
-  | 'LAST_7_DAYS'
-  | 'THIS_MONTH'
-  | 'LAST_MONTH'
-  | 'CUSTOM_DATE'
+export type AdminDatePreset = DatePreset
 
 export type AdminDateRangeValue = {
   preset: AdminDatePreset
@@ -25,17 +18,6 @@ export const DEFAULT_ADMIN_DATE_RANGE: AdminDateRangeValue = {
   preset: 'ALL_TIME',
   startDate: '',
   endDate: '',
-}
-
-const DATE_PRESET_LABELS: Record<AdminDatePreset, string> = {
-  ALL_TIME: 'All time',
-  TODAY: 'Today',
-  YESTERDAY: 'Yesterday',
-  THIS_WEEK: 'This week',
-  LAST_7_DAYS: 'Last 7 days',
-  THIS_MONTH: 'This month',
-  LAST_MONTH: 'Last month',
-  CUSTOM_DATE: 'Custom date',
 }
 
 // The API accepts timezone-naive timestamps, so date bounds use Manila wall time explicitly.
@@ -101,6 +83,15 @@ export function getAdminDateRangeBounds(value: AdminDateRangeValue, now = new Da
       start = addDays(today, -6)
       end = new Date(now.getTime() + 1)
       break
+    case 'LAST_30_DAYS':
+      start = addDays(today, -29)
+      end = new Date(now.getTime() + 1)
+      break
+    case 'THIS_YEAR': {
+      start = new Date(Date.UTC(manilaWallTime(today).getUTCFullYear(), 0, 1) - MANILA_UTC_OFFSET_MS)
+      end = new Date(now.getTime() + 1)
+      break
+    }
     case 'THIS_MONTH': {
       const thisMonth = manilaWallTime(today)
       start = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth(), 1) - MANILA_UTC_OFFSET_MS)

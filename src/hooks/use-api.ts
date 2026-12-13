@@ -15,6 +15,8 @@ import type {
   PropertySearchParams,
   StayStatus,
   SearchNearbyGigstersRequest,
+  RiderHistoryItem,
+  RiderHistoryParams,
 } from '@/types'
 
 const CHAT_UPDATE_EVENT = 'kanto:chat-update'
@@ -159,6 +161,35 @@ export function useAvailableRiderJobs(enabled: boolean, lat: number | null, lng:
 export function useActiveRiderJobs(enabled = true) {
   const { isAuthenticated } = useAuth()
   return useSWR(isAuthenticated && enabled ? '/rider/jobs/active' : null, () => api.riderJobs.active(), liveOrderOptions)
+}
+
+const RIDER_HISTORY_PAGE_SIZE = 20
+
+/** Rider delivery summary for a period; unaffected by search, status or paging. */
+export function useRiderSummary(params: Pick<RiderHistoryParams, 'from' | 'to' | 'payment'>, enabled = true) {
+  const { isAuthenticated } = useAuth()
+  return useSWR(isAuthenticated && enabled ? ['/rider/jobs/summary', params] : null, () => api.riderJobs.summary(params), { keepPreviousData: true })
+}
+
+/** Rider delivery history, one page per "Load more". */
+export function useRiderHistory(params: Omit<RiderHistoryParams, 'page' | 'size'>, enabled = true) {
+  const { isAuthenticated } = useAuth()
+  const on = isAuthenticated && enabled
+  const swr = useSWRInfinite<Page<RiderHistoryItem>>(
+    (page, prev) => // Page is serialised VIA_DTO (no top-level `last`), so a short page marks the end.
+    (!on || (prev && prev.content.length < RIDER_HISTORY_PAGE_SIZE) ? null : ['/rider/jobs/history', params, page]),
+    ([, p, page]) => api.riderJobs.history({ ...(p as typeof params), page: page as number, size: RIDER_HISTORY_PAGE_SIZE }),
+    { revalidateFirstPage: true },
+  )
+  const { data, size, setSize } = swr
+  const last = data?.[data.length - 1]
+  return {
+    ...swr,
+    items: data?.flatMap((p) => p.content) ?? [],
+    hasMore: last != null && last.content.length === RIDER_HISTORY_PAGE_SIZE,
+    loadMore: () => void setSize((n) => n + 1),
+    isLoadingMore: data != null && size > data.length,
+  }
 }
 
 export function useMerchants(params: CatalogSearchParams | null, options: { keepPreviousData?: boolean } = {}) {
