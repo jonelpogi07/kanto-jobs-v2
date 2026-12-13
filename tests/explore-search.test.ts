@@ -14,7 +14,7 @@ test('stays on the current tab when it has matches', () => {
 
 test('moves to the named tab when the current tab has no matches', () => {
   assert.equal(resolveSearchTab('gigsters', intent('aircon'), 0), 'services')
-  assert.equal(resolveSearchTab('gigs', intent('tricycle'), 0), 'tricycle')
+  assert.equal(resolveSearchTab('gigs', intent('rider'), 0), 'orders')
 })
 
 test('no intent keeps the current tab', () => {
@@ -23,12 +23,12 @@ test('no intent keeps the current tab', () => {
 
 test('keeps a real search word but drops a bare tab name', () => {
   assert.equal(searchTermForTab('aircon', intent('aircon')), 'aircon')
-  assert.equal(searchTermForTab('looking for tricycle', intent('looking for tricycle')), '')
+  assert.equal(searchTermForTab('looking for rider', intent('looking for rider')), '')
   assert.equal(searchTermForTab('gigster linis', intent('gigster linis')), 'linis')
 })
 
 test('a query that only names another tab switches even when the current tab has matches', () => {
-  assert.equal(resolveSearchTab('gigs', intent('tricycle'), 3, 'tricycle'), 'tricycle')
+  assert.equal(resolveSearchTab('gigs', intent('rider'), 3, 'rider'), 'orders')
   assert.equal(resolveSearchTab('gigsters', intent('aircon'), 1, 'aircon'), 'gigsters')
 })
 
