@@ -186,14 +186,14 @@ function PostedJobCard({ job, isExpanded, onToggle }: { job: JobPostDTO; isExpan
   const completed = job.status === 'COMPLETED'
   const canReport = !!targetApplication && !job.reportedByMe
   const visibleApps = applications
-    .filter((a) => a.status !== 'REJECTED' && (!inProgress || a.status === 'ACCEPTED'))
+    .filter((a) => a.status !== 'REJECTED' && a.status !== 'CANCELLED' && (!inProgress || a.status === 'ACCEPTED'))
     .sort((a, b) => applicantRank(a) - applicantRank(b) || b.createdAt.localeCompare(a.createdAt))
   const panelId = `applicants-${job.id}`
   const refreshAll = useRefreshAll()
   const canCancel = job.status === 'OPEN' || job.status === 'IN_PROGRESS'
   const applicationsList = applications
   const applicantCount = isExpanded && applicationsPage
-    ? applicationsList.filter((a) => a.status !== 'REJECTED').length
+    ? applicationsList.filter((a) => a.status !== 'REJECTED' && a.status !== 'CANCELLED').length
     : job.applicantCount ?? 0
   const hasApplicants = applicantCount > 0
   const screeningFee = job.screeningUnlockCost ?? 25
