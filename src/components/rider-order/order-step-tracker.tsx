@@ -9,7 +9,9 @@ export function OrderStepTracker({ steps, status }: { steps: readonly OrderStep[
   return (
     <ol className="flex items-start justify-between gap-1" aria-label="Order progress">
       {steps.map((step, index) => {
-        const done = current >= 0 && index < current
+        // The last step is a destination: once reached the order is finished, so it gets a check like the rest.
+        const finished = current === steps.length - 1
+        const done = current >= 0 && (index < current || (finished && index === current))
         const active = index === current
         return (
           <li key={step.status} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
