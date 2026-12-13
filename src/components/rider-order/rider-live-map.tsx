@@ -77,7 +77,7 @@ export function RiderLiveMap({
               positions={line}
               interactive={false}
               className={`kanto-route-line${i === 0 ? '' : ' kanto-route-line-later'}`}
-              pathOptions={{ weight: 4, lineCap: 'round', lineJoin: 'round', dashArray: route?.estimated ? '6 8' : undefined }}
+              pathOptions={{ weight: 4, lineCap: 'round', lineJoin: 'round' }}
             />
           ))}
           <Marker position={points[0]} icon={pickupIcon} />
