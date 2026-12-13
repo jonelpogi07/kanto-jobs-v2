@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -32,6 +33,7 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
   const [quantity, setQuantity] = useState(1)
   const [guestCount, setGuestCount] = useState(Math.min(Math.max(guests, 1), room.maxGuests))
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH')
+  const [negotiable, setNegotiable] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
@@ -57,6 +59,7 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
         quantity,
         guests: guestCount,
         paymentMethod,
+        negotiable,
       })
       toast.success('Stay booked. Pay at the property.')
       onClose()
@@ -138,6 +141,11 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span id="stay-negotiable-label" className="text-sm font-medium">Open to price negotiation</span>
+          <ToggleSwitch aria-labelledby="stay-negotiable-label" checked={negotiable} onChange={setNegotiable} />
         </div>
 
         <div className="flex items-center justify-between border-t border-border pt-3 text-sm">

@@ -153,6 +153,7 @@ export function ApplicantRow({ app, job, locked = false }: { app: ApplicationDTO
           budget={job.amount}
           compensationType={job.compensationType}
           booking={isGigsterBooking}
+          fixedPrice={isGigsterBooking && !job.isNegotiable}
           readOnly={locked && !isGigsterBooking}
           onChanged={refreshAll}
         />

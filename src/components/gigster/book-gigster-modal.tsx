@@ -7,6 +7,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { LocationSelect } from '@/components/ui/location-select'
 import { VenuePinField } from '@/components/location/venue-pin-field'
 import { openHomePinSheet } from '@/components/home-location-sheet'
@@ -42,6 +43,7 @@ export function BookGigsterModal({
   const [timing, setTiming] = useState<JobTiming>('FLEXIBLE')
   const [scheduledAt, setScheduledAt] = useState('')
   const [duration, setDuration] = useState('')
+  const [isNegotiable, setIsNegotiable] = useState(false)
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(['CASH'])
   const homePin: Pin | null = user?.homeLat != null && user?.homeLng != null
     ? { lat: user.homeLat, lng: user.homeLng }
@@ -89,6 +91,7 @@ export function BookGigsterModal({
         timing,
         scheduledAt: timing === 'SCHEDULED' ? manilaDateTimeInputToApi(scheduledAt) : null,
         estimatedDuration: duration.trim() || null,
+        isNegotiable,
       })
       await saveHomePin(bookingPin, saveAsHome)
       await refreshAll()
@@ -165,6 +168,10 @@ export function BookGigsterModal({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="gigster-booking-duration">Estimated duration (optional)</Label>
               <Input id="gigster-booking-duration" value={duration} onChange={(event) => setDuration(event.target.value.slice(0, 40))} />
+            </div>
+            <div className="flex items-center gap-2">
+              <span id="gigster-booking-negotiable-label" className="text-sm font-medium">Open to price negotiation</span>
+              <ToggleSwitch aria-labelledby="gigster-booking-negotiable-label" checked={isNegotiable} onChange={setIsNegotiable} />
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-semibold">Payment method</legend>

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { ArrowRightLeft, Loader2, MessageCircle, Star, UserCheck, X } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ApplicationStatusBadge } from '@/components/badges'
+import { ApplicationStatusBadge, NegotiableBadge } from '@/components/badges'
 import { ContactBar } from '@/components/contact-bar'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ReportNoShowModal } from '@/components/report-no-show-modal'
@@ -138,6 +138,7 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
                       <Link to={`/jobs/${app.job.id}`} className="font-bold leading-snug hover:text-[var(--accent-ink)]">
                         {app.job.title}
                       </Link>
+                      {isBooking(app) && app.job.isNegotiable && <NegotiableBadge />}
                     </div>
                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <UserAvatar user={app.job.poster} className="size-5 text-[9px]" />
@@ -155,6 +156,7 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
                   app={app}
                   viewer="APPLICANT"
                   booking={isBooking(app)}
+                  fixedPrice={isBooking(app) && !app.job.isNegotiable}
                   budget={app.job.amount}
                   compensationType={app.job.compensationType}
                   onChanged={refreshAll}
@@ -221,7 +223,7 @@ export function AppliedGigs({ include, emptyTitle, emptyBody }: {
                      )}
                    </div>
                  ) : null}
-                 {isBooking(app) && !isNegotiating(app) && app.job?.status === 'OPEN' ? (
+                 {isBooking(app) && app.job?.isNegotiable && !isNegotiating(app) && app.job?.status === 'OPEN' ? (
                    <Button variant="outline" className="h-10 w-full font-bold" onClick={() => setCounterTarget(app)} disabled={responding?.id === app.id}>
                      <ArrowRightLeft className="size-4" aria-hidden="true" />
                      Counter Offer

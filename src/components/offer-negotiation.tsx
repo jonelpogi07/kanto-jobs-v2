@@ -34,11 +34,13 @@ interface OfferNegotiationPanelProps {
   readOnly?: boolean
   /** Direct gigster booking: the booker accepting hires at once, so the copy says so. */
   booking?: boolean
+  /** Gigster booking the client left at a fixed price: pending prices can be answered but not countered. */
+  fixedPrice?: boolean
   onChanged: () => Promise<unknown> | void
 }
 
 /** Turn pill, price trail, the price on the table and the accept / counter / withdraw actions. */
-export function OfferNegotiationPanel({ app, viewer, budget, compensationType, readOnly, booking, onChanged }: OfferNegotiationPanelProps) {
+export function OfferNegotiationPanel({ app, viewer, budget, compensationType, readOnly, booking, fixedPrice, onChanged }: OfferNegotiationPanelProps) {
   const [busy, setBusy] = useState<'accept' | 'withdraw' | null>(null)
   const [counterOpen, setCounterOpen] = useState(false)
   if (!isNegotiating(app) || app.quoteAmount == null || app.activeOfferId == null) return null
@@ -119,6 +121,7 @@ export function OfferNegotiationPanel({ app, viewer, budget, compensationType, r
             {busy === 'accept' ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
             {`Accept ${formatPay(amount, compensationType)}`}
           </Button>
+          {fixedPrice ? null : (
           <Button
             variant="outline"
             className="h-10 text-xs font-bold sm:text-sm"
@@ -128,6 +131,7 @@ export function OfferNegotiationPanel({ app, viewer, budget, compensationType, r
             <ArrowRightLeft className="size-4" aria-hidden="true" />
             {roundsLeft > 0 ? 'Counter Offer' : 'Counteroffer limit reached'}
           </Button>
+          )}
         </>
       ) : sentByMe && viewer === 'POSTER' && offerId > 0 ? (
         <Button variant="outline" className="h-10 text-xs font-bold sm:text-sm" onClick={() => run('withdraw')} disabled={busy != null}>

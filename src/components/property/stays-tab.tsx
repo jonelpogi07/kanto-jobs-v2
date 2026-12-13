@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { NegotiableBadge } from '@/components/badges'
 import { CounterOfferSheet } from '@/components/offer-negotiation'
 import { StarInput } from '@/components/rating'
 import { UserAvatar } from '@/components/user-avatar'
@@ -70,7 +71,7 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate, 
           : null
 
   const quiet: { label: string; onClick: () => void; destructive?: boolean; disabled?: boolean }[] = []
-  if (awaitingMe) quiet.push({ label: roundsLeft > 0 ? 'Counter' : 'No counters left', onClick: () => onCounter(stay), disabled: roundsLeft <= 0 })
+  if (awaitingMe && stay.negotiable) quiet.push({ label: roundsLeft > 0 ? 'Counter' : 'No counters left', onClick: () => onCounter(stay), disabled: roundsLeft <= 0 })
   if (ownerView && stay.status === 'PENDING') quiet.push({ label: 'Decline', onClick: () => onOwnerCancel(stay), destructive: true })
   if (canCancel) quiet.push({
     label: 'Cancel',
@@ -91,6 +92,7 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate, 
           </span>
           <span className="text-xs text-muted-foreground">{timeAgo(stay.createdAt)}</span>
         </div>
+        {stay.negotiable && <NegotiableBadge className="self-start" />}
         <Link to={`/properties/${stay.property.id}`} className="font-bold leading-snug hover:text-[var(--accent-ink)]">
           {stay.property.name}
         </Link>
@@ -145,7 +147,7 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate, 
             {awaitingMe
               ? counterTotal != null
                 ? `${ownerView ? 'The guest countered' : 'The host countered'} at ${formatPeso(counterTotal)} (was ${formatPeso(stay.originalTotal)}). ${roundsLeft > 0 ? `${roundsLeft} counter${roundsLeft === 1 ? '' : 's'} left.` : 'No counters left.'}`
-                : 'New request. Confirm, counter or decline it.'
+                : stay.negotiable ? 'New request. Confirm, counter or decline it.' : 'New request. Confirm or decline it.'
               : ownerView
                 ? `Waiting for the guest. You countered ${formatPeso(counterTotal ?? 0)} (was ${formatPeso(stay.originalTotal)}).`
                 : counterTotal != null

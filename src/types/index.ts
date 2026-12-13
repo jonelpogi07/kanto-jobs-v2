@@ -415,6 +415,8 @@ export interface CreateStayRequest {
   quantity: number
   guests: number
   paymentMethod: PaymentMethod
+  /** Guest is open to counter-offers; omitted = fixed price. */
+  negotiable?: boolean
 }
 
 export interface StayBookingDTO {
@@ -447,6 +449,8 @@ export interface StayBookingDTO {
   counterRound: number
   /** Price the guest first requested. */
   originalTotal: number
+  /** Counters are only allowed when true. */
+  negotiable: boolean
   paymentMethod: PaymentMethod
   cancelReason: string | null
   cancelledByOwner: boolean
