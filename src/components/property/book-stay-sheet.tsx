@@ -65,7 +65,7 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
       onClose()
       if (booking.threadId != null) navigate(`/messages/${booking.threadId}`)
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
+      if (e instanceof ApiError && e.status === 409 && !e.message.includes("can't take bookings")) { // the low-balance 409 has its own message
         toast.error('No longer available', { description: 'Someone else took the last room. Pick another room or dates.' })
         onConflict()
       } else {
