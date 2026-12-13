@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { ArrowLeft, Loader2, MessageCircle, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -47,7 +47,6 @@ const IN_FLIGHT = ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR
 export function RiderOrderPage({ title, backPath }: { title: string; backPath: string }) {
   const { id } = useParams()
   const orderId = Number(id)
-  const navigate = useNavigate()
   const goBack = useGoBack(backPath)
   const { user } = useAuth()
   const { data: order, isLoading, error, mutate } = useMerchantOrder(orderId)
@@ -142,7 +141,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
         {header}
         <div className="p-6 text-center">
           <p className="font-semibold">Order not found</p>
-          <Button className="mt-3" onClick={() => navigate(backPath)}>Go back</Button>
+          <Button className="mt-3" onClick={goBack}>Go back</Button>
         </div>
       </div>
     )

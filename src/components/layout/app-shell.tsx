@@ -1,10 +1,11 @@
-import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { countOffersAwaitingMe } from '@/lib/explore-pills'
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, Bell, Compass, MessageCircle, Plus, Shield, UserRound } from 'lucide-react'
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt'
 import { useActiveRiderJobs, useChatThreads, useMyApplications, useMyPartnerRider, usePushRefresh, useUnreadNotificationCount } from '@/hooks/use-api'
 import { useRiderLocation } from '@/hooks/use-rider-location'
+import { useGoBack } from '@/hooks/use-go-back'
 import { canChat, isStayThread } from '@/lib/application-access'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -314,6 +315,16 @@ function BottomNav() {
   )
 }
 
+/** Back to the previous in-app page; `fallback` only when the page was opened directly. */
+function BackButton({ fallback }: { fallback: string }) {
+  const goBack = useGoBack(fallback)
+  return (
+    <button type="button" onClick={goBack} aria-label="Back" className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <ArrowLeft className="size-5" aria-hidden="true" />
+    </button>
+  )
+}
+
 export function PageHeader({ title, action, className, backTo }: { title: string; action?: React.ReactNode; className?: string; backTo?: string }) {
   return (
     <header
@@ -322,11 +333,7 @@ export function PageHeader({ title, action, className, backTo }: { title: string
         className,
       )}
     >
-      {backTo ? (
-        <Link to={backTo} aria-label="Back" className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <ArrowLeft className="size-5" aria-hidden="true" />
-        </Link>
-      ) : null}
+      {backTo ? <BackButton fallback={backTo} /> : null}
       <h1 className="min-w-0 flex-1 truncate text-[17px] leading-tight font-bold text-foreground sm:text-lg">{title}</h1>
       {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
     </header>

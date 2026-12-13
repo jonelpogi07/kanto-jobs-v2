@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Loader2, SearchX, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 import { buttonVariants } from '@/components/ui/button'
@@ -78,7 +78,16 @@ export function OrdersTab({ query = '', payment, history }: { query?: string; pa
   const [toggling, setToggling] = useState(false)
   // Default: keep the order the server sends.
   const [sort, setSort] = useState<OrderSort>('server')
-  const [picked, setPicked] = useState<OrdersPill | null>(null)
+  // The pill lives in the URL (like the other tabs) so Back from an order lands on the same pill.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const pillParam = searchParams.get('pill')
+  const picked: OrdersPill | null = pillParam === 'mine' || pillParam === 'available' ? pillParam : null
+  function setPicked(next: OrdersPill) {
+    setSearchParams((params) => {
+      params.set('pill', next)
+      return params
+    }, { replace: true })
+  }
 
   async function setAvailable(available: boolean) {
     setToggling(true)
