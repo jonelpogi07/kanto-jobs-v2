@@ -28,8 +28,8 @@ export function TermsPage() {
           items={[
             'GigCoins are prepaid credits inside the app. They are not money and they have no cash value.',
             'Posting a gig costs GigCoins. The cost is shown before you confirm the post.',
-            'A merchant or service partner pays a completion fee when a job is completed.',
-            'If a partner has fewer GigCoins than the completion fee, their balance is reduced to zero and the shortfall is logged for admin review.',
+            'A store, property or service provider pays a percentage commission in GigCoins when a job or stay is completed. A gigster who is booked directly pays a flat booking fee in GigCoins after the gig is completed; the person who books pays nothing extra.',
+            'If a partner or gigster has fewer GigCoins than the fee, their balance is reduced to zero and the shortfall is logged for admin review.',
             'GigCoins cannot be refunded or cashed out. See the Refund Policy for the full rule.',
           ]}
         />

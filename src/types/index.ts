@@ -1204,6 +1204,8 @@ export interface SystemSettingsDTO {
   riderConfirmMinutes: number
   riderStaleHours: number
   ridersEnabled: boolean
+  /** Flat GigCoins charged to the hired gigster when a direct gigster booking completes. */
+  gigsterBookingFee: number
   /** Manually cropped Display QR image URL configured by the admin (nullable). */
   displayQrUrl: string | null
   updatedAt: string
@@ -1238,11 +1240,12 @@ export interface UpdateSystemSettingsRequest {
   riderConfirmMinutes?: number
   riderStaleHours?: number
   ridersEnabled?: boolean
+  gigsterBookingFee?: number
 }
 
 export interface UpdateCompletionDeductionRequest {
   completionGigCoinsDeduction?: number
-  /** Merchants only: percent of the item total charged on delivery. */
+  /** Percent commission: merchant item total, service job amount, or final stay total. */
   completionFeePercent?: number
 }
 

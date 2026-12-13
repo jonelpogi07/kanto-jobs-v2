@@ -58,7 +58,10 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
     const pct = Math.max(0, Math.min(100, Math.floor(Number(draftFee))))
     if (!Number.isFinite(pct)) return
     try {
-      await api.admin.updateMerchantCompletionDeduction(partner.id, { completionFeePercent: pct })
+      const req = { completionFeePercent: pct }
+      if (kind === 'merchants') await api.admin.updateMerchantCompletionDeduction(partner.id, req)
+      else if (kind === 'properties') await api.admin.updatePropertyCompletionDeduction(partner.id, req)
+      else await api.admin.updateServiceProviderCompletionDeduction(partner.id, req)
       toast.success('Completion fee updated')
       setDraftFee('')
       await Promise.all([mutatePartners(), mutateDetails()])
@@ -335,7 +338,7 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                 {expanded ? (
                   <section className="space-y-2 border-t border-border pt-3" aria-label={`${partner.name} catalog`}>
                     <div className="grid gap-3 rounded-xl bg-muted/40 p-3 sm:grid-cols-2">
-                      <div className="space-y-1">
+                      {kind === 'merchants' ? <div className="space-y-1">
                         <Label className="text-xs">Completion Deduction (GigCoins)</Label>
                         <Input
                           type="number"
@@ -349,9 +352,13 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                         <p className="text-xs text-muted-foreground">
                           Balance: {(details?.gigCoinsBalance ?? partner.gigCoinsBalance ?? 0).toLocaleString()} GigCoins
                         </p>
-                      </div>
-                      {kind === 'merchants' ? <div className="space-y-1">
-                        <Label className="text-xs">Completion fee % (of order subtotal)</Label>
+                      </div> : null}
+                      <div className="space-y-1">
+                        <Label className="text-xs">
+                          {kind === 'merchants' ? 'Completion fee % (of order subtotal)'
+                            : kind === 'properties' ? 'Commission % (of final stay total)'
+                              : 'Commission % (of job amount)'}
+                        </Label>
                         <Input
                           type="number"
                           min="0"
@@ -362,7 +369,10 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                           onChange={(event) => setDraftFee(event.target.value)}
                           onBlur={() => void persistCompletionFee(partner)}
                         />
-                      </div> : null}
+                        {kind !== 'merchants' ? <p className="text-xs text-muted-foreground">
+                          Balance: {(details?.gigCoinsBalance ?? partner.gigCoinsBalance ?? 0).toLocaleString()} GigCoins. Blank placeholder shows the current rate (default 10).
+                        </p> : null}
+                      </div>
                       {kind !== 'properties' ? <div className="space-y-1">
                         <Label className="text-xs">
                           {kind === 'merchants' ? 'Screening Unlock Cost (GigCoins)' : 'Direct Service Posting Cost (GigCoins)'}

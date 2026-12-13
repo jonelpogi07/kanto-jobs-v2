@@ -16,8 +16,8 @@ export function RefundsPage() {
         <LegalList
           items={[
             'GigCoins spent to post a gig are not returned, even if the gig is cancelled.',
-            'Completion fees charged to a merchant or service partner are not returned.',
-            'If a partner has fewer GigCoins than the fee, the balance is reduced to zero. The shortfall is logged for admin review and is not collected as debt.',
+            'Commissions charged to a store, property or service provider, and the booking fee charged to a gigster after a direct booking, are not returned.',
+            'If a partner or gigster has fewer GigCoins than the fee, the balance is reduced to zero. The shortfall is logged for admin review and is not collected as debt.',
           ]}
         />
       </LegalSection>

@@ -14,6 +14,7 @@ type NumericSettingField =
   | 'standardScreeningUnlockCost'
   | 'minGigRate'
   | 'gcashGigCoinsPerPhp'
+  | 'gigsterBookingFee'
 
 const sanitizeNumber = (value: string | number | undefined) =>
   Math.max(0, Math.floor(Number(value) || 0))
@@ -65,6 +66,7 @@ export function AdminSettingsTab() {
     standardScreeningUnlockCost: '',
     minGigRate: '',
     gcashGigCoinsPerPhp: '',
+    gigsterBookingFee: '',
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -90,6 +92,7 @@ export function AdminSettingsTab() {
           standardScreeningUnlockCost: value.standardScreeningUnlockCost,
           minGigRate: value.minGigRate,
           gcashGigCoinsPerPhp: value.gcashGigCoinsPerPhp,
+          gigsterBookingFee: value.gigsterBookingFee,
           merchantsEnabled: value.merchantsEnabled,
           servicesEnabled: value.servicesEnabled,
           propertiesEnabled: value.propertiesEnabled,
@@ -104,6 +107,7 @@ export function AdminSettingsTab() {
           standardScreeningUnlockCost: String(value.standardScreeningUnlockCost),
           minGigRate: String(value.minGigRate),
           gcashGigCoinsPerPhp: String(value.gcashGigCoinsPerPhp),
+          gigsterBookingFee: String(value.gigsterBookingFee),
         })
         setRiderInputs(riderInputsFrom(value))
         setQrPreview(value.gcashQrUrl ?? null)
@@ -126,6 +130,7 @@ export function AdminSettingsTab() {
         standardScreeningUnlockCost: sanitizeNumber(numberInputs.standardScreeningUnlockCost),
         minGigRate: sanitizeNumber(numberInputs.minGigRate),
         gcashGigCoinsPerPhp: Math.max(1, sanitizeNumber(numberInputs.gcashGigCoinsPerPhp)),
+        gigsterBookingFee: sanitizeNumber(numberInputs.gigsterBookingFee),
         ...Object.fromEntries(RIDER_FIELDS.map((field) => {
           const raw = Number(riderInputs[field.key])
           const safe = Number.isFinite(raw) && raw >= 0 ? raw : 0
@@ -146,6 +151,7 @@ export function AdminSettingsTab() {
         standardScreeningUnlockCost: updated.standardScreeningUnlockCost,
         minGigRate: updated.minGigRate,
         gcashGigCoinsPerPhp: updated.gcashGigCoinsPerPhp,
+        gigsterBookingFee: updated.gigsterBookingFee,
         merchantsEnabled: updated.merchantsEnabled,
         servicesEnabled: updated.servicesEnabled,
         propertiesEnabled: updated.propertiesEnabled,
@@ -159,6 +165,7 @@ export function AdminSettingsTab() {
         standardScreeningUnlockCost: String(updated.standardScreeningUnlockCost),
         minGigRate: String(updated.minGigRate),
         gcashGigCoinsPerPhp: String(updated.gcashGigCoinsPerPhp),
+        gigsterBookingFee: String(updated.gigsterBookingFee),
       })
       setRiderInputs(riderInputsFrom(updated))
       setQrPending(undefined)
@@ -279,6 +286,14 @@ export function AdminSettingsTab() {
             onChange={(event) => setNumber('minGigRate', event.target.value)}
             onBlur={() => normalizeNumber('minGigRate')} />
           <p className="text-xs text-muted-foreground">Lowest amount a client can set when posting a gig. The rate is required on the Pay &amp; location step.</p>
+        </div>
+        <div className="max-w-xs space-y-1.5">
+          <Label htmlFor="gigster-booking-fee">Gigster booking fee (GigCoins, charged to the gigster after completion)</Label>
+          <Input id="gigster-booking-fee" type="text" inputMode="numeric" min="0" max="1000"
+            value={numberInputs.gigsterBookingFee}
+            onChange={(event) => setNumber('gigsterBookingFee', event.target.value)}
+            onBlur={() => normalizeNumber('gigsterBookingFee')} />
+          <p className="text-xs text-muted-foreground">Flat fee taken from the hired gigster once a direct booking is completed. The booker pays nothing.</p>
         </div>
       </section>
       <section className="rounded-2xl border border-border bg-card p-4 space-y-4">

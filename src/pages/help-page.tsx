@@ -7,7 +7,7 @@ const FAQ: { question: string; answer: React.ReactNode }[] = [
     answer: (
       <p>
         GigCoins are prepaid credits. You top up with GCash and an admin approves the payment. Posting a gig costs
-        GigCoins, and a merchant or service partner pays a completion fee when a job is done. GigCoins cannot be
+        GigCoins. Stores, properties and service providers pay a percentage commission in GigCoins when a job or stay is completed, and a gigster who is booked directly pays a flat booking fee after the gig is completed. GigCoins cannot be
         refunded or cashed out.
       </p>
     ),
