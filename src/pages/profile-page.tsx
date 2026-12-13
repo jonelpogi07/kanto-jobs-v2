@@ -48,7 +48,7 @@ import { uploadProfileImage } from '@/lib/upload'
 import type { UserDTO } from '@/types'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { GigCoinBadge } from '@/components/GigCoinBadge'
-import { hasPushSubscription, isPushSupported, lastPushError, subscribeToPush, unsubscribeFromPush } from '@/lib/push'
+import { hasPushSubscription, isPushSupported, lastPushError, resyncPushSubscription, setPushOptOut, subscribeToPush, unsubscribeFromPush } from '@/lib/push'
 import { BlockedUsersList } from '@/components/blocked-users-list'
 import { DeleteAccountDialog } from '@/components/delete-account-dialog'
 import { LegalLinks } from '@/components/legal/legal-page'
@@ -704,7 +704,8 @@ function PushNotificationSetting() {
   useEffect(() => {
     if (!supported) return
     let active = true
-    void hasPushSubscription().then((subscribed) => {
+    // Recreate a subscription a sign-out dropped (unless turned off here) before reading the state.
+    void resyncPushSubscription().then(hasPushSubscription).then((subscribed) => {
       if (!active) return
       setOn(subscribed)
       setBusy(false)
@@ -723,6 +724,7 @@ function PushNotificationSetting() {
       if (result === 'denied') setNote('Notifications are blocked. Allow them in your browser or phone settings.')
       else if (result === 'unavailable') setNote(`Couldn't turn them on. ${lastPushError}`)
     } else {
+      setPushOptOut(true)
       await unsubscribeFromPush()
       setOn(false)
     }

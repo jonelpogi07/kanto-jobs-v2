@@ -10,6 +10,26 @@ function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
 }
 
+/** Set when the user turns phone notifications off on this device, so a sign-in does not turn them back on. */
+const PUSH_OFF_KEY = 'kanto:push-off'
+
+export function setPushOptOut(off: boolean): void {
+  try {
+    if (off) localStorage.setItem(PUSH_OFF_KEY, '1')
+    else localStorage.removeItem(PUSH_OFF_KEY)
+  } catch {
+    // storage blocked: the toggle still works for this session
+  }
+}
+
+function pushOptedOut(): boolean {
+  try {
+    return localStorage.getItem(PUSH_OFF_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 /** Why the last subscribeToPush() returned 'unavailable', for the opt-in card (shown so a failure can be diagnosed). */
 export let lastPushError = ''
 
@@ -48,6 +68,7 @@ export async function subscribeToPush(): Promise<'subscribed' | 'denied' | 'unav
       sub = await reg.pushManager.subscribe(options)
     }
     try {
+      setPushOptOut(false)
       return (await saveSubscription(sub)) ? 'subscribed' : fail('The browser gave an incomplete subscription.')
     } catch (e) {
       return fail(`Saving the subscription failed: ${e instanceof Error ? e.message : e}`)
@@ -65,8 +86,9 @@ async function saveSubscription(sub: PushSubscription): Promise<boolean> {
 }
 
 /**
- * On session start: re-registers this browser's existing subscription to whoever is signed in now (the server
- * moves an existing endpoint to the caller). Never prompts, never creates a subscription, never throws.
+ * On session start: points this browser's subscription at whoever is signed in now (the server moves an existing
+ * endpoint to the caller). Sign-out drops the subscription, so when notifications are allowed and the user has not
+ * turned them off on this device, a new one is made. Never prompts, never throws.
  */
 export async function resyncPushSubscription(): Promise<void> {
   try {
@@ -74,6 +96,7 @@ export async function resyncPushSubscription(): Promise<void> {
     // getRegistration(), not .ready: .ready never resolves when no SW is registered (e.g. dev server)
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()
     if (sub) await saveSubscription(sub)
+    else if (!pushOptedOut()) await subscribeToPush() // permission is granted, so no prompt
   } catch {
     // best effort
   }
