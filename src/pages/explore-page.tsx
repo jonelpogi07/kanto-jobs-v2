@@ -49,7 +49,7 @@ import { ExplorePillToggle } from '@/components/explore/explore-pill-toggle'
 import { ExploreMineView } from '@/components/explore/mine/explore-mine-view'
 import { canCollapseHeader } from '@/lib/header-collapse'
 import { countOffersAwaitingMe, hasPills, parsePill, PILL_ORDER, type ExplorePill } from '@/lib/explore-pills'
-import { useMyApplications, useMyStays } from '@/hooks/use-api'
+import { useMyApplications, useMyPartnerRider, useMyStays } from '@/hooks/use-api'
 import { stayAwaitingMe } from '@/lib/stay-negotiation'
 import {
   DEFAULT_PROPERTY_FILTERS,
@@ -918,6 +918,9 @@ setAppsByGig(map)
   const merchantsEnabled = systemSettings?.merchantsEnabled
   const servicesEnabled = systemSettings?.servicesEnabled
   const ridersEnabled = systemSettings?.ridersEnabled
+  // Orders is the rider's workspace: only riders (any status) see the tab. Profile's "Become a Partner Rider" still deep-links here.
+  const { data: myRider } = useMyPartnerRider()
+  const showOrdersTab = Boolean(myRider) || tab === 'orders'
   const hasMatches = (mode: string, count: number) => (mode === 'exact' || mode === 'closest' ? count : 0)
   // Orders results live inside OrdersTab, so a search there that names another tab moves on.
   const currentTabMatchCount =
@@ -943,7 +946,7 @@ setAppsByGig(map)
     const enabledTabs = EXPLORE_TAB_ORDER.filter((id) =>
       (id !== 'merchant' || merchantsEnabled !== false) &&
       (id !== 'services' || servicesEnabled !== false) &&
-      (id !== 'orders' || ridersEnabled !== false) &&
+      (id !== 'orders' || (ridersEnabled !== false && showOrdersTab)) &&
       (id !== 'properties' || systemSettings?.propertiesEnabled !== false))
     const nextTab = resolveSearchTab(tab, pendingTabIntent.intent, currentTabMatchCount, pendingTabIntent.query, enabledTabs)
     setPendingTabIntent(null)
@@ -953,7 +956,7 @@ setAppsByGig(map)
     setSearchInputs((current) => ({ ...current, [tab]: '', [nextTab]: term }))
     selectExploreTab(nextTab)
   }, [pendingTabIntent, tab, deferredQuery, queries, currentTabLoading, currentTabMatchCount, selectExploreTab,
-    merchantsEnabled, servicesEnabled, ridersEnabled, systemSettings?.propertiesEnabled])
+    merchantsEnabled, servicesEnabled, ridersEnabled, showOrdersTab, systemSettings?.propertiesEnabled])
 
   const GLOBAL_MEAN_RATING = gigsters.length
     ? gigsters.reduce((s, g) => s + g.ratingAverage, 0) / gigsters.length
@@ -1001,7 +1004,7 @@ setAppsByGig(map)
   ] satisfies { id: ExploreTab; label: string; Icon: typeof Briefcase }[]).filter(({ id }) =>
     (id !== 'merchant' || systemSettings?.merchantsEnabled !== false) &&
     (id !== 'services' || systemSettings?.servicesEnabled !== false) &&
-    (id !== 'orders' || systemSettings?.ridersEnabled !== false) &&
+    (id !== 'orders' || (systemSettings?.ridersEnabled !== false && showOrdersTab)) &&
     (id !== 'properties' || systemSettings?.propertiesEnabled !== false),
   )
 
