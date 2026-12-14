@@ -4,7 +4,7 @@ import { codBadgeText } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
 import type { CodStatusDTO, RiderPaymentMethod } from '@/types'
 
-/** Online payment to the rider, or COD once the client unlocked it and the total fits the cap. */
+/** Online payment to the store, or COD once the client unlocked it and the total fits the cap. */
 export function PaymentMethodPicker({
   cod,
   value,
@@ -36,8 +36,8 @@ export function PaymentMethodPicker({
         >
           <Smartphone className="mt-0.5 size-4 shrink-0 text-[var(--accent-ink)]" aria-hidden="true" />
           <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-bold">GCash to your rider</span>
-            <span className="text-xs text-muted-foreground">Pay after a rider accepts, with a reference and proof.</span>
+            <span className="text-sm font-bold">GCash to the store</span>
+            <span className="text-xs text-muted-foreground">After the store confirms, pay them with a reference and proof.</span>
           </span>
         </button>
 

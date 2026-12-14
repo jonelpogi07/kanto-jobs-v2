@@ -131,7 +131,7 @@ export function GenerateGigModal({
                   <span>{quote ? formatPeso(quote.deliveryFee) : quoteLoading ? '…' : '—'}</span>
                 </p>
                 <p className="flex justify-between font-extrabold">
-                  <span>Total payable to rider</span>
+                  <span>Total payable to store</span>
                   <span>{quote ? formatPeso(total) : '—'}</span>
                 </p>
                 {quote ? (
@@ -168,7 +168,7 @@ export function GenerateGigModal({
             <PaymentMethodPicker cod={cod} value={paymentMethod} onChange={setPaymentMethod} />
 
             <p className="text-xs text-muted-foreground">
-              The store confirms first and costs you nothing until then. After a rider accepts, you pay them directly with GCash.
+              The store confirms first and costs you nothing until then. After that, you pay the store with GCash. The store hands the delivery fee to the rider.
             </p>
           </div>
           <div className="shrink-0 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
