@@ -63,7 +63,13 @@ export async function subscribeToPush(): Promise<'subscribed' | 'denied' | 'unav
     } catch (e) {
       // A subscription made with an older server key blocks a new one: drop it and retry once.
       const old = await reg.pushManager.getSubscription()
-      if (!old) return fail(`Browser push service refused: ${e instanceof Error ? `${e.name}: ${e.message}` : e}`)
+      if (!old) {
+        // AbortError = the phone could not reach Google's push service (Brave, no Play Services, DNS ad-blocker, VPN)
+        const hint = e instanceof Error && e.name === 'AbortError'
+          ? " This phone or browser can't reach Google's push service. Try Chrome, update Google Play Services, or turn off VPN / Private DNS ad-blockers."
+          : ''
+        return fail(`Browser push service refused: ${e instanceof Error ? `${e.name}: ${e.message}` : e}.${hint}`)
+      }
       await old.unsubscribe()
       sub = await reg.pushManager.subscribe(options)
     }
