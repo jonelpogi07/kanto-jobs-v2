@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Countdown } from '@/components/explore/mine/store-orders'
 import { OrderStepTracker } from '@/components/rider-order/order-step-tracker'
-import { PayRiderSheet } from '@/components/rider-order/pay-rider-sheet'
+import { PayStoreSheet } from '@/components/rider-order/pay-store-sheet'
 import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
 import { StarInput } from '@/components/rating'
 import { useGoBack } from '@/hooks/use-go-back'
@@ -24,7 +24,7 @@ import { api } from '@/services/api'
 const STATUS_COPY: Record<string, string> = {
   PENDING_MERCHANT: 'Waiting for the store',
   SEARCHING_RIDER: 'Looking for a rider',
-  PENDING_PAYMENT: 'Pay your rider',
+  PENDING_PAYMENT: 'Pay your order to merchant',
   PREPARING: 'Preparing your order',
   READY_FOR_PICKUP: 'Ready for pickup',
   PICKED_UP: 'On the way',
@@ -36,7 +36,7 @@ const STATUS_COPY: Record<string, string> = {
 
 /** The same states seen by the rider holding the order. */
 const RIDER_STATUS_COPY: Record<string, string> = {
-  PENDING_PAYMENT: 'Waiting for the client to pay',
+  PENDING_PAYMENT: 'Waiting for the client to pay the store',
   PREPARING: 'The store is preparing the order',
   REJECTED_BY_MERCHANT: 'The store declined the order',
 }
@@ -175,7 +175,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
           {order.status === 'SEARCHING_RIDER' ? <p className="mt-1 text-sm text-muted-foreground">Nearby riders see your order now.</p> : null}
           {order.status === 'PENDING_PAYMENT' ? (
             <p className="mt-1 text-sm text-muted-foreground">
-              {order.paymentSubmittedAt ? 'Your proof is with your rider.' : `Pay within ${Math.floor(paymentLeft / 60)} min, or your rider is released.`}
+              {order.paymentSubmittedAt ? 'Your proof is with the store.' : `Pay the store within ${Math.floor(paymentLeft / 60)} min, or your rider is released.`}
             </p>
           ) : null}
           {order.status === 'REJECTED_BY_MERCHANT' && order.declineReason ? <p className="mt-2 text-sm">{order.declineReason}</p> : null}
@@ -189,14 +189,20 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
 
         {awaitingProof ? (
           <p role="status" className="rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
-            Your rider did not receive your payment. Send proof once more.
+            The store did not receive your payment. Send proof once more.
           </p>
         ) : null}
 
         {isClient && order.status === 'PENDING_PAYMENT' && !cod && !order.paymentSubmittedAt ? (
           <Button className="h-11 w-full font-bold" onClick={() => setPaying(true)}>
-            Pay your rider
+            Pay your order to merchant
           </Button>
+        ) : null}
+
+        {isRiderView && !cod && order.status === 'READY_FOR_PICKUP' && !order.riderFeePaidAt ? (
+          <p role="status" className="rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
+            Collect {formatPeso(order.deliveryFee)} from the store before you leave.
+          </p>
         ) : null}
 
         {showMap && order.rider ? (
@@ -225,9 +231,12 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
               <span>Delivery fee{order.distanceEstimated ? ' (estimated)' : ''}</span>
               <span>{formatPeso(order.deliveryFee)}</span>
             </p>
-            <p className="flex justify-between font-bold"><span>{isRiderView ? (cod ? 'Collect from the client' : 'Client pays you') : cod ? 'Pay at the door' : 'Total payable to rider'}</span><span>{formatPeso(order.totalPayable)}</span></p>
+            <p className="flex justify-between font-bold">
+              <span>{cod ? (isRiderView ? 'Collect from the client' : 'Pay at the door') : isRiderView ? 'Collect the delivery fee from the store' : 'Total payable to the store'}</span>
+              <span>{formatPeso(cod || !isRiderView ? order.totalPayable : order.deliveryFee)}</span>
+            </p>
             <p className="flex justify-between text-xs text-muted-foreground">
-              <span>{cod ? 'Cash on delivery' : isRiderView ? 'Paid to you by GCash' : 'GCash to your rider'}</span>
+              <span>{cod ? 'Cash on delivery' : isRiderView ? 'The store keeps the item money' : 'GCash to the store'}</span>
               {order.referenceNumber ? <span>GCash ref no. {order.referenceNumber}</span> : null}
             </p>
           </div>
@@ -272,7 +281,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
         ) : null}
       </main>
 
-      {paying ? <PayRiderSheet order={order} onClose={() => setPaying(false)} onPaid={() => void mutate()} /> : null}
+      {paying ? <PayStoreSheet order={order} onClose={() => setPaying(false)} onPaid={() => void mutate()} /> : null}
 
       <ConfirmDialog
         open={confirmCancel}

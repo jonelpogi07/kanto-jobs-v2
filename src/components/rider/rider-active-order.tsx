@@ -53,7 +53,7 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
           <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Delivery · Order #{order.id}</p>
           <p className="truncate font-semibold">{order.dropoffLabel ?? `${order.barangay}, ${order.city}`}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {order.rider ? `${cod ? 'COD' : 'GCash'} · ${formatPeso(order.totalPayable)}` : order.status}
+            {order.rider ? `${cod ? 'COD' : 'Paid to store'} · ${formatPeso(order.totalPayable)}` : order.status}
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">{status.replaceAll('_', ' ').toLowerCase()}</span>
@@ -70,29 +70,10 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
       {status === 'PENDING_PAYMENT' ? (
         <div className="flex flex-col gap-2 rounded-xl bg-secondary p-3">
           <p className="text-sm font-semibold">
-            {order.paymentSubmittedAt ? 'Client says they paid' : 'Waiting for the client to pay'}
+            {order.paymentSubmittedAt
+              ? 'Client paid the store — waiting for the store to confirm'
+              : 'Waiting for the client to pay the store'}
           </p>
-          {order.referenceNumber ? <p className="text-xs text-muted-foreground">GCash ref {order.referenceNumber}</p> : null}
-          {order.proofUrl ? (
-            <img src={order.proofUrl} alt="Payment proof" className="w-full rounded-lg border border-border object-contain" />
-          ) : null}
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              className="h-10 font-bold"
-              disabled={busy || !order.paymentSubmittedAt}
-              onClick={() => void run(() => api.merchantOrders.confirmPayment(job.id), 'Payment confirmed')}
-            >
-              Confirm payment
-            </Button>
-            <Button
-              variant="outline"
-              className="h-10"
-              disabled={busy || !order.paymentSubmittedAt}
-              onClick={() => void run(() => api.merchantOrders.notReceived(job.id), 'Marked as not received')}
-            >
-              Not received
-            </Button>
-          </div>
           {!order.paymentSubmittedAt ? (
             <Button variant="ghost" className="h-9 text-destructive" disabled={busy} onClick={() => setConfirmDrop(true)}>
               Drop order
@@ -102,9 +83,32 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
       ) : null}
 
       {status === 'READY_FOR_PICKUP' ? (
-        <Button className="h-10 w-full font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.pickedUp(job.id), 'Marked as picked up')}>
-          Picked up
-        </Button>
+        <div className="flex flex-col gap-2">
+          {cod ? null : (
+            <p className="rounded-xl bg-secondary px-3 py-2 text-sm font-semibold">
+              {order.riderFeePaidAt
+                ? `Delivery fee received · ${formatPeso(order.deliveryFee)}`
+                : `Collect ${formatPeso(order.deliveryFee)} from the store`}
+            </p>
+          )}
+          <Button
+            className="h-10 w-full font-bold"
+            disabled={busy || (!cod && !order.riderFeePaidAt && !order.riderFeeReportedAt)}
+            onClick={() => void run(() => api.merchantOrders.pickedUp(job.id), 'Marked as picked up')}
+          >
+            Picked up
+          </Button>
+          {!cod && !order.riderFeePaidAt && !order.riderFeeReportedAt ? (
+            <Button
+              variant="outline"
+              className="h-10"
+              disabled={busy}
+              onClick={() => void run(() => api.merchantOrders.riderFeeReport(job.id), 'Reported to admin')}
+            >
+              Store did not pay
+            </Button>
+          ) : null}
+        </div>
       ) : null}
 
       {status === 'PICKED_UP' ? (

@@ -290,12 +290,16 @@ export interface KantoApi {
     accept(id: number): Promise<MerchantOrderDTO>
     /** Rider: give the order back. */
     drop(id: number): Promise<MerchantOrderDTO>
-    /** Client: attach the GCash payment proof. */
+    /** Client: attach the GCash payment proof sent to the store. */
     payment(id: number, req: SubmitPaymentRequest): Promise<MerchantOrderDTO>
-    /** Rider: payment received. */
+    /** Merchant: payment received. */
     confirmPayment(id: number): Promise<MerchantOrderDTO>
-    /** Rider: client says the payment was not received. */
+    /** Merchant: the client's payment did not arrive. */
     notReceived(id: number): Promise<MerchantOrderDTO>
+    /** Merchant: the delivery fee was handed to the rider in cash. */
+    riderFeePaid(id: number): Promise<MerchantOrderDTO>
+    /** Rider: the store did not hand the delivery fee over. */
+    riderFeeReport(id: number): Promise<MerchantOrderDTO>
     /** Merchant: food is ready. */
     ready(id: number): Promise<MerchantOrderDTO>
     /** Rider. */
@@ -459,5 +463,9 @@ export interface KantoApi {
     moderatePartnerRider(id: number, req: RiderModerationRequest): Promise<PartnerRiderDTO>
     /** GET /admin/rider-orders/flagged */
     flaggedRiderOrders(): Promise<FlaggedRiderOrdersDTO>
+    /** GET /admin/rider-orders/unpaid-fees */
+    unpaidRiderFees(): Promise<MerchantOrderDTO[]>
+    /** POST /admin/rider-orders/{id}/rider-fee-paid */
+    markRiderFeePaid(id: number): Promise<MerchantOrderDTO>
   }
 }

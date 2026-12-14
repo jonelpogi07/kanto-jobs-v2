@@ -81,6 +81,7 @@ export function MerchantDetailPage() {
             <RatingInline average={merchant.ratingAverage} count={merchant.ratingCount} />
             <span>{merchant.barangay}, {merchant.city}</span>
             <span>{merchant.prepTimeMin}–{merchant.prepTimeMax} min prep</span>
+            <span>{merchant.openTime}–{merchant.closeTime}</span>
           </div>
           <div className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2 text-sm">
             <span>Runner fee</span>
@@ -90,8 +91,10 @@ export function MerchantDetailPage() {
             <p className="rounded-xl bg-warning-soft p-3 text-center text-sm font-semibold text-warning-ink">
               Store location not set — ordering is unavailable until the owner adds a store pin.
             </p>
-          ) : !merchant.isOpen ? (
-            <p className="rounded-xl bg-muted p-3 text-center text-sm font-semibold text-muted-foreground">This store is currently closed.</p>
+          ) : !merchant.acceptingOrders ? (
+            <p className="rounded-xl bg-muted p-3 text-center text-sm font-semibold text-muted-foreground">
+              This store is closed. It opens at {merchant.openTime}.
+            </p>
           ) : (
             <>
               <h2 className="text-lg font-extrabold">Menu & products</h2>
@@ -114,7 +117,7 @@ export function MerchantDetailPage() {
           <ReportListingButton kind="MERCHANT" targetId={merchant.id} title={merchant.name} />
         </div>
       </main>
-      {merchant.isOpen && merchant.lat != null && selectedCount > 0 ? (
+      {merchant.acceptingOrders && merchant.lat != null && selectedCount > 0 ? (
         // Anchored like the bottom nav (fixed on phones, absolute in the desktop frame), flush on top of its h-16 + border.
         <div className="fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-30 mx-auto w-full max-w-md border-t border-border bg-background px-4 pt-3 pb-3 sm:absolute animate-in slide-in-from-bottom fade-in duration-300 ease-out motion-reduce:animate-none">
           <Button className="h-12 w-full text-base font-bold" onClick={() => setConfirming(true)}>

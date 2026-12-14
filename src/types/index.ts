@@ -235,6 +235,16 @@ export interface MerchantDTO {
   ratingCount: number
   prepTimeMin: number
   prepTimeMax: number
+  /** "HH:mm", Manila time. */
+  openTime: string
+  /** "HH:mm", Manila time. */
+  closeTime: string
+  /** The open switch is on and the current Manila time is inside the open window. */
+  acceptingOrders: boolean
+  /** Owner only (GET /merchants/me); never sent on the public store page. */
+  gcashAccountName?: string | null
+  gcashNumber?: string | null
+  gcashQrUrl?: string | null
   /** Per-merchant gig post cost override; null falls back to the standard gig post cost. */
   gigPostCost: number | null
   screeningUnlockCost: number | null
@@ -746,11 +756,15 @@ export interface MerchantProfileRequest {
   isOpen?: boolean
   prepTimeMin?: number
   prepTimeMax?: number
+  /** "HH:mm". Defaults to 08:00 on create. */
+  openTime?: string
+  /** "HH:mm". Defaults to 21:00 on create. */
+  closeTime?: string
   /** Store pin; required before customers can order. */
   lat?: number | null
   lng?: number | null
   gcashAccountName?: string | null
-  gcashMobileNumber?: string | null
+  gcashNumber?: string | null
   gcashQrUrl?: string | null
 }
 
@@ -1354,16 +1368,13 @@ export interface RiderLocationDTO {
   updatedAt: string
 }
 
-/** Narrow rider view for order screens. GCash only goes to the client while paying. */
+/** Narrow rider view for order screens. The client pays the store, so no payment details here. */
 export interface RiderView {
   id: number
   name: string
   avatarUrl: string | null
   vehicleType: RiderVehicleType
   plateNumber: string | null
-  gcashAccountName: string | null
-  gcashNumber: string | null
-  gcashQrUrl: string | null
 }
 
 /** Fields shared by rider orders. */
@@ -1394,6 +1405,10 @@ interface RiderOrderBase {
   deliveredAt: string | null
   flaggedAt: string | null
   flagReason: string | null
+  /** The store handed the delivery fee to the rider in cash. */
+  riderFeePaidAt: string | null
+  /** The rider says the store did not hand the fee over. */
+  riderFeeReportedAt: string | null
   notReceivedCount: number
   /** The client has paid (or it is COD), so they can report a rider who goes quiet. */
   canReportRider: boolean
@@ -1412,6 +1427,10 @@ export interface MerchantOrderDTO extends RiderOrderBase {
   merchantName: string
   merchantPrepTimeMin: number | null
   merchantPrepTimeMax: number | null
+  /** The store's GCash: filled only for the order's client while the order waits for payment. */
+  merchantGcashAccountName: string | null
+  merchantGcashNumber: string | null
+  merchantGcashQrUrl: string | null
   items: OrderItemDTO[]
   itemSubtotal: number
   feePercent: number

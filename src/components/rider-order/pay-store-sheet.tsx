@@ -10,8 +10,8 @@ import { uploadOrderProof } from '@/lib/upload'
 import { api } from '@/services/api'
 import type { MerchantOrderDTO } from '@/types'
 
-/** Pay the rider directly: GCash details, reference and proof, before the payment window closes. */
-export function PayRiderSheet({
+/** Pay the store directly: its GCash details, reference and proof, before the payment window closes. */
+export function PayStoreSheet({
   order,
   onClose,
   onPaid,
@@ -33,14 +33,13 @@ export function PayRiderSheet({
     return () => clearInterval(timer)
   }, [])
 
-  const rider = order.rider
   const left = secondsLeft(order.paymentDeadline, now)
   const alreadySubmitted = Boolean(order.paymentSubmittedAt)
 
   async function copyNumber() {
-    if (!rider?.gcashNumber) return
+    if (!order.merchantGcashNumber) return
     try {
-      await navigator.clipboard.writeText(rider.gcashNumber)
+      await navigator.clipboard.writeText(order.merchantGcashNumber)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
@@ -76,7 +75,7 @@ export function PayRiderSheet({
     setSubmitting(true)
     try {
       await api.merchantOrders.payment(order.id, { referenceNumber: ref, proofUrl })
-      toast.success(alreadySubmitted ? 'New proof sent' : 'Payment sent to your rider')
+      toast.success(alreadySubmitted ? 'New proof sent' : 'Payment sent to the store')
       onPaid?.()
       onClose()
     } catch (cause) {
@@ -86,15 +85,17 @@ export function PayRiderSheet({
     }
   }
 
+  const hasStorePayment = Boolean(order.merchantGcashNumber || order.merchantGcashQrUrl)
+
   return (
-    <BottomSheetModal isOpen onClose={onClose} title={alreadySubmitted ? 'Send new proof' : 'Pay your rider'}>
+    <BottomSheetModal isOpen onClose={onClose} title={alreadySubmitted ? 'Send new proof' : 'Pay your order'}>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
         <section className="rounded-2xl bg-secondary p-3" aria-label="Payment breakdown">
           <div className="space-y-1 text-sm">
             <p className="flex justify-between"><span>Item subtotal</span><span>{formatPeso(order.itemSubtotal)}</span></p>
             <p className="flex justify-between"><span>Delivery fee</span><span>{formatPeso(order.deliveryFee)}</span></p>
             <p className="flex justify-between border-t border-border pt-1 font-extrabold">
-              <span>Total payable to rider</span>
+              <span>Total payable to the store</span>
               <span>{formatPeso(order.totalPayable)}</span>
             </p>
           </div>
@@ -106,15 +107,15 @@ export function PayRiderSheet({
           </p>
         ) : null}
 
-        {rider ? (
-          <section className="flex flex-col gap-2 rounded-2xl border border-border p-3" aria-label="Rider GCash">
-            <p className="text-sm font-bold">{rider.gcashAccountName ?? rider.name}</p>
-            {rider.gcashQrUrl ? (
-              <img src={rider.gcashQrUrl} alt="Rider GCash QR code" className="mx-auto size-48 rounded-xl object-contain" />
+        {hasStorePayment ? (
+          <section className="flex flex-col gap-2 rounded-2xl border border-border p-3" aria-label="Store GCash">
+            <p className="text-sm font-bold">{order.merchantGcashAccountName ?? order.merchantName}</p>
+            {order.merchantGcashQrUrl ? (
+              <img src={order.merchantGcashQrUrl} alt="Store GCash QR code" className="mx-auto size-48 rounded-xl object-contain" />
             ) : null}
-            {rider.gcashNumber ? (
+            {order.merchantGcashNumber ? (
               <div className="flex items-center justify-center gap-2">
-                <span className="text-sm tabular-nums">{rider.gcashNumber}</span>
+                <span className="text-sm tabular-nums">{order.merchantGcashNumber}</span>
                 <button
                   type="button"
                   onClick={() => void copyNumber()}
@@ -126,12 +127,16 @@ export function PayRiderSheet({
               </div>
             ) : null}
           </section>
-        ) : null}
+        ) : (
+          <p role="status" className="rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-sm font-medium text-warning-ink">
+            This store has not added its GCash yet. Message the store to ask how to pay.
+          </p>
+        )}
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rider-order-ref">GCash reference number</Label>
+          <Label htmlFor="store-order-ref">GCash reference number</Label>
           <Input
-            id="rider-order-ref"
+            id="store-order-ref"
             value={reference}
             onChange={(event) => setReference(event.target.value)}
             placeholder="From your GCash receipt"
@@ -157,7 +162,7 @@ export function PayRiderSheet({
       <div className="shrink-0 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Button className="h-12 w-full font-bold" disabled={submitting || uploading} onClick={() => void submit()}>
           {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-          {alreadySubmitted ? 'Send new proof' : "I've paid"}
+          {alreadySubmitted ? 'Send new proof' : "I've paid the store"}
         </Button>
       </div>
     </BottomSheetModal>

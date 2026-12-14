@@ -11,7 +11,7 @@ export interface OrderStep<S extends string = string> {
 export const DELIVERY_STEPS: OrderStep<MerchantOrderStatus>[] = [
   { status: 'PENDING_MERCHANT', label: 'Waiting for store' },
   { status: 'SEARCHING_RIDER', label: 'Finding a rider' },
-  { status: 'PENDING_PAYMENT', label: 'Pay your rider' },
+  { status: 'PENDING_PAYMENT', label: 'Pay your order to merchant' },
   { status: 'PREPARING', label: 'Preparing' },
   { status: 'READY_FOR_PICKUP', label: 'Ready for pickup' },
   { status: 'PICKED_UP', label: 'On the way' },
@@ -65,6 +65,11 @@ export function locationFreshness(updatedAt: string, now: Date): 'live' | 'stale
 /** Orders that ended without delivery: cancelled, expired, or declined by the store. */
 /** Statuses where a rider may be attached and the order is still moving. */
 export const IN_FLIGHT_ORDER_STATUSES = ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP']
+
+/** The store's delivery fee handover applies to online orders only; COD settles at the door. */
+export function riderFeeOwed(order: { paymentMethod: string; riderFeePaidAt: string | null }): boolean {
+  return order.paymentMethod !== 'COD' && !order.riderFeePaidAt
+}
 
 /** Short ETA line for the client or store; null when there is no estimate. Before pickup the estimate covers the whole trip. */
 export function etaLabel(viewer: 'client' | 'store', status: string, minutes: number | null | undefined): string | null {

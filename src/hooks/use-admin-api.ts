@@ -163,3 +163,12 @@ export function useFlaggedRiderOrders() {
     revalidateOnFocus: true,
   })
 }
+
+/** Online orders where the store has not handed the rider the delivery fee. */
+export function useUnpaidRiderFees() {
+  const enabled = useAdminEnabled()
+  return useSWR(enabled ? '/admin/rider-orders/unpaid-fees' : null, () => api.admin.unpaidRiderFees(), {
+    refreshInterval: adminRefreshInterval,
+    revalidateOnFocus: true,
+  })
+}

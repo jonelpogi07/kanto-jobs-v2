@@ -5,7 +5,7 @@ import { formatPeso } from '@/lib/rider-order'
 const STATUS_LABELS: Record<string, string> = {
   PENDING_MERCHANT: 'Waiting for store',
   SEARCHING_RIDER: 'Finding a rider',
-  PENDING_PAYMENT: 'Pay your rider',
+  PENDING_PAYMENT: 'Pay your order to merchant',
   PREPARING: 'Preparing',
   READY_FOR_PICKUP: 'Ready for pickup',
   PICKED_UP: 'On the way',

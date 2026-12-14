@@ -108,18 +108,64 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
       ) : null}
 
       {order.status === 'SEARCHING_RIDER' ? <p className="text-sm text-muted-foreground">Finding a rider. Do not prepare yet.</p> : null}
-      {order.status === 'PENDING_PAYMENT' ? <p className="text-sm text-muted-foreground">A rider is waiting for the client's GCash payment.</p> : null}
+      {order.status === 'PENDING_PAYMENT' ? (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">
+            {order.paymentSubmittedAt ? 'Client says they paid you' : "Waiting for the client's payment"}
+          </p>
+          {order.referenceNumber ? <p className="text-xs text-muted-foreground">GCash ref {order.referenceNumber}</p> : null}
+          {order.proofUrl ? (
+            <img src={order.proofUrl} alt="Payment proof" className="w-full rounded-lg border border-border object-contain" />
+          ) : null}
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              className="h-10 font-bold"
+              disabled={busy || !order.paymentSubmittedAt}
+              onClick={() => void run(() => api.merchantOrders.confirmPayment(order.id), 'Payment confirmed')}
+            >
+              Payment received
+            </Button>
+            <Button
+              variant="outline"
+              className="h-10"
+              disabled={busy || !order.paymentSubmittedAt}
+              onClick={() => void run(() => api.merchantOrders.notReceived(order.id), 'Marked as not received')}
+            >
+              Not received
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {order.status === 'PREPARING' ? (
         <div className="space-y-1">
-          <p className="text-sm font-semibold">{cod ? 'Rider accepted — start preparing' : 'Rider confirmed payment — start preparing'}</p>
+          <p className="text-sm font-semibold">{cod ? 'Rider accepted — start preparing' : 'Payment received — start preparing'}</p>
           <Button className="w-full font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.ready(order.id), 'Marked ready for pickup')}>
             Ready for pickup
           </Button>
         </div>
       ) : null}
 
-      {order.status === 'READY_FOR_PICKUP' ? <p className="text-sm text-muted-foreground">Waiting for the rider to pick up.</p> : null}
+      {order.status === 'READY_FOR_PICKUP' ? (
+        <div className="space-y-2">
+          {!cod && !order.riderFeePaidAt ? (
+            <>
+              <p className="rounded-xl bg-secondary px-3 py-2 text-sm font-semibold">
+                Hand {formatPeso(order.deliveryFee)} to the rider
+              </p>
+              <Button
+                className="h-10 w-full font-bold"
+                disabled={busy}
+                onClick={() => void run(() => api.merchantOrders.riderFeePaid(order.id), 'Delivery fee handed over')}
+              >
+                Handed to the rider
+              </Button>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">Waiting for the rider to pick up.</p>
+          )}
+        </div>
+      ) : null}
       {order.status === 'PICKED_UP' ? <p className="text-sm text-muted-foreground">On the way to the client.</p> : null}
 
       {showMap && order.rider ? (

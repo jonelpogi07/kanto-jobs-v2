@@ -40,11 +40,11 @@ export function MerchantCard({ merchant }: { merchant: MerchantDTO }) {
         </div>
         <DistanceLine target={merchant.lat != null && merchant.lng != null ? { lat: merchant.lat, lng: merchant.lng } : null} />
         <div className="flex items-center justify-between text-xs">
-          <span className={cn('font-bold', merchant.isOpen ? 'text-success-ink' : 'text-muted-foreground')}>
-            {merchant.isOpen ? 'OPEN' : 'CLOSED'}
+          <span className={cn('font-bold', merchant.acceptingOrders ? 'text-success-ink' : 'text-muted-foreground')}>
+            {merchant.acceptingOrders ? 'OPEN' : 'CLOSED'}
           </span>
           <span className={cn('font-semibold', merchant.lat == null && 'text-warning-ink')}>
-            {merchant.lat == null ? 'Store location not set' : 'Runner fee set by client'}
+            {merchant.lat == null ? 'Store location not set' : `${merchant.openTime}–${merchant.closeTime}`}
           </span>
         </div>
       </div>
@@ -53,10 +53,10 @@ export function MerchantCard({ merchant }: { merchant: MerchantDTO }) {
 
   const className = cn(
     'block overflow-hidden rounded-2xl border border-border bg-card transition-opacity',
-    !merchant.isOpen && 'cursor-not-allowed opacity-55',
+    !merchant.acceptingOrders && 'cursor-not-allowed opacity-55',
   )
 
-  return merchant.isOpen ? (
+  return merchant.acceptingOrders ? (
     <Link to={`/merchants/${merchant.id}`} className={className}>{contents}</Link>
   ) : (
     <article aria-disabled="true" className={className}>{contents}</article>

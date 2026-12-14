@@ -38,6 +38,13 @@ export function MerchantDashboardPage() {
   const [isOpen, setIsOpen] = useState(true)
   const [prepTimeMin, setPrepTimeMin] = useState('15')
   const [prepTimeMax, setPrepTimeMax] = useState('20')
+  const [openTime, setOpenTime] = useState('08:00')
+  const [closeTime, setCloseTime] = useState('21:00')
+  const [gcashAccountName, setGcashAccountName] = useState('')
+  const [gcashNumber, setGcashNumber] = useState('')
+  const [gcashQrUrl, setGcashQrUrl] = useState('')
+  const [gcashQrFile, setGcashQrFile] = useState<File | null>(null)
+  const gcashQrInput = useRef<HTMLInputElement>(null)
   const [bannerFile, setBannerFile] = useState<File | null>(null)
   const [bannerPreview, setBannerPreview] = useState('')
   const bannerInput = useRef<HTMLInputElement>(null)
@@ -59,6 +66,11 @@ export function MerchantDashboardPage() {
     setIsOpen(merchant.isOpen)
     setPrepTimeMin(String(merchant.prepTimeMin))
     setPrepTimeMax(String(merchant.prepTimeMax))
+    setOpenTime(merchant.openTime ?? '08:00')
+    setCloseTime(merchant.closeTime ?? '21:00')
+    setGcashAccountName(merchant.gcashAccountName ?? '')
+    setGcashNumber(merchant.gcashNumber ?? '')
+    setGcashQrUrl(merchant.gcashQrUrl ?? '')
   }, [merchant])
 
   useEffect(() => {
@@ -81,6 +93,7 @@ export function MerchantDashboardPage() {
     setSaving(true)
     try {
       const image = bannerFile ? await uploadMerchantImage(bannerFile) : bannerImage || null
+      const qr = gcashQrFile ? await uploadMerchantImage(gcashQrFile) : gcashQrUrl || null
       const request = {
         name: name.trim(),
         tagline: tagline.trim() || null,
@@ -91,6 +104,11 @@ export function MerchantDashboardPage() {
         isOpen,
         prepTimeMin: Number(prepTimeMin),
         prepTimeMax: Number(prepTimeMax),
+        openTime,
+        closeTime,
+        gcashAccountName: gcashAccountName.trim() || null,
+        gcashNumber: gcashNumber.trim() || null,
+        gcashQrUrl: qr,
         lat: storePin?.lat ?? null,
         lng: storePin?.lng ?? null,
       }
@@ -98,7 +116,10 @@ export function MerchantDashboardPage() {
       else await api.merchants.create(request)
       setBannerImage(image ?? '')
       setBannerFile(null)
+      setGcashQrUrl(qr ?? '')
+      setGcashQrFile(null)
       if (bannerInput.current) bannerInput.current.value = ''
+      if (gcashQrInput.current) gcashQrInput.current.value = ''
       await mutate('/merchants/me')
       toast.success(merchant ? 'Storefront updated' : 'Merchant profile created')
     } catch (saveError) {
@@ -240,6 +261,11 @@ export function MerchantDashboardPage() {
             Add your store pin so customers can order
           </p>
         ) : null}
+        {merchant && !merchant.gcashNumber ? (
+          <p role="status" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm font-semibold text-warning-ink">
+            Add your GCash details so customers can pay you
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 rounded-full bg-muted p-1" role="tablist" aria-label="Merchant dashboard">
           <button type="button" role="tab" aria-selected={tab === 'storefront'} onClick={() => setTab('storefront')} className={`rounded-full py-2 text-xs font-bold ${tab === 'storefront' ? 'bg-background shadow' : 'text-muted-foreground'}`}>Storefront</button>
           <button type="button" role="tab" aria-selected={tab === 'products'} disabled={!merchant} onClick={() => setTab('products')} className={`rounded-full py-2 text-xs font-bold ${tab === 'products' ? 'bg-background shadow' : 'text-muted-foreground'}`}>Products</button>
@@ -344,6 +370,41 @@ export function MerchantDashboardPage() {
                 required
               />
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="merchant-open-time">Opens at</Label>
+                <Input id="merchant-open-time" type="time" value={openTime} onChange={(event) => setOpenTime(event.target.value)} required />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="merchant-close-time">Closes at</Label>
+                <Input id="merchant-close-time" type="time" value={closeTime} onChange={(event) => setCloseTime(event.target.value)} required />
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Customers can order between these times. The switch below pauses the store at any time.
+            </p>
+
+            <div className="flex flex-col gap-2 rounded-xl border border-border p-3">
+              <h3 className="text-sm font-bold">GCash for payments</h3>
+              <p className="text-xs text-muted-foreground">
+                Customers see this only on their order's payment screen, never on your public page.
+              </p>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="merchant-gcash-name">GCash account name</Label>
+                <Input id="merchant-gcash-name" value={gcashAccountName} onChange={(event) => setGcashAccountName(event.target.value)} maxLength={100} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="merchant-gcash-number">GCash number</Label>
+                <Input id="merchant-gcash-number" value={gcashNumber} onChange={(event) => setGcashNumber(event.target.value)} maxLength={20} inputMode="tel" placeholder="09XX XXX XXXX" />
+              </div>
+              <Label>GCash QR code</Label>
+              {gcashQrUrl ? <img src={gcashQrUrl} alt="GCash QR preview" className="size-40 rounded-xl border border-border object-contain" /> : null}
+              <input ref={gcashQrInput} type="file" accept="image/*" className="hidden" onChange={(event) => setGcashQrFile(event.target.files?.[0] ?? null)} />
+              <Button type="button" variant="outline" onClick={() => gcashQrInput.current?.click()}>
+                <Camera aria-hidden="true" />{gcashQrUrl ? 'Change QR code' : 'Upload QR code'}
+              </Button>
+            </div>
+
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
                 <span className="text-sm font-semibold">Store is open</span>

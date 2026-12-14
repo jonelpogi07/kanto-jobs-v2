@@ -336,6 +336,8 @@ const springBootApi: KantoApi = {
     payment: (id, req) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/payment`, req)),
     confirmPayment: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/confirm-payment`)),
     notReceived: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/not-received`)),
+    riderFeePaid: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/rider-fee-paid`)),
+    riderFeeReport: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/rider-fee-report`)),
     delivered: (id) => data(http.post<MerchantOrderDTO>(`/merchant-orders/${id}/delivered`)),
     rate: (id, req) => data(http.post<ReviewDTO>(`/merchant-orders/${id}/rating`, req)),
     report: (id, req) => data(http.post<ReportDTO>(`/merchant-orders/${id}/report`, req)),
@@ -465,6 +467,8 @@ const springBootApi: KantoApi = {
     moderatePartnerRider: (id, req) =>
       data(http.post<PartnerRiderDTO>(`/admin/partner-riders/${id}/moderate`, req)),
     flaggedRiderOrders: () => data(http.get<FlaggedRiderOrdersDTO>('/admin/rider-orders/flagged')),
+    unpaidRiderFees: () => data(http.get<MerchantOrderDTO[]>('/admin/rider-orders/unpaid-fees')),
+    markRiderFeePaid: (id) => data(http.post<MerchantOrderDTO>(`/admin/rider-orders/${id}/rider-fee-paid`)),
   },
 }
 
