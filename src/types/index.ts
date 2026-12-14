@@ -1397,6 +1397,8 @@ interface RiderOrderBase {
   notReceivedCount: number
   /** The client has paid (or it is COD), so they can report a rider who goes quiet. */
   canReportRider: boolean
+  /** The viewing client already rated this order's rider. */
+  riderRated?: boolean | null
   /** Chat between the client and the rider; null until a rider is attached. */
   chatThreadId: number | null
   /** Only for the order's client and the merchant owner while a rider is attached and the order is active. */

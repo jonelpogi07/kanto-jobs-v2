@@ -262,7 +262,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
                 Report rider
               </Button>
             ) : null}
-            {order.status === 'DELIVERED' && !rated ? (
+            {order.status === 'DELIVERED' && !rated && !order.riderRated ? (
               <Button variant="outline" className="h-11 font-semibold" onClick={() => setRatingOpen(true)}>
                 <Star aria-hidden="true" />
                 Rate your rider
