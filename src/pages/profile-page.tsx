@@ -37,6 +37,8 @@ import { UserAvatar } from '@/components/user-avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useMyMerchant, useMyPartnerRider, useMyServiceProvider, useUserReviews } from '@/hooks/use-api'
 import { LocationPinPicker } from '@/components/location/location-pin-picker'
+import { RouteMap } from '@/components/location/route-map'
+import { PinPlaceCard } from '@/components/location/pin-place'
 import type { Pin } from '@/types'
 import { MyGigsterServices } from '@/components/gigster/my-gigster-services'
 import { ME_KEY, useAuth } from '@/lib/auth'
@@ -761,6 +763,9 @@ function HomeLocationSection() {
     user?.homeLat != null && user?.homeLng != null ? { lat: user.homeLat, lng: user.homeLng } : null,
   )
   const [saving, setSaving] = useState(false)
+  // Locked until "Edit": scrolling the Profile page kept dragging the pin map.
+  const [editing, setEditing] = useState(false)
+  const storedPin: Pin | null = user?.homeLat != null && user?.homeLng != null ? { lat: user.homeLat, lng: user.homeLng } : null
   // The pin matches what is stored: show it as saved so the tap visibly did something.
   const saved = !!pin && user?.homeLat != null && user?.homeLng != null && Math.abs(user.homeLat - pin.lat) < 1e-6 && Math.abs(user.homeLng - pin.lng) < 1e-6
 
@@ -771,6 +776,7 @@ function HomeLocationSection() {
       await api.users.updateMyLocation({ lat: pin.lat, lng: pin.lng })
       await mutate([ME_KEY, tokenStorage.get()])
       toast.success('Home location saved')
+      setEditing(false)
     } catch (error) {
       toast.error('Could not save your home location', {
         description: error instanceof Error ? error.message : 'Please try again.',
@@ -786,10 +792,34 @@ function HomeLocationSection() {
       <p className="text-xs text-muted-foreground">
         Your home location for deliveries. It fills the venue by default. Only you can see it.
       </p>
-      <LocationPinPicker value={pin} onChange={setPin} height={180} />
-      <Button type="button" variant="outline" disabled={!pin || saving || saved} onClick={() => void save()}>
-        {saving ? 'Saving…' : saved ? 'Home location saved ✓' : 'Save home location'}
-      </Button>
+      {editing ? (
+        <>
+          <LocationPinPicker value={pin} onChange={setPin} height={180} />
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="outline" disabled={saving} onClick={() => { setPin(storedPin); setEditing(false) }}>
+              Cancel
+            </Button>
+            <Button type="button" disabled={!pin || saving || saved} onClick={() => void save()}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          {storedPin ? (
+            <>
+              <RouteMap pickup={storedPin} height={160} />
+              <PinPlaceCard value={storedPin} />
+            </>
+          ) : (
+            <p className="rounded-xl bg-secondary px-3 py-2 text-xs text-muted-foreground">No home location set yet.</p>
+          )}
+          <Button type="button" variant="outline" onClick={() => setEditing(true)}>
+            <Pencil aria-hidden="true" />
+            {storedPin ? 'Edit home location' : 'Set home location'}
+          </Button>
+        </>
+      )}
     </section>
   )
 }
