@@ -2,41 +2,51 @@ import { Check } from 'lucide-react'
 import { stepIndex, type OrderStep } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
 
-/** One shared tracker for Delivery orders: dots and labels, exits show no step. */
+/**
+ * One shared tracker for Delivery orders. Seven labeled columns do not fit a phone screen,
+ * so the current step gets the words and the whole path becomes a bar.
+ */
 export function OrderStepTracker({ steps, status }: { steps: readonly OrderStep[]; status: string }) {
   const current = stepIndex(steps, status)
+  if (current < 0) return null
+
+  const total = steps.length
+  const finished = current === total - 1
+  const activeStep = steps[current]
+  const nextStep = steps[current + 1]
 
   return (
-    <ol className="flex items-start justify-between gap-1" aria-label="Order progress">
-      {steps.map((step, index) => {
-        // The last step is a destination: once reached the order is finished, so it gets a check like the rest.
-        const finished = current === steps.length - 1
-        const done = current >= 0 && (index < current || (finished && index === current))
-        const active = index === current
-        return (
-          <li key={step.status} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'flex size-6 items-center justify-center rounded-full border-2 text-[10px] font-bold',
-                done && 'border-primary bg-primary text-primary-foreground',
-                active && !done && 'border-primary bg-card text-primary',
-                !done && !active && 'border-border bg-card text-muted-foreground',
-              )}
-            >
-              {done ? <Check className="size-3.5" /> : index + 1}
-            </span>
-            <span
-              className={cn(
-                'text-[10px] leading-tight',
-                active ? 'font-bold text-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {step.label}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
+    <div
+      className="space-y-2"
+      role="progressbar"
+      aria-label="Order progress"
+      aria-valuemin={1}
+      aria-valuemax={total}
+      aria-valuenow={current + 1}
+      aria-valuetext={`Step ${current + 1} of ${total}: ${activeStep.label}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="flex items-center gap-1.5 text-sm font-bold leading-snug">
+          {finished ? <Check className="size-4 shrink-0 text-primary" aria-hidden="true" /> : null}
+          {activeStep.label}
+        </p>
+        <p className="shrink-0 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Step {current + 1} of {total}
+        </p>
+      </div>
+
+      <ol className="flex items-center gap-1">
+        {steps.map((step, index) => (
+          <li
+            key={step.status}
+            className={cn('h-1.5 flex-1 rounded-full', index <= current ? 'bg-primary' : 'bg-border')}
+          />
+        ))}
+      </ol>
+
+      <p className="text-xs text-muted-foreground">
+        {nextStep ? `Next: ${nextStep.label}` : 'The order is complete.'}
+      </p>
+    </div>
   )
 }
