@@ -229,7 +229,7 @@ function ProfileContent() {
               <span className="block truncate text-xs text-muted-foreground">Apartments, hotels and resorts guests can book.</span>
             </span>
           </Link>
-          <Link to="/explore?tab=orders" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
+          <Link to="/rider-dashboard" className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-secondary">
             <Truck className="size-5 text-[var(--accent-ink)]" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">

@@ -918,9 +918,12 @@ setAppsByGig(map)
   const merchantsEnabled = systemSettings?.merchantsEnabled
   const servicesEnabled = systemSettings?.servicesEnabled
   const ridersEnabled = systemSettings?.ridersEnabled
-  // Orders is the rider's workspace: only riders (any status) see the tab. Profile's "Become a Partner Rider" still deep-links here.
-  const { data: myRider } = useMyPartnerRider()
-  const showOrdersTab = Boolean(myRider) || tab === 'orders'
+  // Orders is the approved rider's workspace; applying and approval status live on Profile → Rider Dashboard.
+  const { data: myRider, isLoading: myRiderLoading } = useMyPartnerRider()
+  const showOrdersTab = myRider?.status === 'APPROVED'
+  useEffect(() => {
+    if (tab === 'orders' && !myRiderLoading && !showOrdersTab) selectExploreTab('gigs')
+  }, [tab, myRiderLoading, showOrdersTab, selectExploreTab])
   const hasMatches = (mode: string, count: number) => (mode === 'exact' || mode === 'closest' ? count : 0)
   // Orders results live inside OrdersTab, so a search there that names another tab moves on.
   const currentTabMatchCount =

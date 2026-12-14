@@ -6,7 +6,6 @@ import { buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { loginHref } from '@/components/require-auth'
-import { RiderApplyForm } from '@/components/rider/rider-apply-form'
 import { RiderActiveOrder } from '@/components/rider/rider-active-order'
 import { RiderJobCard } from '@/components/rider/rider-job-card'
 import { RiderHistoryList, RiderSummaryCard, type HistoryFilters } from '@/components/rider/rider-history'
@@ -16,16 +15,10 @@ import { useAuth } from '@/lib/auth'
 import { api } from '@/services/api'
 import { sortOpenOrders, type OrderSort } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
-import type { PartnerRiderStatus, RiderJobDTO, RiderPaymentMethod } from '@/types'
+import type { RiderJobDTO, RiderPaymentMethod } from '@/types'
 
 type OrdersPill = 'available' | 'mine'
 
-const STATUS_COPY: Record<PartnerRiderStatus, string> = {
-  PENDING_ADMIN: 'Waiting for admin approval. Almost there.',
-  APPROVED: 'Approved Partner Rider.',
-  REJECTED: 'Your application was rejected.',
-  SUSPENDED: 'Your rider account is suspended.',
-}
 
 const SORT_OPTIONS: readonly { value: OrderSort; label: string }[] = [
   { value: 'server', label: 'Default' },
@@ -134,29 +127,13 @@ export function OrdersTab({ query = '', payment, history }: { query?: string; pa
     return <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin" aria-hidden="true" /></div>
   }
 
-  if (!rider) {
+  if (!rider || rider.status !== 'APPROVED') {
     return (
-      <section className="flex flex-col gap-4 px-4 py-4">
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-5 text-center">
-          <Truck className="size-9 text-[var(--accent-ink)]" aria-hidden="true" />
-          <p className="font-bold">Earn by delivering store orders</p>
-          <p className="text-sm text-muted-foreground">Apply with your ID, vehicle and GCash. Admin approves you, then open orders appear here.</p>
-        </div>
-        <RiderApplyForm onSaved={async () => { await mutate() }} />
-      </section>
-    )
-  }
-
-  if (rider.status !== 'APPROVED') {
-    return (
-      <section className="flex flex-col gap-4 px-4 py-4">
-        <div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4">
-          <p className="text-sm font-bold">{STATUS_COPY[rider.status]}</p>
-          {rider.adminNote ? <p className="text-sm text-muted-foreground">{rider.adminNote}</p> : null}
-        </div>
-        {rider.status === 'REJECTED' ? (
-          <RiderApplyForm rider={rider} onSaved={async () => { await mutate() }} />
-        ) : null}
+      <section className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+        <p className="text-sm font-semibold">Only approved Partner Riders can take orders.</p>
+        <Link to="/rider-dashboard" className={cn(buttonVariants(), 'h-11 w-full max-w-xs font-bold')}>
+          Open Rider Dashboard
+        </Link>
       </section>
     )
   }
