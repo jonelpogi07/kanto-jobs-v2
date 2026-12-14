@@ -2,15 +2,17 @@ import { cn } from '@/lib/utils'
 import { PILL_LABELS, PILL_ORDER, type ExplorePill, type PillTab } from '@/lib/explore-pills'
 
 /** All / mine / incoming switch. */
-export function ExplorePillToggle({ tab, value, onChange, badge }: {
+export function ExplorePillToggle({ tab, value, onChange, badge, hideIncoming = false }: {
   tab: PillTab
+  /** Partner-only pill (Store orders, Requests, Guests) for someone who isn't that partner. */
+  hideIncoming?: boolean
   value: ExplorePill
   onChange: (pill: ExplorePill) => void
   badge?: Partial<Record<ExplorePill, number>>
 }) {
   return (
-    <div role="tablist" aria-label="Show" className="grid grid-cols-3 gap-0.5 rounded-full border border-border bg-secondary p-0.5">
-      {PILL_ORDER.map((p) => {
+    <div role="tablist" aria-label="Show" className={cn('grid gap-0.5 rounded-full border border-border bg-secondary p-0.5', hideIncoming ? 'grid-cols-2' : 'grid-cols-3')}>
+      {PILL_ORDER.filter((p) => !(hideIncoming && p === 'incoming')).map((p) => {
         const count = badge?.[p] ?? 0
         return (
           <button

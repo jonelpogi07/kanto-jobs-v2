@@ -49,7 +49,7 @@ import { ExplorePillToggle } from '@/components/explore/explore-pill-toggle'
 import { ExploreMineView } from '@/components/explore/mine/explore-mine-view'
 import { canCollapseHeader } from '@/lib/header-collapse'
 import { countOffersAwaitingMe, hasPills, parsePill, PILL_ORDER, type ExplorePill } from '@/lib/explore-pills'
-import { useMyApplications, useMyPartnerRider, useMyStays } from '@/hooks/use-api'
+import { useMyApplications, useMyMerchant, useMyPartnerRider, useMyProperties, useMyServiceProvider, useMyStays } from '@/hooks/use-api'
 import { stayAwaitingMe } from '@/lib/stay-negotiation'
 import {
   DEFAULT_PROPERTY_FILTERS,
@@ -408,6 +408,18 @@ export function ExplorePage() {
   }
   const pillEnterFrom = pillEnterFromRef.current
   const pillTab = hasPills(tab) && user?.role !== 'ADMIN' ? tab : null
+  // Store orders / Requests / Guests are for partners only, like the Profile dashboards.
+  const { data: myMerchant, isLoading: myMerchantLoading } = useMyMerchant()
+  const { data: myProvider, isLoading: myProviderLoading } = useMyServiceProvider()
+  const { data: myProperties, isLoading: myPropertiesLoading } = useMyProperties()
+  const hideIncoming = pillTab === 'merchant' ? !myMerchant
+    : pillTab === 'services' ? !myProvider
+    : pillTab === 'properties' ? !myProperties?.length
+    : false
+  const partnerLoading = myMerchantLoading || myProviderLoading || myPropertiesLoading
+  useEffect(() => {
+    if (pill === 'incoming' && hideIncoming && !partnerLoading) setPill('all')
+  }, [pill, hideIncoming, partnerLoading, setPill])
   const { data: myApplications } = useMyApplications()
   const offersAwaitingMe = countOffersAwaitingMe(myApplications?.content ?? [])
   const { data: ownerStays } = useMyStays({ role: 'owner' })
@@ -1554,6 +1566,7 @@ setAppsByGig(map)
             tab={pillTab}
             value={pill}
             onChange={setPill}
+            hideIncoming={hideIncoming}
             badge={pillTab === 'gigs' ? { incoming: offersAwaitingMe } : pillTab === 'properties' ? { incoming: staysAwaitingOwner, mine: staysAwaitingGuest } : undefined}
           />
         </div>
