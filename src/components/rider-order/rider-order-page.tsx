@@ -131,7 +131,8 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
   const header = (
     <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 pt-[env(safe-area-inset-top)] border-b border-border bg-background/95 px-4 backdrop-blur">
       <Button variant="ghost" size="sm" onClick={goBack} aria-label="Back"><ArrowLeft className="size-4" /></Button>
-      <h1 className="truncate text-lg font-extrabold">{isRiderView ? 'Delivery' : title}</h1>
+      <h1 className="min-w-0 truncate text-lg font-extrabold">{isRiderView ? 'Delivery' : title}</h1>
+      {Number.isFinite(orderId) ? <span className="ml-auto shrink-0 text-xs font-bold text-muted-foreground">Order #{orderId}</span> : null}
     </header>
   )
 

@@ -1429,12 +1429,15 @@ export interface RiderJobDTO {
   pickupLat: number
   pickupLng: number
   dropoffLabel: string | null
+  dropoffBarangay: string | null
+  dropoffCity: string | null
   distanceToPickupKm: number
   tripKm: number
   deliveryFee: number
   orderTotal: number
   paymentMethod: RiderPaymentMethod
   searchStartedAt: string
+  items: OrderItemDTO[]
 }
 
 export type RiderHistoryStatus = 'DELIVERED' | 'CANCELLED' | 'EXPIRED' | 'REJECTED_BY_MERCHANT'

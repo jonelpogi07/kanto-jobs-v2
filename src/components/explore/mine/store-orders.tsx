@@ -72,6 +72,7 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
     <li className="space-y-2 rounded-2xl border border-border bg-card p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
+          <p className="text-xs font-bold text-muted-foreground">Order #{order.id}</p>
           <p className="font-semibold">{order.clientName || 'Customer'}</p>
           <p className="truncate text-xs text-muted-foreground">Deliver to {order.dropoffLabel ?? `${order.barangay}, ${order.city}`}</p>
         </div>

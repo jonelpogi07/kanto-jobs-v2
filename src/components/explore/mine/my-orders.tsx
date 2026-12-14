@@ -22,7 +22,7 @@ export function MyOrders() {
       key: `delivery-${order.id}`,
       to: `/orders/${order.id}`,
       title: order.merchantName,
-      kind: 'Delivery',
+      kind: `Order #${order.id}`,
       status: order.status,
       total: order.totalPayable,
       createdAt: order.createdAt,

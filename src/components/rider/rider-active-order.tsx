@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Loader2, MessageCircle } from 'lucide-react'
+import { Loader2, MessageCircle, Navigation } from 'lucide-react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -38,12 +38,19 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
 
   const status = order.status
   const cod = order.paymentMethod === 'COD'
+  // Free deep links: open the installed Google Maps / Waze app (or their website), no API key.
+  const toClient = status === 'PICKED_UP'
+  const client = `${order.dropoffLat},${order.dropoffLng}`
+  const store = `${order.merchantLat},${order.merchantLng}`
+  // Google starts from the rider's current location (no origin) and stops at the store first; Waze takes one destination only.
+  const googleUrl = `https://www.google.com/maps/dir/?api=1&destination=${client}${toClient ? '' : `&waypoints=${store}`}&travelmode=driving`
+  const wazeUrl = `https://waze.com/ul?ll=${toClient ? client : store}&navigate=yes`
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3" aria-label="Active order">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Delivery</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Delivery · Order #{order.id}</p>
           <p className="truncate font-semibold">{order.dropoffLabel ?? `${order.barangay}, ${order.city}`}</p>
           <p className="truncate text-xs text-muted-foreground">
             {order.rider ? `${cod ? 'COD' : 'GCash'} · ${formatPeso(order.totalPayable)}` : order.status}
@@ -109,6 +116,21 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
           {cod ? `Delivered · Collect ${formatPeso(order.totalPayable)}` : 'Delivered'}
         </Button>
       ) : null}
+
+      <div className="flex flex-col gap-1">
+        <p className="text-xs font-semibold text-muted-foreground">
+          <Navigation className="mr-1 inline size-3" aria-hidden="true" />
+          {toClient ? 'Navigate to the client' : 'Google Maps: you → store → client · Waze: you → store'}
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <a href={googleUrl} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'outline' }), 'h-10 font-bold')}>
+            Google Maps
+          </a>
+          <a href={wazeUrl} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'outline' }), 'h-10 font-bold')}>
+            Waze
+          </a>
+        </div>
+      </div>
 
       {order.chatThreadId ? (
         <Link to={`/messages/${order.chatThreadId}`} className={cn(buttonVariants({ variant: 'outline' }), 'h-10 font-bold')}>
