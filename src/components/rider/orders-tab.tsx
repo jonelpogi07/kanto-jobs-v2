@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Loader2, SearchX, Truck } from 'lucide-react'
 import { toast } from 'sonner'
@@ -68,6 +68,21 @@ export function OrdersTab({ query = '', payment, history }: { query?: string; pa
   const { data: active, error: activeError, mutate: mutateActive } = useActiveRiderJobs(approved)
   const { lat, lng, error: locationError } = useRiderLocation(approved && (Boolean(rider?.isAvailable) || (active?.length ?? 0) > 0))
   const { data: jobs, mutate: mutateJobs } = useAvailableRiderJobs(approved && Boolean(rider?.isAvailable), lat, lng)
+  // Orders that arrived while this tab was open: badge on the pill and a toast, so a new job never slips by.
+  const seenJobIds = useRef<Set<number> | null>(null)
+  const [newJobs, setNewJobs] = useState(0)
+  useEffect(() => {
+    if (!jobs) return
+    const seen = seenJobIds.current
+    seenJobIds.current = new Set(jobs.map((job) => job.id))
+    if (!seen) return
+    const fresh = jobs.filter((job) => !seen.has(job.id))
+    if (fresh.length === 0) return
+    setNewJobs((count) => count + fresh.length)
+    toast.success(fresh.length === 1 ? 'New order available' : `${fresh.length} new orders available`, {
+      description: fresh[0].pickupLabel ?? undefined,
+    })
+  }, [jobs])
   const [toggling, setToggling] = useState(false)
   // Default: keep the order the server sends.
   const [sort, setSort] = useState<OrderSort>('server')
@@ -76,6 +91,7 @@ export function OrdersTab({ query = '', payment, history }: { query?: string; pa
   const pillParam = searchParams.get('pill')
   const picked: OrdersPill | null = pillParam === 'mine' || pillParam === 'available' ? pillParam : null
   function setPicked(next: OrdersPill) {
+    if (next === 'available') setNewJobs(0)
     setSearchParams((params) => {
       params.set('pill', next)
       return params
@@ -170,6 +186,11 @@ export function OrdersTab({ query = '', payment, history }: { query?: string; pa
           >
             {p.label}
             {p.id === 'mine' && activeJobs.length > 0 ? <span className="ml-1 tabular-nums">({activeJobs.length})</span> : null}
+            {p.id === 'available' && newJobs > 0 ? (
+              <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground tabular-nums">
+                {newJobs}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>

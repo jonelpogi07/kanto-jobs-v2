@@ -614,7 +614,7 @@ export interface ReviewDTO {
   createdAt: string
 }
 
-/** GET /notifications row. `type` is APPLICATION, OFFER, GIG, NEARBY_GIG, NEARBY_DELIVERY, SERVICE, STAY, ORDER, WALLET, REPORT or ACCOUNT. */
+/** GET /notifications row. `type` is APPLICATION, OFFER, GIG, NEARBY_GIG, NEARBY_DELIVERY, SERVICE, STAY, ORDER, WALLET, REPORT, ACCOUNT or RIDER_JOB. */
 export interface NotificationDTO {
   id: number
   type: string

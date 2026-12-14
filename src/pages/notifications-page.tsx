@@ -42,6 +42,7 @@ const TYPE_ICONS: Record<string, React.ElementType> = {
   WALLET: Wallet,
   REPORT: ShieldAlert,
   ACCOUNT: UserRound,
+  RIDER_JOB: Bike,
 }
 
 export function NotificationsPage() {
