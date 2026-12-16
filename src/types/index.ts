@@ -1473,6 +1473,11 @@ export interface RiderJobDTO {
   tripKm: number
   deliveryFee: number
   orderTotal: number
+  /** Item subtotal; optional only for older server responses. */
+  itemSubtotal?: number
+  /** Service fee in pesos; optional only for older server responses. */
+  serviceFee?: number | null
+  feePercent?: number | null
   paymentMethod: RiderPaymentMethod
   searchStartedAt: string
   items: OrderItemDTO[]

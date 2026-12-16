@@ -7,6 +7,10 @@ import type { RiderJobDTO } from '@/types'
 /** One open order a rider can take. First to accept wins. */
 export function RiderJobCard({ job, onAccept }: { job: RiderJobDTO; onAccept: (job: RiderJobDTO) => Promise<void> }) {
   const [busy, setBusy] = useState(false)
+  const cod = job.paymentMethod === 'COD'
+  const itemSubtotal = job.itemSubtotal ?? (job.items ?? []).reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+  // Older server responses do not send the service fee; it is the rest of the client total.
+  const serviceFee = job.serviceFee ?? Math.max(0, Math.round((job.orderTotal - job.deliveryFee - itemSubtotal) * 100) / 100)
 
   async function accept() {
     setBusy(true)
@@ -34,22 +38,46 @@ export function RiderJobCard({ job, onAccept }: { job: RiderJobDTO; onAccept: (j
           </p>
         </div>
       </div>
-      {job.items?.length ? (
-        <ul className="rounded-xl bg-secondary/60 px-3 py-2 text-xs">
-          {job.items.map((item, i) => (
-            <li key={i} className="flex justify-between gap-2">
-              <span className="min-w-0 truncate">{item.quantity}× {item.productName}</span>
-              <span className="shrink-0 text-muted-foreground">{formatPeso(item.unitPrice * item.quantity)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-extrabold text-success-ink">{formatPeso(job.deliveryFee)} fee</p>
-        <p className="text-xs text-muted-foreground">
-          {job.paymentMethod === 'COD' ? `COD · ${formatPeso(job.orderTotal)}` : `Online · ${formatPeso(job.orderTotal)}`}
-        </p>
+      <div className="rounded-xl bg-secondary/60 px-3 py-2 text-xs">
+        {job.items?.length ? (
+          <ul className="space-y-0.5">
+            {job.items.map((item, i) => (
+              <li key={i} className="flex justify-between gap-2">
+                <span className="min-w-0 truncate">
+                  {item.quantity}× {item.productName}
+                  {item.notes ? <span className="text-muted-foreground"> · {item.notes}</span> : null}
+                </span>
+                <span className="shrink-0 text-muted-foreground">{formatPeso(item.unitPrice * item.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className={job.items?.length ? 'mt-2 space-y-0.5 border-t border-border pt-2' : 'space-y-0.5'}>
+          <p className="flex justify-between gap-2">
+            <span>Item subtotal</span>
+            <span>{formatPeso(itemSubtotal)}</span>
+          </p>
+          {serviceFee > 0 ? (
+            <p className="flex justify-between gap-2">
+              <span>Service fee{job.feePercent != null ? ` (${job.feePercent}%)` : ''}</span>
+              <span>{formatPeso(serviceFee)}</span>
+            </p>
+          ) : null}
+          <p className="flex justify-between gap-2">
+            <span>Runner fee</span>
+            <span className="font-bold text-success-ink">{formatPeso(job.deliveryFee)}</span>
+          </p>
+          <p className="flex justify-between gap-2 border-t border-border pt-1 font-bold">
+            <span>{cod ? 'Client pays cash on delivery' : 'Client pays the store online'}</span>
+            <span>{formatPeso(job.orderTotal)}</span>
+          </p>
+        </div>
       </div>
+      <p className="rounded-xl bg-secondary px-3 py-2 text-xs font-semibold">
+        {cod
+          ? `Collect ${formatPeso(job.orderTotal)} cash from the client at the door.`
+          : `Collect ${formatPeso(job.deliveryFee)} cash from the store at pickup.`}
+      </p>
       <Button className="h-10 w-full font-bold" disabled={busy} onClick={() => void accept()}>
         {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
         Accept
