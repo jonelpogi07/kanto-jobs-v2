@@ -7,8 +7,18 @@ const FAQ: { question: string; answer: React.ReactNode }[] = [
     answer: (
       <p>
         GigCoins are prepaid credits. You top up with GCash and an admin approves the payment. Posting a gig costs
-        GigCoins. Stores, properties and service providers pay a percentage commission in GigCoins when a job or stay is completed, and a gigster who is booked directly pays a flat booking fee after the gig is completed. GigCoins cannot be
+        GigCoins. Stores, properties and service providers pay a service fee in GigCoins when a job or stay is completed, and a gigster who is booked directly pays a flat booking fee after the gig is completed. GigCoins cannot be
         refunded or cashed out.
+      </p>
+    ),
+  },
+  {
+    question: 'What is the service fee?',
+    answer: (
+      <p>
+        The service fee is Kanto's fee for running the app. It is 10% of the item subtotal, service rate or stay
+        total, rounded up to the nearest peso, and shown on your receipt before you pay. The store, provider or host
+        receives your total and is charged the same amount in GigCoins when the work is completed.
       </p>
     ),
   },

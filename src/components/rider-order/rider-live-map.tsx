@@ -7,21 +7,24 @@ import { locationFreshness } from '@/lib/rider-order'
 import 'leaflet/dist/leaflet.css'
 import type { OrderRouteDTO, RiderLocationDTO } from '@/types'
 
-function pinIcon(fill: string) {
+function pinIcon(fill: string, label: string) {
   return L.divIcon({
     className: 'kanto-route-pin',
     html:
+      `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:96px">` +
       `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">` +
       `<path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" style="fill:${fill}" stroke="#fff" stroke-width="2"/>` +
-      `<circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 28],
+      `<circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>` +
+      `<span style="white-space:nowrap;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--foreground);padding:1px 6px;font:700 10px/1.4 ui-sans-serif,system-ui,sans-serif;box-shadow:var(--shadow-card)">${label}</span>` +
+      `</div>`,
+    iconSize: [96, 46],
+    iconAnchor: [48, 28],
   })
 }
 
-const pickupIcon = pinIcon('var(--primary)')
-const dropoffIcon = pinIcon('var(--success)')
-const riderIcon = pinIcon('var(--accent-ink)')
+const storeIcon = pinIcon('var(--primary)', 'Store')
+const clientIcon = pinIcon('var(--success)', 'Client')
+const riderIcon = pinIcon('var(--accent-ink)', 'Rider')
 
 function FitBounds({ points }: { points: [number, number][] }) {
   const map = useMap()
@@ -80,8 +83,8 @@ export function RiderLiveMap({
               pathOptions={{ weight: 4, lineCap: 'round', lineJoin: 'round' }}
             />
           ))}
-          <Marker position={points[0]} icon={pickupIcon} />
-          <Marker position={points[1]} icon={dropoffIcon} />
+          <Marker position={points[0]} icon={storeIcon} />
+          <Marker position={points[1]} icon={clientIcon} />
           {rider ? <Marker position={[rider.lat, rider.lng]} icon={riderIcon} /> : null}
           <FitBounds points={fitPoints} />
         </MapContainer>

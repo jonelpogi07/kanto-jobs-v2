@@ -20,7 +20,7 @@ export function PrivacyPage() {
             'Voice input: when you use voice-to-gig, your speech is turned into text to fill the gig form.',
             'Documents you upload, such as a driver licence or permit, when you apply as a partner.',
             'Messages you send in gig chats and the reports and appeals you file.',
-            'GigCoin activity: top-ups, proof of payment, post costs and completion fees.',
+            'GigCoin activity and receipts: top-ups, proof of payment, post costs and service fees.',
           ]}
         />
       </LegalSection>

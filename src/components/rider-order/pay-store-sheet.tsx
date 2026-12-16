@@ -93,6 +93,9 @@ export function PayStoreSheet({
         <section className="rounded-2xl bg-secondary p-3" aria-label="Payment breakdown">
           <div className="space-y-1 text-sm">
             <p className="flex justify-between"><span>Item subtotal</span><span>{formatPeso(order.itemSubtotal)}</span></p>
+            {order.serviceFee > 0 ? (
+              <p className="flex justify-between"><span>Service fee ({order.feePercent ?? 10}%)</span><span>{formatPeso(order.serviceFee)}</span></p>
+            ) : null}
             <p className="flex justify-between"><span>Delivery fee</span><span>{formatPeso(order.deliveryFee)}</span></p>
             <p className="flex justify-between border-t border-border pt-1 font-extrabold">
               <span>Total payable to the store</span>

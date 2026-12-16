@@ -84,7 +84,19 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
           <li key={item.productId}>{item.quantity} × {item.productName}{item.notes ? <span className="text-xs text-muted-foreground"> · {item.notes}</span> : null}</li>
         ))}
       </ul>
-      <p className="text-sm font-bold">Items {formatPeso(order.itemSubtotal)}</p>
+      <div className="space-y-0.5 text-sm">
+        <p className="flex justify-between"><span>Item subtotal</span><span>{formatPeso(order.itemSubtotal)}</span></p>
+        {order.serviceFee > 0 ? (
+          <p className="flex justify-between"><span>Service fee ({order.feePercent ?? 10}%)</span><span>{formatPeso(order.serviceFee)}</span></p>
+        ) : null}
+        <p className="flex justify-between"><span>Delivery fee</span><span>{formatPeso(order.deliveryFee)}</span></p>
+        <p className="flex justify-between font-bold"><span>You receive from the customer</span><span>{formatPeso(order.totalPayable)}</span></p>
+        {order.serviceFee > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Service fee ({order.feePercent ?? 10}%) {formatPeso(order.serviceFee)} — deducted from your GigCoins on delivery
+          </p>
+        ) : null}
+      </div>
       {cod ? (
         <p className="rounded-xl bg-secondary px-3 py-2 text-xs font-semibold">COD · Rider pays you on pickup</p>
       ) : null}

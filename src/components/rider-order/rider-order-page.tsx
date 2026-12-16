@@ -227,8 +227,14 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
               <span>Item subtotal</span>
               <span>{formatPeso(order.itemSubtotal)}</span>
             </p>
+            {order.serviceFee > 0 ? (
+              <p className="flex justify-between">
+                <span>Service fee ({order.feePercent ?? 10}%)</span>
+                <span>{formatPeso(order.serviceFee)}</span>
+              </p>
+            ) : null}
             <p className="flex justify-between">
-              <span>Delivery fee{order.distanceEstimated ? ' (estimated)' : ''}</span>
+              <span>{isRiderView ? 'Runner fee' : 'Delivery fee'}{order.distanceEstimated ? ' (estimated)' : ''}</span>
               <span>{formatPeso(order.deliveryFee)}</span>
             </p>
             <p className="flex justify-between font-bold">

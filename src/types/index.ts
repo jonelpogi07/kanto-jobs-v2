@@ -185,6 +185,10 @@ export interface JobPostDTO {
   orderItems?: OrderItemDTO[]
   itemSubtotal?: number
   serviceFee?: number
+  /** Provider service jobs: saved service fee percent, peso amount, and service rate + fee. */
+  platformFeePercent?: number | null
+  platformFee?: number
+  clientTotal?: number | null
   isScreened?: boolean
   screeningUnlockCost?: number | null
   screeningFeePaid?: number | null
@@ -373,6 +377,8 @@ export interface PropertyDTO {
   ratingCount: number
   /** Cheapest active room price per night; null when no active room. */
   fromPrice: number | null
+  /** Service fee percent the guest pays on top of the stay total (default 10). */
+  completionFeePercent?: number | null
   rooms: RoomTypeDTO[]
 }
 
@@ -451,6 +457,11 @@ export interface StayBookingDTO {
   checkOut: string
   nights: number
   totalPrice: number
+  serviceFeePercent: number | null
+  /** Service fee in pesos included in clientTotal; 0 on old bookings. */
+  serviceFee: number
+  /** totalPrice + serviceFee: what the guest pays the host. */
+  clientTotal: number
   /** Pending counter price (booking stays PENDING while countered); null when none. */
   counterTotal: number | null
   /** Who sent the pending counter. */
@@ -1259,7 +1270,7 @@ export interface UpdateSystemSettingsRequest {
 
 export interface UpdateCompletionDeductionRequest {
   completionGigCoinsDeduction?: number
-  /** Percent commission: merchant item total, service job amount, or final stay total. */
+  /** Percent service fee: merchant item total, service job amount, or final stay total. */
   completionFeePercent?: number
 }
 
@@ -1435,6 +1446,8 @@ export interface MerchantOrderDTO extends RiderOrderBase {
   itemSubtotal: number
   feePercent: number
   feeGigCoins: number
+  /** Service fee in pesos included in totalPayable; 0 on old orders. */
+  serviceFee: number
   merchantLat: number
   merchantLng: number
   status: MerchantOrderStatus

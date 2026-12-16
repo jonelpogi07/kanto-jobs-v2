@@ -41,6 +41,9 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
     (new Date(`${checkOut}T00:00:00Z`).getTime() - new Date(`${checkIn}T00:00:00Z`).getTime()) / 86_400_000,
   ))
   const total = room.pricePerNight * nights * quantity
+  const feePercent = property.completionFeePercent ?? 10
+  const serviceFee = total > 0 ? Math.ceil(total * feePercent / 100) : 0
+  const clientTotal = total + serviceFee
 
   function changeQuantity(next: number) {
     const q = Math.min(maxUnits, Math.max(1, next))
@@ -148,9 +151,12 @@ export function BookStaySheet({ open, onClose, onConflict, property, room, check
           <ToggleSwitch aria-labelledby="stay-negotiable-label" checked={negotiable} onChange={setNegotiable} />
         </div>
 
-        <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
-          <span>{formatPeso(room.pricePerNight)} × {nights} × {quantity}</span>
-          <span className="text-base font-extrabold">{formatPeso(total)}</span>
+        <div className="space-y-1 border-t border-border pt-3 text-sm">
+          <p className="flex justify-between"><span>Stay total ({formatPeso(room.pricePerNight)} × {nights} × {quantity})</span><span>{formatPeso(total)}</span></p>
+          {serviceFee > 0 ? (
+            <p className="flex justify-between"><span>Service fee ({feePercent}%)</span><span>{formatPeso(serviceFee)}</span></p>
+          ) : null}
+          <p className="flex justify-between text-base font-extrabold"><span>Total to pay at the property</span><span>{formatPeso(clientTotal)}</span></p>
         </div>
         <p className="text-xs text-muted-foreground">Pay at the property. Kanto does not collect payment.</p>
       </div>

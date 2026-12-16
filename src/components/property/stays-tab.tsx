@@ -141,6 +141,18 @@ function StayCard({ stay, ownerView, busy, onAct, onOwnerCancel, onAsk, onRate, 
           </div>
         )}
 
+        {(stay.status === 'CONFIRMED' || stay.status === 'CHECKED_IN' || stay.status === 'COMPLETED') && stay.serviceFee > 0 ? (
+          <div className="space-y-1 rounded-xl bg-secondary/60 px-3 py-2 text-sm">
+            <p className="flex justify-between"><span>Stay total</span><span>{formatPeso(stay.totalPrice)}</span></p>
+            <p className="flex justify-between"><span>Service fee ({stay.serviceFeePercent ?? 10}%)</span><span>{formatPeso(stay.serviceFee)}</span></p>
+            <p className="flex justify-between font-bold"><span>Total</span><span>{formatPeso(stay.clientTotal)}</span></p>
+            {ownerView ? (
+              <p className="text-xs text-muted-foreground">
+                Service fee ({stay.serviceFeePercent ?? 10}%) {formatPeso(stay.serviceFee)} — deducted from your GigCoins on stay completion
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {stay.cancelReason ? <p className="text-xs text-muted-foreground italic">Reason: {stay.cancelReason}</p> : null}
         {stay.status === 'PENDING' ? (
           <p className="rounded-xl bg-warning-soft px-3 py-2 text-xs font-semibold text-warning-ink">

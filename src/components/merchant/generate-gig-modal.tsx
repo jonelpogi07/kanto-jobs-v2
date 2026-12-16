@@ -56,7 +56,9 @@ export function GenerateGigModal({
     ? { lat: merchant.lat, lng: merchant.lng, label: merchant.name }
     : null
   const { data: quote, error: quoteError, isLoading: quoteLoading } = useDeliveryQuote(storePin, dropoff ?? null)
-  const total = itemSubtotal + (quote?.deliveryFee ?? 0)
+  const feePercent = merchant.completionFeePercent ?? 10
+  const serviceFee = itemSubtotal > 0 ? Math.ceil(itemSubtotal * feePercent / 100) : 0
+  const total = itemSubtotal + serviceFee + (quote?.deliveryFee ?? 0)
   const { data: cod } = useCodStatus(total)
 
   async function placeOrder(event: React.FormEvent<HTMLFormElement>) {
@@ -123,6 +125,9 @@ export function GenerateGigModal({
               </ul>
               <div className="mt-3 space-y-1 border-t border-border pt-2 text-sm">
                 <p className="flex justify-between"><span>Item subtotal</span><span>{formatPeso(itemSubtotal)}</span></p>
+                {serviceFee > 0 ? (
+                  <p className="flex justify-between"><span>Service fee ({feePercent}%)</span><span>{formatPeso(serviceFee)}</span></p>
+                ) : null}
                 <p className="flex justify-between">
                   <span>
                     Delivery fee

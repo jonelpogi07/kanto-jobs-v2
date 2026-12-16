@@ -62,11 +62,11 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
       if (kind === 'merchants') await api.admin.updateMerchantCompletionDeduction(partner.id, req)
       else if (kind === 'properties') await api.admin.updatePropertyCompletionDeduction(partner.id, req)
       else await api.admin.updateServiceProviderCompletionDeduction(partner.id, req)
-      toast.success('Completion fee updated')
+      toast.success('Service fee updated')
       setDraftFee('')
       await Promise.all([mutatePartners(), mutateDetails()])
     } catch (cause) {
-      toast.error('Could not update completion fee', { description: cause instanceof Error ? cause.message : 'Please try again.' })
+      toast.error('Could not update service fee', { description: cause instanceof Error ? cause.message : 'Please try again.' })
     }
   }
 
@@ -355,9 +355,9 @@ export function AdminCatalogPartnersTab({ kind }: { kind: 'merchants' | 'service
                       </div> : null}
                       <div className="space-y-1">
                         <Label className="text-xs">
-                          {kind === 'merchants' ? 'Completion fee % (of order subtotal)'
-                            : kind === 'properties' ? 'Commission % (of final stay total)'
-                              : 'Commission % (of job amount)'}
+                          {kind === 'merchants' ? 'Service fee % (of order subtotal)'
+                            : kind === 'properties' ? 'Service fee % (of stay total)'
+                              : 'Service fee % (of service rate)'}
                         </Label>
                         <Input
                           type="number"

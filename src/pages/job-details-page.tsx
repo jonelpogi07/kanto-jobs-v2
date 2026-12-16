@@ -136,6 +136,10 @@ export function JobDetailsPage() {
   const myApplication = isAdmin ? undefined : myApps?.content.find(
     (a) => a.jobId === job.id && a.status !== 'CANCELLED'
   )
+  const isProviderView = !isOwner && myApplication?.status === 'ACCEPTED'
+  const platformFee = job.platformFee ?? 0
+  const platformFeePercent = job.platformFeePercent ?? 10
+  const clientTotal = job.clientTotal ?? job.amount + platformFee
 
   // Move counterparty after myApplication so it can reference it
   const counterparty: UserSummaryDTO = (!isOwner ? job.poster : myApplication?.applicant) ?? job?.poster ?? { id: 0, fullName: '', avatarUrl: null, ratingAverage: 0, ratingCount: 0, completedGigs: 0, firstName: '', lastName: '', barangay: '', city: '', phoneVerified: false }
@@ -232,9 +236,18 @@ export function JobDetailsPage() {
                 </li>
               ))}
             </ul>
-            <p className="flex justify-between border-t border-border pt-2 text-sm font-bold">
-              <span>Total service rate</span><span>₱{(job.serviceFee ?? job.amount).toFixed(2)}</span>
-            </p>
+            <div className="space-y-1 border-t border-border pt-2 text-sm">
+              <p className="flex justify-between"><span>Service rate</span><span>₱{job.amount.toFixed(2)}</span></p>
+              {platformFee > 0 ? (
+                <p className="flex justify-between"><span>Service fee ({platformFeePercent}%)</span><span>₱{platformFee.toFixed(2)}</span></p>
+              ) : null}
+              <p className="flex justify-between font-bold"><span>Total to pay provider</span><span>₱{clientTotal.toFixed(2)}</span></p>
+              {platformFee > 0 && isProviderView ? (
+                <p className="text-xs text-muted-foreground">
+                  Service fee ({platformFeePercent}%) ₱{platformFee.toFixed(2)} — deducted from your GigCoins on completion
+                </p>
+              ) : null}
+            </div>
           </section>
         ) : null}
 

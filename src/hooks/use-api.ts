@@ -105,8 +105,10 @@ const liveOrderOptions = { refreshInterval: liveRefreshInterval, onErrorRetry: r
 export function useMerchantOrder(id: number | null | undefined) {
   const { isAuthenticated } = useAuth()
   const key = isAuthenticated && id != null && Number.isFinite(id) ? ['/merchant-orders/:id', id] : null
+  useVisibilityRevalidate(key)
   return useSWR(key, () => api.merchantOrders.get(id!), {
     refreshInterval: orderRefreshInterval,
+    revalidateOnFocus: true,
     onErrorRetry: retryWhenVisible,
   })
 }
@@ -115,8 +117,10 @@ export function useMerchantOrder(id: number | null | undefined) {
 export function useOrderRoute(id: number | null | undefined, enabled: boolean) {
   const { isAuthenticated } = useAuth()
   const key = enabled && isAuthenticated && id != null && Number.isFinite(id) ? ['/merchant-orders/:id/route', id] : null
+  useVisibilityRevalidate(key)
   return useSWR(key, () => api.merchantOrders.route(id!), {
     refreshInterval: () => orderRefreshInterval(),
+    revalidateOnFocus: true,
     onErrorRetry: retryWhenVisible,
   })
 }
@@ -124,20 +128,24 @@ export function useOrderRoute(id: number | null | undefined, enabled: boolean) {
 /** The caller's own delivery orders. */
 export function useMyRiderOrders() {
   const { isAuthenticated } = useAuth()
+  const key = isAuthenticated ? '/rider-orders/mine' : null
+  useVisibilityRevalidate(key)
   return useSWR(
-    isAuthenticated ? '/rider-orders/mine' : null,
+    key,
     async () => {
       const delivery = await api.merchantOrders.mine()
       return { delivery: delivery.content }
     },
-    liveOrderOptions,
+    { ...liveOrderOptions, revalidateOnFocus: true },
   )
 }
 
 /** Orders for the caller's own store. Pass false for non-merchants. */
 export function useStoreOrders(enabled = true) {
   const { isAuthenticated } = useAuth()
-  return useSWR(isAuthenticated && enabled ? '/merchant-orders/store' : null, () => api.merchantOrders.store(), liveOrderOptions)
+  const key = isAuthenticated && enabled ? '/merchant-orders/store' : null
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.merchantOrders.store(), { ...liveOrderOptions, revalidateOnFocus: true })
 }
 
 export function useDeliveryQuote(from: { lat: number; lng: number } | null, to: { lat: number; lng: number } | null) {
@@ -165,12 +173,15 @@ export function useMyPartnerRider() {
 export function useAvailableRiderJobs(enabled: boolean, lat: number | null, lng: number | null) {
   const { isAuthenticated } = useAuth()
   const key = isAuthenticated && enabled ? ['/rider/jobs/available', lat?.toFixed(3) ?? null, lng?.toFixed(3) ?? null] : null
-  return useSWR(key, () => api.riderJobs.available(lat ?? undefined, lng ?? undefined), liveOrderOptions)
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.riderJobs.available(lat ?? undefined, lng ?? undefined), { ...liveOrderOptions, revalidateOnFocus: true })
 }
 
 export function useActiveRiderJobs(enabled = true) {
   const { isAuthenticated } = useAuth()
-  return useSWR(isAuthenticated && enabled ? '/rider/jobs/active' : null, () => api.riderJobs.active(), liveOrderOptions)
+  const key = isAuthenticated && enabled ? '/rider/jobs/active' : null
+  useVisibilityRevalidate(key)
+  return useSWR(key, () => api.riderJobs.active(), { ...liveOrderOptions, revalidateOnFocus: true })
 }
 
 const RIDER_HISTORY_PAGE_SIZE = 20
@@ -375,6 +386,36 @@ export function useChatThread(threadId: number | null) {
  * The service worker posts `kanto:push` to open tabs when a web push arrives. Refetch now rather than
  * waiting for the next poll; polling stays as the safety net when pushes are dropped.
  */
+/** Order keys refreshed the moment an order push arrives or the tab becomes visible again. */
+const ORDER_KEY_ROOTS = new Set([
+  '/merchant-orders/:id',
+  '/merchant-orders/:id/route',
+  '/merchant-orders/store',
+  '/rider-orders/mine',
+  '/rider/jobs/active',
+  '/rider/jobs/available',
+  '/rider/jobs/summary',
+])
+
+/** SWR serialises array keys as `@"/merchant-orders/:id",#id:31`. */
+function orderKeyRoot(key: unknown): string {
+  if (Array.isArray(key)) return orderKeyRoot(key[0])
+  if (typeof key !== 'string') return ''
+  if (key.startsWith('/')) return key
+  const quoted = key.match(/^@("(?:[^"\\]|\\.)*")/)
+  if (!quoted) return ''
+  try {
+    const root = JSON.parse(quoted[1])
+    return typeof root === 'string' ? root : ''
+  } catch {
+    return ''
+  }
+}
+
+function isOrderKey(key: unknown): boolean {
+  return ORDER_KEY_ROOTS.has(orderKeyRoot(key))
+}
+
 export function usePushRefresh() {
   const { mutate } = useSWRConfig()
   useEffect(() => {
@@ -382,6 +423,7 @@ export function usePushRefresh() {
     const onMessage = (e: MessageEvent) => {
       if (e.data?.type !== 'kanto:push') return
       if (e.data.kind === 'chat') window.dispatchEvent(new CustomEvent(CHAT_UPDATE_EVENT))
+      void mutate((key) => isOrderKey(key))
       void mutate(NOTIFICATIONS_UNREAD_KEY)
       void mutate(serializeInfinite(notificationsKey))
     }
