@@ -17,28 +17,56 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useMerchantOrder, useMyPartnerRider, useOrderRoute, useRefreshAll } from '@/hooks/use-api'
 import { useAuth } from '@/lib/auth'
 import { TARGET_REPORT_REASONS, TARGET_REPORT_REASON_LABELS, type TargetReportReason } from '@/lib/legal'
-import { DELIVERY_STEPS, DELIVERY_STEPS_COD, etaLabel, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
+import { deliverySteps, etaLabel, formatPeso, isClosedOrder, secondsLeft, type OrderViewer } from '@/lib/rider-order'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 
-const STATUS_COPY: Record<string, string> = {
+/** Status headline for the client. */
+const CLIENT_STATUS_COPY: Record<string, string> = {
   PENDING_MERCHANT: 'Waiting for the store',
   SEARCHING_RIDER: 'Looking for a rider',
-  PENDING_PAYMENT: 'Pay your order to merchant',
+  PENDING_PAYMENT: 'Pay the store',
   PREPARING: 'Preparing your order',
-  READY_FOR_PICKUP: 'Ready for pickup',
-  PICKED_UP: 'On the way',
+  READY_FOR_PICKUP: 'Ready for rider pickup',
+  PICKED_UP: 'Rider is on the way',
   DELIVERED: 'Delivered',
   REJECTED_BY_MERCHANT: 'The store declined your order',
   CANCELLED: 'Order cancelled',
   EXPIRED: 'Order expired',
 }
 
+/** The same states seen by the store. */
+const STORE_STATUS_COPY: Record<string, string> = {
+  PENDING_MERCHANT: 'Waiting for your reply',
+  SEARCHING_RIDER: 'Finding a rider',
+  PENDING_PAYMENT: 'Waiting for the client to pay you',
+  PREPARING: 'Prepare the order',
+  READY_FOR_PICKUP: 'Ready for rider pickup',
+  PICKED_UP: 'Rider picked up the order',
+  DELIVERED: 'Delivered',
+  REJECTED_BY_MERCHANT: 'You declined the order',
+  CANCELLED: 'Order cancelled',
+  EXPIRED: 'Order expired',
+}
+
 /** The same states seen by the rider holding the order. */
 const RIDER_STATUS_COPY: Record<string, string> = {
+  PENDING_MERCHANT: 'Waiting for the store to confirm',
+  SEARCHING_RIDER: 'Looking for a rider',
   PENDING_PAYMENT: 'Waiting for the client to pay the store',
-  PREPARING: 'The store is preparing the order',
+  PREPARING: 'Store is preparing the order',
+  READY_FOR_PICKUP: 'Ready for rider pickup',
+  PICKED_UP: 'On the way to the client',
+  DELIVERED: 'Delivered',
   REJECTED_BY_MERCHANT: 'The store declined the order',
+  CANCELLED: 'Order cancelled',
+  EXPIRED: 'Order expired',
+}
+
+const STATUS_COPY_BY_VIEWER: Record<OrderViewer, Record<string, string>> = {
+  client: CLIENT_STATUS_COPY,
+  store: STORE_STATUS_COPY,
+  rider: RIDER_STATUS_COPY,
 }
 
 const IN_FLIGHT = ['SEARCHING_RIDER', 'PENDING_PAYMENT', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP']
@@ -150,8 +178,10 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
   }
 
   const isClient = user?.id === order.clientId
+  const viewer: OrderViewer = isClient ? 'client' : isRiderView ? 'rider' : 'store'
+  const statusCopy = STATUS_COPY_BY_VIEWER[viewer]
   const cod = order.paymentMethod === 'COD'
-  const steps = cod ? DELIVERY_STEPS_COD : DELIVERY_STEPS
+  const steps = deliverySteps(viewer, cod)
   const closed = isClosedOrder(order.status)
   const showMap = Boolean(order.rider) && IN_FLIGHT.includes(order.status)
   const eta = etaLabel(isClient ? 'client' : 'store', order.status, route?.etaMinutes)
@@ -170,12 +200,16 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {order.merchantName}
           </p>
-          <p className="mt-1 text-xl font-extrabold">{(isRiderView ? RIDER_STATUS_COPY[order.status] : undefined) ?? STATUS_COPY[order.status] ?? order.status}</p>
-          {order.status === 'PENDING_MERCHANT' ? <Countdown deadline={order.merchantDeadline} label="The store replies within" /> : null}
-          {order.status === 'SEARCHING_RIDER' ? <p className="mt-1 text-sm text-muted-foreground">Nearby riders see your order now.</p> : null}
+          <p className="mt-1 text-xl font-extrabold">{statusCopy[order.status] ?? order.status}</p>
+          {order.status === 'PENDING_MERCHANT' && isClient ? <Countdown deadline={order.merchantDeadline} label="The store replies within" /> : null}
+          {order.status === 'SEARCHING_RIDER' && isClient ? <p className="mt-1 text-sm text-muted-foreground">Nearby riders see your order now.</p> : null}
           {order.status === 'PENDING_PAYMENT' ? (
             <p className="mt-1 text-sm text-muted-foreground">
-              {order.paymentSubmittedAt ? 'Your proof is with the store.' : `Pay the store within ${Math.floor(paymentLeft / 60)} min, or your rider is released.`}
+              {viewer === 'client'
+                ? (order.paymentSubmittedAt ? 'Your proof is with the store.' : `Pay the store within ${Math.floor(paymentLeft / 60)} min, or your rider is released.`)
+                : viewer === 'store'
+                  ? (order.paymentSubmittedAt ? 'The client says they paid you. Check your GCash and confirm.' : `Waiting for the client to pay you. ${Math.floor(paymentLeft / 60)} min left.`)
+                  : (order.paymentSubmittedAt ? 'Client sent proof — waiting for the store to confirm.' : 'Waiting for the client to pay the store.')}
             </p>
           ) : null}
           {order.status === 'REJECTED_BY_MERCHANT' && order.declineReason ? <p className="mt-2 text-sm">{order.declineReason}</p> : null}
@@ -195,7 +229,7 @@ export function RiderOrderPage({ title, backPath }: { title: string; backPath: s
 
         {isClient && order.status === 'PENDING_PAYMENT' && !cod && !order.paymentSubmittedAt ? (
           <Button className="h-11 w-full font-bold" onClick={() => setPaying(true)}>
-            Pay your order to merchant
+            Pay the store
           </Button>
         ) : null}
 

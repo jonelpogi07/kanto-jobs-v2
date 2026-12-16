@@ -8,17 +8,17 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { OrderStepTracker } from '@/components/rider-order/order-step-tracker'
 import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
 import { useOrderRoute, useRefreshAll, useStoreOrders } from '@/hooks/use-api'
-import { DELIVERY_STEPS, DELIVERY_STEPS_COD, IN_FLIGHT_ORDER_STATUSES, etaLabel, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
+import { IN_FLIGHT_ORDER_STATUSES, deliverySteps, etaLabel, formatPeso, isClosedOrder, secondsLeft } from '@/lib/rider-order'
 import { api } from '@/services/api'
 import type { MerchantOrderDTO, MerchantOrderStatus } from '@/types'
 
 const STATUS_LABELS: Record<MerchantOrderStatus, string> = {
   PENDING_MERCHANT: 'Waiting for you',
   SEARCHING_RIDER: 'Finding a rider',
-  PENDING_PAYMENT: 'Waiting for payment',
+  PENDING_PAYMENT: 'Waiting for client payment',
   PREPARING: 'Preparing',
-  READY_FOR_PICKUP: 'Ready for pickup',
-  PICKED_UP: 'Picked up',
+  READY_FOR_PICKUP: 'Ready for rider pickup',
+  PICKED_UP: 'Rider picked up',
   DELIVERED: 'Delivered',
   REJECTED_BY_MERCHANT: 'Declined',
   CANCELLED: 'Cancelled',
@@ -47,7 +47,7 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
   const [declineOpen, setDeclineOpen] = useState(false)
   const [reason, setReason] = useState('')
   const cod = order.paymentMethod === 'COD'
-  const steps = cod ? DELIVERY_STEPS_COD : DELIVERY_STEPS
+  const steps = deliverySteps('store', cod)
   const closed = isClosedOrder(order.status)
   const showMap = Boolean(order.rider) && IN_FLIGHT_ORDER_STATUSES.includes(order.status)
   const { data: route } = useOrderRoute(order.id, showMap)
@@ -152,8 +152,8 @@ function OrderRow({ order, onChanged }: { order: MerchantOrderDTO; onChanged: ()
       {order.status === 'PREPARING' ? (
         <div className="space-y-1">
           <p className="text-sm font-semibold">{cod ? 'Rider accepted — start preparing' : 'Payment received — start preparing'}</p>
-          <Button className="w-full font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.ready(order.id), 'Marked ready for pickup')}>
-            Ready for pickup
+          <Button className="w-full font-bold" disabled={busy} onClick={() => void run(() => api.merchantOrders.ready(order.id), 'Marked ready for rider pickup')}>
+            Ready for rider pickup
           </Button>
         </div>
       ) : null}

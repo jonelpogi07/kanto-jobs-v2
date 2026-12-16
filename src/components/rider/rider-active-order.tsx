@@ -6,7 +6,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { RiderLiveMap } from '@/components/rider-order/rider-live-map'
 import { useMerchantOrder, useOrderRoute } from '@/hooks/use-api'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { IN_FLIGHT_ORDER_STATUSES, formatPeso } from '@/lib/rider-order'
+import { IN_FLIGHT_ORDER_STATUSES, deliverySteps, formatPeso, stepIndex } from '@/lib/rider-order'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
 import type { MerchantOrderDTO, RiderJobDTO } from '@/types'
@@ -38,6 +38,8 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
 
   const status = order.status
   const cod = order.paymentMethod === 'COD'
+  const riderSteps = deliverySteps('rider', cod)
+  const statusLabel = riderSteps[stepIndex(riderSteps, status)]?.label ?? status.replaceAll('_', ' ').toLowerCase()
   // Free deep links: open the installed Google Maps / Waze app (or their website), no API key.
   const toClient = status === 'PICKED_UP'
   const client = `${order.dropoffLat},${order.dropoffLng}`
@@ -56,7 +58,7 @@ export function RiderActiveOrder({ job, onChanged }: { job: RiderJobDTO; onChang
             {order.rider ? `${cod ? 'COD' : 'Paid to store'} · ${formatPeso(order.totalPayable)}` : order.status}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">{status.replaceAll('_', ' ').toLowerCase()}</span>
+        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">{statusLabel}</span>
       </div>
 
       <RiderLiveMap

@@ -7,18 +7,44 @@ export interface OrderStep<S extends string = string> {
   label: string
 }
 
-/** Ordered happy path for Delivery orders paid online. */
+export type OrderViewer = 'client' | 'store' | 'rider'
+
+/** Ordered happy path for Delivery orders paid online (client point of view). */
 export const DELIVERY_STEPS: OrderStep<MerchantOrderStatus>[] = [
-  { status: 'PENDING_MERCHANT', label: 'Waiting for store' },
+  { status: 'PENDING_MERCHANT', label: 'Waiting for the store' },
   { status: 'SEARCHING_RIDER', label: 'Finding a rider' },
-  { status: 'PENDING_PAYMENT', label: 'Pay your order to merchant' },
-  { status: 'PREPARING', label: 'Preparing' },
-  { status: 'READY_FOR_PICKUP', label: 'Ready for pickup' },
-  { status: 'PICKED_UP', label: 'On the way' },
+  { status: 'PENDING_PAYMENT', label: 'Pay the store' },
+  { status: 'PREPARING', label: 'Preparing your order' },
+  { status: 'READY_FOR_PICKUP', label: 'Ready for rider pickup' },
+  { status: 'PICKED_UP', label: 'Rider is on the way' },
   { status: 'DELIVERED', label: 'Delivered' },
 ]
 /** COD orders skip the payment step. */
 export const DELIVERY_STEPS_COD = DELIVERY_STEPS.filter((s) => s.status !== 'PENDING_PAYMENT')
+
+/** Wording each user sees in their own point of view. */
+const ROLE_STEP_LABELS: Record<OrderViewer, Partial<Record<MerchantOrderStatus, string>>> = {
+  client: {},
+  store: {
+    PENDING_MERCHANT: 'Confirm the order',
+    PENDING_PAYMENT: 'Waiting for the client to pay',
+    PREPARING: 'Prepare the order',
+    PICKED_UP: 'Rider picked up the order',
+  },
+  rider: {
+    PENDING_PAYMENT: 'Waiting for the client to pay the store',
+    PREPARING: 'Store is preparing the order',
+    PICKED_UP: 'On the way to the client',
+  },
+}
+
+/** Steps with labels written for the current viewer. COD orders skip the payment step. */
+export function deliverySteps(viewer: OrderViewer, cod: boolean): OrderStep<MerchantOrderStatus>[] {
+  return DELIVERY_STEPS.filter((s) => !cod || s.status !== 'PENDING_PAYMENT').map((s) => ({
+    status: s.status,
+    label: ROLE_STEP_LABELS[viewer][s.status] ?? s.label,
+  }))
+}
 
 /** Position of status in steps; -1 for exits (cancelled, expired, rejected) and statuses the variant skips. */
 export function stepIndex(steps: readonly OrderStep[], status: string): number {
