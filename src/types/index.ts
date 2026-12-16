@@ -243,6 +243,8 @@ export interface MerchantDTO {
   openTime: string
   /** "HH:mm", Manila time. */
   closeTime: string
+  /** True when the store accepts orders any time its open switch is on. */
+  open24Hours: boolean
   /** The open switch is on and the current Manila time is inside the open window. */
   acceptingOrders: boolean
   /** Owner only (GET /merchants/me); never sent on the public store page. */
@@ -771,6 +773,8 @@ export interface MerchantProfileRequest {
   openTime?: string
   /** "HH:mm". Defaults to 21:00 on create. */
   closeTime?: string
+  /** True ignores the open/close window. */
+  open24Hours?: boolean
   /** Store pin; required before customers can order. */
   lat?: number | null
   lng?: number | null

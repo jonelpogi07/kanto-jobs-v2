@@ -44,7 +44,7 @@ export function MerchantCard({ merchant }: { merchant: MerchantDTO }) {
             {merchant.acceptingOrders ? 'OPEN' : 'CLOSED'}
           </span>
           <span className={cn('font-semibold', merchant.lat == null && 'text-warning-ink')}>
-            {merchant.lat == null ? 'Store location not set' : `${merchant.openTime}–${merchant.closeTime}`}
+            {merchant.lat == null ? 'Store location not set' : merchant.open24Hours ? 'Open 24 hours' : `${merchant.openTime}–${merchant.closeTime}`}
           </span>
         </div>
       </div>

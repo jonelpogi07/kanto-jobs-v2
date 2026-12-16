@@ -40,6 +40,7 @@ export function MerchantDashboardPage() {
   const [prepTimeMax, setPrepTimeMax] = useState('20')
   const [openTime, setOpenTime] = useState('08:00')
   const [closeTime, setCloseTime] = useState('21:00')
+  const [open24Hours, setOpen24Hours] = useState(false)
   const [gcashAccountName, setGcashAccountName] = useState('')
   const [gcashNumber, setGcashNumber] = useState('')
   const [gcashQrUrl, setGcashQrUrl] = useState('')
@@ -68,6 +69,7 @@ export function MerchantDashboardPage() {
     setPrepTimeMax(String(merchant.prepTimeMax))
     setOpenTime(merchant.openTime ?? '08:00')
     setCloseTime(merchant.closeTime ?? '21:00')
+    setOpen24Hours(Boolean(merchant.open24Hours))
     setGcashAccountName(merchant.gcashAccountName ?? '')
     setGcashNumber(merchant.gcashNumber ?? '')
     setGcashQrUrl(merchant.gcashQrUrl ?? '')
@@ -106,6 +108,7 @@ export function MerchantDashboardPage() {
         prepTimeMax: Number(prepTimeMax),
         openTime,
         closeTime,
+        open24Hours,
         gcashAccountName: gcashAccountName.trim() || null,
         gcashNumber: gcashNumber.trim() || null,
         gcashQrUrl: qr,
@@ -370,18 +373,30 @@ export function MerchantDashboardPage() {
                 required
               />
             </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3 cursor-pointer" onClick={() => setOpen24Hours(!open24Hours)}>
+                <span className="text-sm font-semibold">Open 24 hours</span>
+                <ToggleSwitch
+                  aria-label="Open 24 hours"
+                  checked={open24Hours}
+                  onChange={setOpen24Hours}
+                />
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="merchant-open-time">Opens at</Label>
-                <Input id="merchant-open-time" type="time" value={openTime} onChange={(event) => setOpenTime(event.target.value)} required />
+                <Input id="merchant-open-time" type="time" value={openTime} onChange={(event) => setOpenTime(event.target.value)} disabled={open24Hours} required />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="merchant-close-time">Closes at</Label>
-                <Input id="merchant-close-time" type="time" value={closeTime} onChange={(event) => setCloseTime(event.target.value)} required />
+                <Input id="merchant-close-time" type="time" value={closeTime} onChange={(event) => setCloseTime(event.target.value)} disabled={open24Hours} required />
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Customers can order between these times. The switch below pauses the store at any time.
+              {open24Hours
+                ? 'Customers can order any time. The switch below pauses the store at any time.'
+                : 'Customers can order between these times. The switch below pauses the store at any time.'}
             </p>
 
             <div className="flex flex-col gap-2 rounded-xl border border-border p-3">

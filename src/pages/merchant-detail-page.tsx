@@ -81,7 +81,7 @@ export function MerchantDetailPage() {
             <RatingInline average={merchant.ratingAverage} count={merchant.ratingCount} />
             <span>{merchant.barangay}, {merchant.city}</span>
             <span>{merchant.prepTimeMin}–{merchant.prepTimeMax} min prep</span>
-            <span>{merchant.openTime}–{merchant.closeTime}</span>
+            <span>{merchant.open24Hours ? 'Open 24 hours' : `${merchant.openTime}–${merchant.closeTime}`}</span>
           </div>
           <div className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2 text-sm">
             <span>Runner fee</span>
@@ -93,7 +93,7 @@ export function MerchantDetailPage() {
             </p>
           ) : !merchant.acceptingOrders ? (
             <p className="rounded-xl bg-muted p-3 text-center text-sm font-semibold text-muted-foreground">
-              This store is closed. It opens at {merchant.openTime}.
+              {merchant.open24Hours ? 'This store is paused by the owner right now.' : `This store is closed. It opens at ${merchant.openTime}.`}
             </p>
           ) : (
             <>
