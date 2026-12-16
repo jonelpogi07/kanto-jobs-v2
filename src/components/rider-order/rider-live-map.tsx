@@ -7,14 +7,16 @@ import { locationFreshness } from '@/lib/rider-order'
 import 'leaflet/dist/leaflet.css'
 import type { OrderRouteDTO, RiderLocationDTO } from '@/types'
 
-function pinIcon(fill: string, label: string) {
+function pinIcon(fill: string, label: string, glyph: string) {
   return L.divIcon({
     className: 'kanto-route-pin',
     html:
       `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:96px">` +
       `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">` +
       `<path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" style="fill:${fill}" stroke="#fff" stroke-width="2"/>` +
-      `<circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>` +
+      `<circle cx="12" cy="10" r="4.9" fill="#fff"/>` +
+      `<g transform="translate(7.4 5.4) scale(0.38)" fill="none" stroke="${fill}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>` +
+      `</svg>` +
       `<span style="white-space:nowrap;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--foreground);padding:1px 6px;font:700 10px/1.4 ui-sans-serif,system-ui,sans-serif;box-shadow:var(--shadow-card)">${label}</span>` +
       `</div>`,
     iconSize: [96, 46],
@@ -22,9 +24,13 @@ function pinIcon(fill: string, label: string) {
   })
 }
 
-const storeIcon = pinIcon('var(--primary)', 'Store')
-const clientIcon = pinIcon('var(--success)', 'Client')
-const riderIcon = pinIcon('var(--accent-ink)', 'Rider')
+const STORE_GLYPH = `<path d="M3 9.5 4.5 4.5h15L21 9.5"/><path d="M4.5 9.5V20h15V9.5"/><path d="M9.5 20v-5.5h5V20"/>`
+const CLIENT_GLYPH = `<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>`
+const RIDER_GLYPH = `<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17v-3.5l-3-3 4-3 2 3h2"/>`
+
+const storeIcon = pinIcon('var(--primary)', 'Store', STORE_GLYPH)
+const clientIcon = pinIcon('var(--success)', 'Client', CLIENT_GLYPH)
+const riderIcon = pinIcon('var(--accent-ink)', 'Rider', RIDER_GLYPH)
 
 function FitBounds({ points }: { points: [number, number][] }) {
   const map = useMap()
