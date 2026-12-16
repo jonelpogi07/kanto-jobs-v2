@@ -36,6 +36,17 @@ function FitBounds({ points }: { points: [number, number][] }) {
   return null
 }
 
+/** Keep the rider in the middle of the map while they ride to the store or to the client. */
+function FollowRider({ rider }: { rider: RiderLocationDTO }) {
+  const map = useMap()
+  const key = `${rider.lat},${rider.lng}`
+  useEffect(() => {
+    map.setView([rider.lat, rider.lng], Math.max(map.getZoom(), 15), { animate: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, map])
+  return null
+}
+
 /** Pickup, drop-off and (while a rider is attached) the rider's live position. */
 export function RiderLiveMap({
   pickup,
@@ -60,13 +71,14 @@ export function RiderLiveMap({
     return () => clearInterval(timer)
   }, [])
   const ageSeconds = rider ? Math.max(0, Math.round((now.getTime() - (parseManilaDateTime(rider.updatedAt)?.getTime() ?? now.getTime())) / 1000)) : 0
+  const center: [number, number] = rider ? [rider.lat, rider.lng] : points[0]
 
   return (
     <div className="flex flex-col gap-1.5">
       <div className="kanto-map isolate relative overflow-hidden rounded-xl border border-border bg-secondary shadow-card" style={{ height }}>
         <MapContainer
-          center={points[0]}
-          zoom={14}
+          center={center}
+          zoom={rider ? 15 : 14}
           scrollWheelZoom={false}
           dragging={false}
           zoomControl={false}
@@ -86,7 +98,7 @@ export function RiderLiveMap({
           <Marker position={points[0]} icon={storeIcon} />
           <Marker position={points[1]} icon={clientIcon} />
           {rider ? <Marker position={[rider.lat, rider.lng]} icon={riderIcon} /> : null}
-          <FitBounds points={fitPoints} />
+          {rider ? <FollowRider rider={rider} /> : <FitBounds points={fitPoints} />}
         </MapContainer>
       </div>
       {rider ? (
